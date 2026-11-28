@@ -26,5 +26,5 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/hosts" --no-audit --no-fund @anthropic-ai/claude-code@2.1.332 @openai/codex@0.171.0
           echo "$RUNNER_TEMP/hosts/node_modules/.bin" >> "$GITHUB_PATH"
-      - run: claude plugin validate --strict --json .claude-plugin/marketplace.json && claude plugin validate --strict --json plugin
+      - run: claude plugin validate --strict --json tests/marketplace/.claude-plugin/marketplace.json && claude plugin validate --strict --json plugin
       - run: bun run verify:hosts

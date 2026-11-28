@@ -14,16 +14,19 @@ function json(file: string) {
 }
 
 test('both catalogs locate the same versioned installable package', () => {
-  const claude = json('.claude-plugin/marketplace.json');
-  const codex = json('.agents/plugins/marketplace.json');
+  const claude = json('tests/marketplace/.claude-plugin/marketplace.json');
+  const codex = json('tests/marketplace/.agents/plugins/marketplace.json');
   const version = json('package.json').version;
+  for (const catalog of ['.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json']) {
+    assert.equal(existsSync(join(repository, catalog)), false, 'Public installs use the shared marketplace');
+  }
   for (const catalog of [claude, codex]) {
-    assert.equal(catalog.name, 'peanut-gallery-plugins');
+    assert.equal(catalog.name, 'lostgradient');
     assert.equal(catalog.plugins.length, 1);
     assert.equal(catalog.plugins[0].name, 'peanut-gallery');
   }
   for (const location of [claude.plugins[0].source, codex.plugins[0].source.path]) {
-    assert.equal(realpathSync(resolve(repository, location)), realpathSync(plugin));
+    assert.equal(location, './plugin');
   }
   for (const host of ['claude', 'codex']) {
     const manifest = json('plugin/.' + host + '-plugin/plugin.json');

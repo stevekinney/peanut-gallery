@@ -1,5 +1,5 @@
 {
-  "name": "peanut-gallery-plugins",
+  "name": "lostgradient",
   "description": "Install Peanut Gallery workflows and reviewers for software delivery.",
   "owner": { "name": "Lost Gradient" },
   "plugins": [

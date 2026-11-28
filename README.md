@@ -4,13 +4,13 @@ Peanut Gallery gives Claude Code and Codex a shared way to plan a change, build 
 
 ## Install
 
-Run the commands for your host from the repository where you work. The marketplace is `peanut-gallery-plugins` on GitHub.
+Run the commands for your host from the repository where you work. Peanut Gallery and Historian share the [Lost Gradient marketplace](https://github.com/stevekinney/historian/tree/marketplace). If you already registered that GitHub source, refresh it with `claude plugin marketplace update lostgradient` or `codex plugin marketplace upgrade lostgradient`, then run the install command for your host.
 
 ### Claude Code
 
 ```sh
-claude plugin marketplace add stevekinney/peanut-gallery --scope project
-claude plugin install peanut-gallery@peanut-gallery-plugins --scope project
+claude plugin marketplace add 'stevekinney/historian#marketplace' --scope project
+claude plugin install peanut-gallery@lostgradient --scope project
 ```
 
 Open a fresh session and invoke `/peanut-gallery:planning` with your brief. Claude loads the plugin’s three namespaced reviewers when the plugin is enabled.
@@ -18,13 +18,17 @@ Open a fresh session and invoke `/peanut-gallery:planning` with your brief. Clau
 ### Codex
 
 ```sh
-codex plugin marketplace add stevekinney/peanut-gallery
-codex plugin add peanut-gallery@peanut-gallery-plugins
+codex plugin marketplace add stevekinney/historian --ref marketplace
+codex plugin add peanut-gallery@lostgradient
 ```
 
 Start a fresh chat in the project. Ask Peanut Gallery’s setup skill to “install the three Codex reviewers in this project.” This step requires Git and Node.js 24 or newer. The skill copies the definitions into the worktree’s `.codex/agents/` folder. Inspect the changes and start a fresh trusted project session. Commit the files if the rest of your team should receive them. Marketplace installation supplies the eight skills even before project setup.
 
 Running setup again accepts identical files. If a file differs, setup prints its path and stops so you can compare the local and bundled definitions. When upgrading the plugin, review that diff before replacing a project-owned reviewer.
+
+## Upgrading from 0.1.0
+
+The original release used `peanut-gallery-plugins`. After the shared install succeeds, remove the old plugin with `claude plugin uninstall peanut-gallery@peanut-gallery-plugins --scope project` or `codex plugin remove peanut-gallery@peanut-gallery-plugins`. Existing project reviewer files continue to work.
 
 ## Choose a workflow
 
