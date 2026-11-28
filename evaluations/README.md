@@ -51,7 +51,7 @@ The [whole-flow study](whole-flow-study.md) compares the cost and outcome of sig
 
 ## OpenRouter model comparison study
 
-The [OpenRouter study](openrouter-study.md) records model selection, matched costs and held-out results. The production-helper runner supports the existing `development`/`holdout` studies plus `workflow` (all 22 public workflow trials with current component instructions) and `transfer` (six fresh blinded positive/negative holdouts). Dry-run is zero-network:
+The [next-action experiment](workflow-screen-study.md) replays Gemini’s four missed decisions and compares prompts and conditional confirmation on fresh holdouts. The [OpenRouter study](openrouter-study.md) records model selection, matched costs and held-out results. The production-helper runner supports the existing `development`/`holdout` studies plus `workflow` (all 22 public workflow trials with current component instructions) and `transfer` (six fresh blinded positive/negative holdouts). Dry-run is zero-network:
 
 ```sh
 python3 scripts/compare-openrouter-batches.py --output /tmp/peanut-gallery-study --usd-ceiling 2 --models google/gemini-2.5-flash-lite openai/gpt-4.1-nano deepseek/deepseek-v3.2 --split transfer --dry-run

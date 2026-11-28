@@ -31,6 +31,8 @@ For delegation, give Codex an isolated worktree and the self-contained charter. 
 
 Record model, effort, sandbox, folder, revision, prompt identity, commands, exit codes, output, and any disagreement. A second model cannot turn an unverified claim into evidence. If the first model fails or returns an ambiguous answer, report that outcome; do not silently retry with broader authority.
 
+Check the proposed worker action against its charter. Return an out-of-scope write to the coordinator. A bounded read-only request can proceed after failed repairs. For an ambiguous narrative, use the [optional next-action screen](../planning/SKILL.md#next-action-screen).
+
 ## Output
 
 Return an advisory verdict or local commit plus evidence packet, clearly labelled second-model input, answer, uncertainty, and primary verification. Include the exact question and what decision remains with the coordinator or owner.

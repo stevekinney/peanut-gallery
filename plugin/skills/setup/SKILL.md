@@ -27,6 +27,8 @@ Apply only approved repository settings: pull-request-only main, required checks
 
 For platform or tracker work, load the [setup reference](references/platform-and-hosts.md#repository-and-tracker). For shared definitions or ambiguous reviewer discovery, use its [host checks](references/platform-and-hosts.md#host-checks).
 
+Use the installer receipt or inspect the destination contents and file mode to settle preservation questions. For an ambiguous proposed change, use the [optional next-action screen](../planning/SKILL.md#next-action-screen).
+
 ## Output
 
 Return an installation receipt with project root, installed role paths, source skill revision, non-overwrite results, platform settings observed, tracker settings observed, and any unconfigured item with its exact reason.

@@ -19,9 +19,15 @@ function nonempty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-function readBatch(): Batch {
+function readBatch(nextAction: boolean): Batch {
   const value: unknown = JSON.parse(readFileSync(0, 'utf8'));
-  if (!record(value) || !nonempty(value.state) || !Array.isArray(value.questions) ||
+  if (!record(value) || !nonempty(value.state)) throw new Error('invalid state');
+  if (nextAction) {
+    if (Object.hasOwn(value, 'questions')) throw new Error('unexpected questions');
+    const question = readFileSync(new URL('../references/next-action-question.txt', import.meta.url), 'utf8').trim();
+    return { state: value.state, questions: [question] };
+  }
+  if (!Array.isArray(value.questions) ||
       !value.questions.length || !value.questions.every(nonempty)) throw new Error('invalid batch');
   return { state: value.state, questions: value.questions };
 }
@@ -112,13 +118,21 @@ function askSignedIn(provider: 'haiku' | 'luna', batch: Batch, keys: string[]): 
 
 async function main(): Promise<number> {
   if (process.argv.includes('--help')) {
+    console.log('--next-action reads {"state":"…"} for an advisory workflow screen.');
     console.log('Read {"state":"…","questions":["…?"]} from stdin. Exit 0 for answers, 1 if unavailable, 2 for invalid input.');
     return 0;
   }
+  const args = process.argv.slice(2);
+  const nextAction = args.length === 1 && args[0] === '--next-action';
+  if (args.length && !nextAction) {
+    console.error('Expected no arguments or --next-action. See --help.');
+    return 2;
+  }
   let batch: Batch;
-  try { batch = readBatch(); }
+  try { batch = readBatch(nextAction); }
   catch {
-    console.error('Expected JSON with a nonempty state string and a nonempty array of question strings.');
+    if (nextAction) console.error('Expected JSON with a nonempty state string and no questions.');
+    else console.error('Expected JSON with a nonempty state string and a nonempty array of question strings.');
     return 2;
   }
   const keys = batch.questions.map((_, index) => `q${index + 1}`);
@@ -155,7 +169,7 @@ async function main(): Promise<number> {
       }
       const answers = await attempt(provider, () => provider === 'jev' ? askJev(batch, keys, key!) : askSignedIn(provider, batch, keys));
       attempts.push({ provider, status: 'answered' });
-      console.log(JSON.stringify({ status: 'answered', provider, advisory: provider !== 'jev', answers, attempts }));
+      console.log(JSON.stringify({ status: 'answered', provider, advisory: nextAction || provider !== 'jev', answers, attempts }));
       const model = provider === 'jev' ? 'jev-1.14.0' : provider === 'haiku' ? 'haiku' : 'gpt-6-luna';
       await telemetry?.finish({ model, output: JSON.stringify(answers), properties: { status: 'answered', provider } });
       return 0;

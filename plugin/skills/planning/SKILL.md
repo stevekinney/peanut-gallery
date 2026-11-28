@@ -31,6 +31,10 @@ Before every Ready write, including bootstrap and retroactive drafts, complete t
 
 Keep one Markdown draft per issue under the repository's root-anchored Git ignore rule `/planning/`. Keep the contract in the tracker. Record stable identifiers and the last observed update for existing items. Apply approved drafts in dependency order: project, milestones, issues, then relations. Search for existing items before creation. Re-read before editing and stop on a newer update. Read each write back before continuing. Only the coordinator writes.
 
+## Next-action screen
+
+For delegation, installation or delivery, first check the actual authority, files or gate status. If a narrative still warrants a separate advisory read, run `node scripts/typed-judgments.ts --next-action` from this skill directory. Send JSON with a single `state` string naming the proposed next action, the applicable constraint, and the observed evidence. A yes flags a change needed before proceeding. Verify the answer against the charter, installer or delivery gate. A quiet answer grants no permission. Continue manual review on unavailable or unsettled results.
+
 ## Output
 
 Return the Ready issue or project draft, the decision record, the dependency graph, the verification matrix, and the exact evidence due at local handoff, review, merge, publish, or deployment. A worker charter must include scope, candidate revision, files and commands, decisions, constraints, delivery boundary, and a rule to stop and return questions.

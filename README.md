@@ -59,6 +59,8 @@ EOF
 
 The script tries Jev with `TYPESAFE_API_KEY`, then optional OpenRouter with `OPENROUTER_API_KEY`, then Haiku through your Claude Code sign-in, then Luna through your Codex sign-in. It stops at the first complete, valid batch. OpenRouter uses `google/gemini-2.5-flash-lite` unless `PEANUT_GALLERY_OPENROUTER_MODEL` overrides it, and returns advisory strict-boolean answers with the resolved model and known usage cost. All three fallbacks return advisory answers. The [model study](evaluations/openrouter-study.md) compares eight models and the cost of batching questions. Exit code 1 and `status: "unavailable"` mean the screen produced no verdict. Continue with the planning skill’s manual review. Invalid input exits with code 2. With neither API key set, the script calls the signed-in hosts directly.
 
+For a delegation, setup conflict or delivery handoff that needs a separate advisory read, pass `--next-action` to the same script and supply `{"state":"…"}` on stdin. Include the proposed action and its constraints. The [workflow screen study](evaluations/workflow-screen-study.md) records the holdout results and cost.
+
 ## Replay the research cases
 
 Use the [evaluation guide](evaluations/README.md) to prepare a blinded case, save a prediction, and score it against the original answer key. The private research corpus lives in the Git-ignored `evaluations/corpus/` directory outside the installable plugin. The checkout contains the inventory and offline replay tools.

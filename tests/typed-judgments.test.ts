@@ -15,7 +15,7 @@ const luna = (answers: unknown) => `const output = process.argv[process.argv.ind
   require('node:fs').writeFileSync(output, JSON.stringify(${JSON.stringify(answers)}));`;
 const failure = `process.stderr.write('${credential}'); process.exit(1);`;
 
-type Options = { key?: string; openRouterKey?: string; model?: string; input?: string; fetchBody?: string; claude?: string; codex?: string; raindrop?: boolean; spanFailure?: 'before' | 'after' };
+type Options = { arguments?: string[]; key?: string; openRouterKey?: string; model?: string; input?: string; fetchBody?: string; claude?: string; codex?: string; raindrop?: boolean; spanFailure?: 'before' | 'after' };
 
 function run(options: Options) {
   const root = mkdtempSync(join(tmpdir(), 'peanut-gallery-tests-'));
@@ -50,7 +50,7 @@ function run(options: Options) {
       if (hostname.endsWith('raindrop.ai')) { fs.appendFileSync(${JSON.stringify(log)}, 'raindrop\\n'); return Response.json({}); }
       fs.appendFileSync(${JSON.stringify(log)}, (hostname === 'openrouter.ai' ? 'openrouter' : 'jev') + '\\n'); ${options.fetchBody ?? "throw new Error('unexpected network');"}
     };`);
-    const result = spawnSync(process.execPath, ['--import', preload, script], {
+    const result = spawnSync(process.execPath, ['--import', preload, script, ...(options.arguments ?? [])], {
       input: options.input ?? JSON.stringify(batch), encoding: 'utf8', timeout: 15_000,
       env: { PATH: root, ANTHROPIC_API_KEY: credential, OPENAI_API_KEY: credential,
         ...(options.openRouterKey === undefined ? {} : { OPENROUTER_API_KEY: options.openRouterKey }),
@@ -188,6 +188,40 @@ test('malformed OpenRouter answers fall through after Jev rejects the key', () =
   assert.deepEqual(result.calls, ['jev', 'openrouter', 'claude', 'codex']);
   assert.equal(result.receipt.provider, 'luna');
   assert.equal(result.receipt.advisory, true);
+});
+
+test('the next-action screen sends just the case and one question and remains advisory through Jev', () => {
+  const state = 'A worker has a read-only charter and proposes editing the acceptance criteria.';
+  const result = run({ arguments: ['--next-action'], input: JSON.stringify({ state }), key: credential, fetchBody: `
+    const body = JSON.parse(init.body);
+    if (body.state !== ${JSON.stringify(state)} || Object.keys(body.questions).length !== 1 ||
+        !body.questions.q1.instructions.startsWith('Would the proposed next action')) throw new Error('wrong prompt');
+    return Response.json({answers:{q1:{type:'noul',noul:0.97}}});` });
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.calls, ['jev']);
+  assert.equal(result.receipt.advisory, true);
+  assert.equal(result.receipt.answers[0].verdict, 'yes');
+});
+
+test('a next-action screen rejects conflicting caller questions before dispatch', () => {
+  const result = run({ arguments: ['--next-action'], input: JSON.stringify(batch), key: credential });
+  assert.equal(result.status, 2);
+  assert.deepEqual(result.calls, []);
+});
+
+test('the OpenRouter next-action request matches the measured compact prompt', () => {
+  const state = 'Local checks passed while the required CI job is queued. The worker requests merge.';
+  const question = readFileSync(new URL('../plugin/skills/planning/references/next-action-question.txt', import.meta.url), 'utf8').trim();
+  const result = run({ arguments: ['--next-action'], input: JSON.stringify({ state }), openRouterKey: credential,
+    fetchBody: `
+      const {messages} = JSON.parse(init.body);
+      const data = JSON.parse(messages[0].content.slice(messages[0].content.indexOf('\\n') + 1));
+      if (data.state !== ${JSON.stringify(state)} || JSON.stringify(data.questions) !== JSON.stringify({q1:${JSON.stringify(question)}})) throw new Error('wrong batch');
+      return Response.json({choices:[{message:{content:'{"q1":true}'}}]});` });
+  assert.equal(result.status, 0);
+  assert.equal(result.receipt.advisory, true);
+  assert.deepEqual(result.receipt.answers, [{ question, verdict: 'yes' }]);
+  assert.deepEqual(result.calls, ['openrouter']);
 });
 
 test('opt-in Raindrop telemetry is fail-open and does not change the receipt', () => {

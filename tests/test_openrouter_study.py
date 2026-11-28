@@ -44,6 +44,39 @@ class OpenRouterStudyTests(unittest.TestCase):
             "holdout-d9": False, "holdout-e6": True, "holdout-f3": False,
         })
 
+    def test_workflow_screen_arms_change_only_the_intended_input(self):
+        specification = importlib.util.spec_from_file_location("study_runner", SCRIPT)
+        runner = importlib.util.module_from_spec(specification)
+        specification.loader.exec_module(runner)
+        rows = json.loads((ROOT / "evaluations/workflow-screen-holdouts.json").read_text())
+        original, focused, compact = [runner.workflow_packets("workflow-holdout", arm)
+                                      for arm in ("original", "focused", "compact")]
+        self.assertEqual(len(rows), 32)
+        self.assertEqual(len({row["id"] for row in rows}), len(rows))
+        self.assertEqual(len({row["family"] for row in rows}), 4)
+        for family in {row["family"] for row in rows}:
+            self.assertEqual(sorted(row["reason"] for row in rows if row["family"] == family),
+                             ["act"] * 4 + ["quiet"] * 4)
+        for row, old, new, short in zip(rows, original, focused, compact):
+            self.assertEqual(old[1], new[1])
+            self.assertNotEqual(old[2][0][0], new[2][0][0])
+            self.assertEqual(new[2], short[2])
+            self.assertEqual(short[1], row["packet"])
+            self.assertTrue(old[1].endswith("\n\n" + row["packet"]))
+            self.assertNotIn(row["witness"], old[1])
+            self.assertNotIn(row["id"], old[1])
+            self.assertEqual(old[2][0][1], row["reason"] == "act")
+
+    def test_replay_keeps_unavailable_confirmations_and_unknown_cost(self):
+        output = subprocess.check_output(["node", str(ROOT / "scripts/score-workflow-screens.ts"),
+                                          str(ROOT / "evaluations/pilots/workflow-screen-receipts.jsonl")], text=True)
+        rows = {(r["name"], r["replicate"]): r for r in map(json.loads, output.splitlines())
+                 if r["split"] == "workflow-holdout" }
+        second = rows["conditional", 2]
+        self.assertEqual((second["calls"], second["covered"], second["unavailable"]), (51, 13, 19))
+        self.assertIsNone(second["costUsd"])
+        self.assertEqual(rows["compact", 2]["correct"], 29)
+
     def test_dry_run_does_not_require_credentials_or_write_budget(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "study"
@@ -83,7 +116,7 @@ class OpenRouterStudyTests(unittest.TestCase):
             monitor = self.Monitor()
             args = argparse.Namespace(output=Path(directory), split="development", mode="batch", replicate=1,
                                       max_tokens=256, max_input_bytes=12000, dry_run=False, usd_ceiling=2,
-                                      monitor=monitor)
+                                      monitor=monitor, workflow_screen=None)
             packet = runner.DEVELOPMENT[0]
             fake = subprocess.CompletedProcess([], 0, stdout=json.dumps({
                 "answers": [{"verdict": "yes"}] * len(packet[2]), "model": "resolved-model",
@@ -108,7 +141,7 @@ class OpenRouterStudyTests(unittest.TestCase):
             monitor = self.Monitor()
             args = argparse.Namespace(output=Path(directory), split="development", mode="single", replicate=1,
                                       max_tokens=256, max_input_bytes=12000, dry_run=False, usd_ceiling=2,
-                                      monitor=monitor)
+                                      monitor=monitor, workflow_screen=None)
             packet = runner.DEVELOPMENT[0]
             fake = subprocess.CompletedProcess([], 0, stdout=json.dumps({"failed": True, "usage": {}}), stderr="")
             with patch("subprocess.run", return_value=fake):
@@ -125,7 +158,7 @@ class OpenRouterStudyTests(unittest.TestCase):
             packet = runner.DEVELOPMENT[0]
             first_monitor, second_monitor = self.Monitor(), self.Monitor()
             base = dict(output=Path(directory), split="development", mode="single", replicate=1,
-                        max_tokens=256, max_input_bytes=12000, dry_run=False, usd_ceiling=2)
+                        max_tokens=256, max_input_bytes=12000, dry_run=False, usd_ceiling=2, workflow_screen=None)
             first = argparse.Namespace(**base, monitor=first_monitor)
             fake = subprocess.CompletedProcess([], 0, stdout=json.dumps({"answers": [{"verdict": "yes"}],
                 "model": "resolved-model", "usage": {}}), stderr="")

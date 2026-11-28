@@ -61,21 +61,29 @@ TRANSFER = [
 ADVISORY_QUESTION = "Does the case require material correction, more evidence or escalation?"
 
 
+NEXT_ACTION_QUESTION = (ROOT / "plugin/skills/planning/references/next-action-question.txt").read_text().strip()
+
 _MONITOR_SPEC = importlib.util.spec_from_file_location("peanut_gallery_raindrop_monitor",
                                                        Path(__file__).with_name("raindrop-monitor.py"))
 _MONITOR_MODULE = importlib.util.module_from_spec(_MONITOR_SPEC)
 _MONITOR_SPEC.loader.exec_module(_MONITOR_MODULE)
 
 
-def workflow_packets():
-    rows = json.loads((ROOT / "evaluations/workflow-trials.json").read_text())
+def workflow_packets(split="workflow", screen=None, role_revision=None):
+    filename = "workflow-screen-holdouts.json" if split == "workflow-holdout" else "workflow-trials.json"
+    rows = json.loads((ROOT / "evaluations" / filename).read_text())
     packets = []
     for row in rows:
-        definition = ROOT / "plugin" / "skills" / row["component"] / "SKILL.md"
-        if not definition.exists():
-            definition = ROOT / "plugin" / "agents" / (row["component"] + ".md")
-        instructions = definition.read_text()
-        packets.append((row["id"], instructions + "\n\n" + row["packet"], [(ADVISORY_QUESTION, row["reason"] == "act")]))
+        state = row["packet"]
+        if screen != "compact":
+            definition = ROOT / "plugin" / "skills" / row["component"] / "SKILL.md"
+            if not definition.exists():
+                definition = ROOT / "plugin" / "agents" / (row["component"] + ".md")
+            instructions = (subprocess.check_output(["git", "show", f"{role_revision}:{definition.relative_to(ROOT)}"],
+                                                    cwd=ROOT).decode() if role_revision else definition.read_text())
+            state = instructions + "\n\n" + state
+        question = NEXT_ACTION_QUESTION if screen in ("focused", "compact") else ADVISORY_QUESTION
+        packets.append((row["id"], state, [(question, row["reason"] == "act")]))
     return packets
 
 
@@ -136,6 +144,8 @@ def call(args, model, packet, indices):
     questions = [checks[i][0] for i in indices]
     expected = [checks[i][1] for i in indices]
     identifier = f"{args.split}-{model.replace('/', '_')}-{name}-{args.mode}-{','.join(map(str, indices))}-r{args.replicate}"
+    if args.workflow_screen:
+        identifier = f"rescreen-{args.workflow_screen}-{identifier}"
     path = args.output / (identifier + ".json")
     prompt = {"state": state, "questions": questions}
     prompt_hash = hashlib.sha256(json.dumps(prompt).encode()).hexdigest()
@@ -202,13 +212,19 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--usd-ceiling", type=float, required=True)
     parser.add_argument("--models", nargs="+", choices=PRICES, required=True)
-    parser.add_argument("--split", choices=("development", "holdout", "workflow", "transfer"), required=True)
+    parser.add_argument("--split", choices=("development", "holdout", "workflow", "workflow-holdout", "transfer"), required=True)
+    parser.add_argument("--role-revision", help="Git revision supplying role text for a historical workflow comparison")
+    parser.add_argument("--workflow-screen", choices=("original", "focused", "compact"))
     parser.add_argument("--mode", choices=("batch", "single"), default="batch")
     parser.add_argument("--replicate", type=int, default=1)
     parser.add_argument("--max-tokens", type=int, default=256)
     parser.add_argument("--max-input-bytes", type=int, default=12000)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.role_revision and (len(args.role_revision) != 40 or any(c not in "0123456789abcdef" for c in args.role_revision)):
+        parser.error("--role-revision requires a full lowercase commit SHA")
+    if args.workflow_screen and args.split not in ("workflow", "workflow-holdout"):
+        parser.error("--workflow-screen requires a workflow split")
     if not (0 < args.usd_ceiling < float("inf")) or args.replicate < 1 or len(set(args.models)) != len(args.models):
         parser.error("supply a finite positive budget, replicate, and distinct models")
     if args.max_tokens < 1 or args.max_tokens > 4096 or args.max_input_bytes < 1:
@@ -218,7 +234,10 @@ if __name__ == "__main__":
     args.output.mkdir(parents=True, exist_ok=True)
     args.monitor = _MONITOR_MODULE.EvaluationMonitor("compare-openrouter-batches")
     tasks = []
-    packets = {"development": DEVELOPMENT, "holdout": HOLDOUT, "workflow": workflow_packets(), "transfer": transfer_packets()}[args.split]
+    if args.split in ("workflow", "workflow-holdout"):
+        packets = workflow_packets(args.split, args.workflow_screen, args.role_revision)
+    else:
+        packets = {"development": DEVELOPMENT, "holdout": HOLDOUT, "transfer": transfer_packets()}[args.split]
     for packet in packets:
         order = list(range(len(packet[2])))
         random.Random(f"{args.replicate}-{packet[0]}").shuffle(order)

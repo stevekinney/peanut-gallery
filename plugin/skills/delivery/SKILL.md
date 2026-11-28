@@ -29,6 +29,8 @@ Handoff consists of a complete criterion-by-criterion evidence packet. Dispatch 
 
 Read each review thread before replying with the fix commit or the reason. Resolve it only after replying, and re-read all pages after bots finish. Follow the [guarded merge procedure](references/guarded-merge.md). Verify any required published artifact, deployment or integrated environment. The coordinator closes each issue independently with its observed receipt and releases its claim at completion.
 
+Read required check status and review threads at the candidate head before merging. For an ambiguous proposed handoff, use the [optional next-action screen](../planning/SKILL.md#next-action-screen).
+
 ## Behavior review
 
 From the candidate checkout, pipe the minimum authorized review packet to `node <delivery-skill-directory>/scripts/review-behavior.ts first`. Include the exact base and head commits, the public entry point, the preservation contract, relevant paths and available comparison commands. Use OpenRouter only for a checkout authorized for the external worker to read. For local-only reviews, run the helper with `OPENROUTER_API_KEY` unset. This route uses the Codex CLI for read-only shell access from either host.
