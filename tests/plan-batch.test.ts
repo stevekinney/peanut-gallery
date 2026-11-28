@@ -84,3 +84,12 @@ test('unknown scopes and full capacity cannot produce an unsafe dispatch', () =>
   }
   assert.deepEqual(planBatch({ capacity: 1, issues: [active, issue('candidate')] }).blocked.candidate, ['capacity-held']);
 });
+
+test('a completed prerequisite breaks a historical dependency cycle', () => {
+  const result = planBatch({ capacity: 1, issues: [
+    issue('completed', ['api'], { state: 'Done', blockers: ['ready'] }),
+    issue('ready', ['ui'], { blockers: ['completed'] }),
+  ] });
+  assert.equal(result.next, 'ready');
+  assert.deepEqual(result.blocked, {});
+});

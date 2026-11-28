@@ -133,7 +133,8 @@ export function planBatch(rawInput: unknown): BatchPlan {
     }
   }
 
-  const dependencies = new Map(input.issues.map(issue => [issue.id, issue.blockers.filter(id => byId.has(id))]));
+  const dependencies = new Map(input.issues.map(issue => [issue.id, closed.has(issue.state) ? [] :
+    issue.blockers.filter(id => byId.has(id) && !completed(byId.get(id)))]));
   const visiting = new Set<string>();
   const visited = new Set<string>();
   const cycleMembers = new Set<string>();
