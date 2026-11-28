@@ -33,6 +33,10 @@ Case | kind/control | anchor | observed truth | earliest feasible catcher | fixt
 
 ## Verification
 
+When the repaired behavior and historical failures can run locally, give the worker the replay command. Run it after editing the cases. Keep one meaningful control on which every version agrees and a fresh input that exposes each failed approach. Preserve the measurements and correct missing witnesses before handing off.
+
+Use the [replay checker](scripts/check-replay.ts) for this comparison: `node scripts/check-replay.ts < measured.json` from the installed retrospective skill directory. Supply the failed version names in `regressions` and one row per case in `cases`. Each row has a distinct `id`, its independently established `expected` output, a boolean `fresh`, and an `actual` array measured on the repaired version followed by each failed version in order. Mark a case fresh only when its witness uses new input. Include only cases that exercise the contract. Exit 0 means the supplied matrix contains the control and every required witness. Exit 1 identifies missing witnesses or wrong repaired output. Exit 2 means the measurements are incomplete or malformed. When the failed versions or their outputs are unavailable, record that limit and keep the prevention unproven.
+
 Confirm every claim cites a stored observation and exact revision. Run the relevant replay and at least one control, report exit codes and sample size, and inspect a truth-label sample. Adopt a change only when it catches at least as much with no additional control noise; otherwise return it as unproven. Record unavailable telemetry as unavailable, never as zero.
 
 ## Replay case

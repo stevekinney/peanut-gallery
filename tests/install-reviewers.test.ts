@@ -61,3 +61,16 @@ test('a linked agent directory cannot redirect setup outside the project', t => 
   assert.equal(install().status, 1);
   assert.deepEqual(readdirSync(outside), []);
 });
+
+test('structured receipt matches the process exit and identifies a protected definition', t => {
+  const { project, agents } = fixture(t);
+  for (const blocked of [false, true]) {
+    if (blocked) writeFileSync(join(agents, 'stickler.toml'), 'project-owned');
+    const result = spawnSync(process.execPath, [installer, '--json', project], { encoding: 'utf8' });
+    const record = JSON.parse(result.stdout);
+    assert.equal(result.status, blocked ? 1 : 0);
+    assert.equal(record.exitCode, result.status);
+    assert.match(record.output, blocked ? /Preserved existing definition.*stickler.toml/ : /Verified three project reviewers/);
+    if (blocked) assert.equal(readFileSync(join(agents, 'stickler.toml'), 'utf8'), 'project-owned');
+  }
+});

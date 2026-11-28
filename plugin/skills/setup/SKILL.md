@@ -5,7 +5,7 @@ description: Use this skill when installing the project-scoped review agents and
 
 # Setup
 
-This is a proposed and untested triggered skill. It applies existing platform settings and reads them back; it does not invent hooks or silently overwrite project policy.
+Platform and tracker configuration remain proposed and untested. The reviewer installer preserves project-owned definitions and reports the observed result.
 
 ## Trigger
 
@@ -17,7 +17,7 @@ Collect the absolute project root, installed skill directory, and any available 
 
 ## Procedure
 
-For Codex project roles, from the installed setup skill directory run exactly `node scripts/install-reviewers.ts <absolute-project-root>`. The script copies three project-scoped `.codex/agents` roles and must refuse to overwrite a differing existing file. On Claude, do not run this installer unless Codex project roles were explicitly requested: Claude auto-discovers the native roles. Host names are `peanut-gallery:junior-engineer`, `peanut-gallery:stickler`, and `peanut-gallery:visual-reviewer` on Claude, and unqualified `junior-engineer`, `stickler`, and `visual-reviewer` on Codex.
+For Codex project roles, from the installed setup skill directory run exactly `node scripts/install-reviewers.ts <absolute-project-root>`. When the caller needs a machine-readable receipt, run `node scripts/install-reviewers.ts --json <absolute-project-root>` and retain its stdout and process exit status directly. The JSON contains the numeric `exitCode` and diagnostic `output` on success and refusal. Use those observations for the file installation and verify fresh-session discovery separately. The script copies three project-scoped `.codex/agents` roles and must refuse to overwrite a differing existing file. On Claude, do not run this installer unless Codex project roles were explicitly requested: Claude auto-discovers the native roles. Host names are `peanut-gallery:junior-engineer`, `peanut-gallery:stickler`, and `peanut-gallery:visual-reviewer` on Claude, and unqualified `junior-engineer`, `stickler`, and `visual-reviewer` on Codex.
 
 If project instructions are explicitly requested, inspect the repository's existing shared instruction files first. Merge the [worker charter](../delivery/references/worker-charter.md) into the existing canonical file and reference it from the other host's file, preserving local content; read both files back and verify the references. A reviewer-only install makes no implicit project edits beyond the requested role files.
 

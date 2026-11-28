@@ -3,7 +3,7 @@ import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync
 import { join } from 'node:path';
 
 const reviewers = ['junior-engineer', 'stickler', 'visual-reviewer'];
-const usage = 'Usage: node install-reviewers.ts <project-root>';
+const usage = 'Usage: node install-reviewers.ts [--json] <project-root>';
 
 function existingMatches(path: string, expected: Buffer) {
   const entry = lstatSync(path, { throwIfNoEntry: false });
@@ -46,14 +46,22 @@ function install(directory: string) {
       rmSync(staging, { recursive: true, force: true });
     }
   }
-  process.stdout.write('Verified three project reviewers in ' + agents + '\n');
+  return 'Verified three project reviewers in ' + agents;
 }
 
+const parameters = process.argv.slice(2);
+const structured = parameters[0] === '--json';
+if (structured) parameters.shift();
+let exitCode = 0;
+let output: string;
 try {
-  if (process.argv.length === 3 && process.argv[2] === '--help') console.log(usage);
-  else if (process.argv.length === 3) install(process.argv[2]);
-  else throw new Error(usage);
+  if (parameters.length !== 1 || !parameters[0]) throw new Error(usage);
+  output = parameters[0] === '--help' ? usage : install(parameters[0]);
 } catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
+  exitCode = 1;
+  output = error instanceof Error ? error.message : String(error);
 }
+process.exitCode = exitCode;
+if (structured) console.log(JSON.stringify({ exitCode, output }));
+else if (exitCode) console.error(output);
+else console.log(output);

@@ -1,3 +1,5 @@
 node_modules/
 .DS_Store
 /evaluations/corpus/
+__pycache__/
+/evaluations/local-runs/

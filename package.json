@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "generate": "node scripts/generate-reviewers.ts",
-    "check": "tsc --noEmit && node scripts/generate-reviewers.ts --check && node --test tests/*.test.ts",
-    "verify:hosts": "node scripts/verify-hosts.ts"
+    "check": "tsc --noEmit && node scripts/generate-reviewers.ts --check && node --test tests/*.test.ts && python3 -B -m unittest discover -s tests -p 'test_*.py'",
+    "verify:hosts": "node scripts/verify-hosts.ts",
+    "verify:browser-fixtures": "python3 -B tests/interface-flow-fixtures.test.py"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

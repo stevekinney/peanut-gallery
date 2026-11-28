@@ -19,6 +19,8 @@ const project = join(scratch, 'project');
 const env = {
   PATH: dirname(process.execPath) + delimiter + process.env.PATH,
   HOME: join(scratch, 'home'), CODEX_HOME: join(scratch, 'codex'), CLAUDE_CONFIG_DIR: join(scratch, 'claude'),
+  // Keep the local catalog probe offline, including Codex's background marketplace refresh.
+  ...(!process.argv[2] ? { GIT_ALLOW_PROTOCOL: 'file' } : {}),
   GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0',
   DISABLE_TELEMETRY: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1', CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: '1', CI: '1',
 };

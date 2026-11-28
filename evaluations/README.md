@@ -46,3 +46,5 @@ python3 scripts/replay-plan-work.py benchmarks
 ```
 
 The last command recounts the archived paired Jev routing experiment from its raw receipts without making model calls. The other historical trials retain their original harnesses, protocols and keys inside the mirror.
+
+The [whole-flow study](whole-flow-study.md) compares the cost and outcome of signed-in work on fresh synthetic projects. Its graders open migrated databases, drive Chromium, check installer receipts and replay the regression examples a worker actually delivered.
