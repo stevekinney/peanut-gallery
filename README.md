@@ -63,6 +63,8 @@ The script tries Jev with `TYPESAFE_API_KEY`, then optional OpenRouter with `OPE
 
 Use the [evaluation guide](evaluations/README.md) to prepare a blinded case, save a prediction, and score it against the original answer key. The private research corpus lives in the Git-ignored `evaluations/corpus/` directory outside the installable plugin. The checkout contains the inventory and offline replay tools.
 
+On GitHub, use the [delivery skill’s merge guard](plugin/skills/delivery/references/guarded-merge.md) to require CI and Codex review on the current head, resolved conversations and current base ancestry. The [setup case evaluation](evaluations/readyset-lessons.md) maps the observed lessons to their checks and procedures.
+
 ## Verify a checkout
 
 With Bun, Node.js 24 or newer, Git and both host CLIs installed, run:

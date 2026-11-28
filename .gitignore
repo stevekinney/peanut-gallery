@@ -1,6 +1,7 @@
 node_modules/
 .DS_Store
 /evaluations/corpus/
+/planning/
 __pycache__/
 /evaluations/local-runs/
 /.codex/environments/environment.toml
