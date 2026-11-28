@@ -21,11 +21,19 @@ jobs:
           node-version: '24.22.1'
           package-manager-cache: false
       - run: bun install --frozen-lockfile
-      - name: Install the Chromium headless shell for layout verification
+      - name: Use the sandboxed Chrome installation on Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          browser=$(command -v google-chrome)
+          "$browser" --version
+          echo "PEANUT_GALLERY_CHROMIUM=$browser" >> "$GITHUB_ENV"
+      - name: Install the Chromium headless shell on macOS
+        if: runner.os == 'macOS'
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/layout-browser
         run: |
-          npx --yes playwright@1.63.0 install chromium --only-shell
+          npm install --prefix "$RUNNER_TEMP/layout-tools" --no-audit --no-fund playwright@1.63.0
+          (cd "$RUNNER_TEMP/layout-tools" && node_modules/.bin/playwright install chromium --only-shell)
           browser=$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell)
           test -x "$browser"
           echo "PEANUT_GALLERY_CHROMIUM=$browser" >> "$GITHUB_ENV"
