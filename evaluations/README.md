@@ -1,0 +1,48 @@
+# Replay a workflow evaluation
+
+Start with a clean case and a case that needs intervention for the component you changed. The checkout includes 22 public, synthetic text cases with a specific grading witness for each. The private corpus adds historical inputs, corrected visual examples, controls, raw predictions and frozen answer keys. The [experiment design](experiments.md) lists the comparisons and the [research inventory](inventory.md) describes the originals.
+
+## Public development cases
+
+From the checkout with Node.js 24 or newer:
+
+```sh
+node scripts/replay-evaluation.ts --list
+node scripts/replay-evaluation.ts --suite workflow-trials --component planning --list
+node scripts/replay-evaluation.ts --suite workflow-trials --case m7q2v9 --blind
+```
+
+Give the reviewer only the emitted packet and the prompt being tested. Save a prediction before consulting the witness. The pilot runner can exercise these public cases through an existing host sign-in. It loads the current component instructions and runs the two cases separately in temporary directories with tools disabled. This tests decisions from supplied context. Testing a real workflow’s actions requires its host, fixtures and observable side effects.
+
+```sh
+results=$(mktemp -d)
+python3 scripts/run-workflow-pilot.py --component junior-engineer --host claude --model opus --effort low > "$results/baseline.jsonl"
+python3 scripts/run-workflow-pilot.py --component junior-engineer --host claude --model haiku --effort low > "$results/candidate.jsonl"
+node scripts/compare-workflow-runs.ts --baseline "$results/baseline.jsonl" --candidate "$results/candidate.jsonl"
+```
+
+Use `--host codex --model gpt-6-luna --effort low` for a signed-in Codex arm. Use `--host jev --model jev-1.14.0 --effort none` with the TypeSafe credential available to measure Jev alone. Jev supplies a direction and probability. An unsettled response counts against decision coverage. The pilot writes one JSON line per case, including failures, and exits 1 if an arm cannot decide every case. Ordinary plugin use still follows the signed-in fallback chain.
+
+## Private research replay
+
+Use Python 3.9 or newer, Git and the path to your authorized Agentic Engineering directory. The importer compares every selected byte, including the expanded archive members. An existing file with different content stops the import before it writes new files. Preserve that copy before refreshing the snapshot.
+
+```sh
+python3 scripts/sync-evaluation-corpus.py --source "$RESEARCH"
+python3 scripts/sync-evaluation-corpus.py --source "$RESEARCH" --check
+node scripts/replay-evaluation.ts --suite review-signal-cases --split development --list
+node scripts/replay-evaluation.ts --suite visual-corrected --check
+```
+
+The originals stay in the Git-ignored `evaluations/corpus/` directory outside the installable plugin. The offline tools check deck counts, join labels by case ID, and verify that referenced screenshots exist. For visual inputs, give the reviewer the named image and reference along with the viewport, mode and context. For a workflow packet, only its ID and text go to the reviewer. Score a saved JSON array of `{"id":"…","result":"…"}` predictions with `node scripts/replay-evaluation.ts --suite SUITE --observations FILE`. Use `--check` to see a suite’s valid labels. Each score reports both the selected population and the number actually predicted. Use the original criterion-level keys to judge whether an explanation located the correct defect.
+
+The archived plan/work bundle also supports standalone packets. The exporter restores the fixture revision for readiness and contract review, supplies the actual diff for contract review, and exports the captures and references for visual review. Give the reviewer only the newly created directory. Remove it after grading.
+
+```sh
+python3 scripts/replay-plan-work.py list
+python3 scripts/replay-plan-work.py packet stickler case-01
+python3 scripts/replay-plan-work.py score stickler observations.json
+python3 scripts/replay-plan-work.py benchmarks
+```
+
+The last command recounts the archived paired Jev routing experiment from its raw receipts without making model calls. The other historical trials retain their original harnesses, protocols and keys inside the mirror.

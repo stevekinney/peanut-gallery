@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "suites": [
+    {
+      "id": "workflow-trials",
+      "checkout": true,
+      "cases": "evaluations/workflow-trials.json",
+      "count": 22
+    },
+    {
+      "id": "review-signal-replay",
+      "cases": "Archive/Research/Review Signal Trial/replay-cases.json",
+      "count": 37
+    },
+    {
+      "id": "review-signal-stage-holdout",
+      "cases": "Archive/Research/Review Signal Trial/replay-stage-cases.json",
+      "count": 56
+    },
+    {
+      "id": "visual-review-holdout",
+      "cases": "Design Review Examples and Antipatterns/review-inputs-holdout.json",
+      "count": 130,
+      "expected": "Design Review Examples and Antipatterns/answer-key.json"
+    },
+    {
+      "id": "visual-review-development",
+      "cases": "Design Review Examples and Antipatterns/review-inputs-development.json",
+      "count": 289,
+      "expected": "Design Review Examples and Antipatterns/answer-key.json"
+    },
+    {
+      "id": "review-signal-cases",
+      "cases": "Archive/Research/Review Signal Trial/cases.json",
+      "count": 104
+    },
+    {
+      "id": "review-signal-challenge",
+      "cases": "Archive/Research/Review Signal Trial/challenge.json",
+      "count": 16
+    },
+    {
+      "id": "review-signal-confirmation",
+      "cases": "Archive/Research/Review Signal Trial/confirmation.json",
+      "count": 28
+    },
+    {
+      "id": "review-signal-controls",
+      "cases": "Archive/Research/Review Signal Trial/controls.json",
+      "count": 52
+    },
+    {
+      "id": "review-signal-transfer",
+      "cases": "Archive/Research/Review Signal Trial/transfer.json",
+      "count": 16
+    },
+    {
+      "id": "review-signal-jev-rubric",
+      "cases": "Archive/Research/Review Signal Trial/jev-rubric-cases.json",
+      "count": 28
+    },
+    {
+      "id": "visual-corrected",
+      "cases": "Design Review Examples and Antipatterns/fresh-review-challenge/corrected-v2/review-inputs.json",
+      "expected": "Design Review Examples and Antipatterns/fresh-review-challenge/corrected-v2/answer-key.json",
+      "count": 54
+    },
+    {
+      "id": "visual-status",
+      "cases": "Design Review Examples and Antipatterns/status-ownership/review-inputs.json",
+      "expected": "Design Review Examples and Antipatterns/status-ownership/answer-key.json",
+      "count": 21
+    },
+    {
+      "id": "visual-rows",
+      "cases": "Design Review Examples and Antipatterns/fresh-review-challenge/row-review-inputs-v2.json",
+      "expected": "Design Review Examples and Antipatterns/fresh-review-challenge/row-answer-key-v2.json",
+      "count": 36
+    }
+  ]
+}

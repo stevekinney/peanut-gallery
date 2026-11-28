@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = fileURLToPath(new URL('../plugin/skills/planning/scripts/typed-judgments.ts', import.meta.url));
+const batch = { state: 'The basket contains one apple.', questions: ['Is there an apple?', 'Is there a pear?'] };
+const credential = 'synthetic-test-credential';
+const haiku = (answers: unknown) => `console.log(JSON.stringify({type:'result',subtype:'success',is_error:false,structured_output:${JSON.stringify(answers)}}));`;
+const luna = (answers: unknown) => `const output = process.argv[process.argv.indexOf('--output-last-message') + 1];
+  require('node:fs').writeFileSync(output, JSON.stringify(${JSON.stringify(answers)}));`;
+const failure = `process.stderr.write('${credential}'); process.exit(1);`;
+
+type Options = { key?: string; input?: string; fetchBody?: string; claude?: string; codex?: string };
+
+function run(options: Options) {
+  const root = mkdtempSync(join(tmpdir(), 'peanut-gallery-tests-'));
+  try {
+    const log = join(root, 'calls');
+    writeFileSync(log, '');
+    const mark = (name: string) => `fs.appendFileSync(${JSON.stringify(log)}, '${name}\\n');`;
+    for (const name of ['claude', 'codex'] as const) {
+      if (options[name] === undefined) continue;
+      writeFileSync(join(root, name), `#!${process.execPath}\nconst fs = require('node:fs');
+        ${mark(name)}
+        if (['TYPESAFE_API_KEY','ANTHROPIC_API_KEY','OPENAI_API_KEY'].some(key => process.env[key])) process.exit(5);
+        ${options[name]}`, { mode: 0o700 });
+    }
+    const preload = join(root, 'fetch.mjs');
+    writeFileSync(preload, `import fs from 'node:fs'; globalThis.fetch = async (url, init) => {
+      ${mark('jev')} ${options.fetchBody ?? "throw new Error('unexpected network');"}
+    };`);
+    const result = spawnSync(process.execPath, ['--import', preload, script], {
+      input: options.input ?? JSON.stringify(batch), encoding: 'utf8', timeout: 15_000,
+      env: { PATH: root, ANTHROPIC_API_KEY: credential, OPENAI_API_KEY: credential,
+        ...(options.key === undefined ? {} : { TYPESAFE_API_KEY: options.key }) },
+    });
+    assert.ifError(result.error);
+    assert.ok(!(result.stdout + result.stderr).includes(credential), 'provider diagnostics must stay private');
+    return { status: result.status, receipt: result.stdout ? JSON.parse(result.stdout) : undefined,
+      stderr: result.stderr, calls: readFileSync(log, 'utf8').split('\n').filter(Boolean) };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('a complete Jev response settles inclusive thresholds and retains middle scores', () => {
+  const questions = ['one', 'two', 'three', 'four'];
+  const values = [0.7, 0.5, 0.3, 0];
+  const result = run({ key: credential, input: JSON.stringify({ state: batch.state, questions }), fetchBody: `
+    const body = JSON.parse(init.body);
+    if (url !== 'https://api.typesafe.ai/v1/systemone' || init.method !== 'POST' ||
+        init.headers.Authorization !== 'Bearer ${credential}' || body.model !== 'jev-1.14.0' ||
+        body.state !== ${JSON.stringify(batch.state)} || body.questions.q4.instructions !== 'four' ||
+        body.questions.q1.type !== 'noul') throw new Error('wrong request');
+    return Response.json({answers:Object.fromEntries(${JSON.stringify(values)}.map((noul,i)=>['q'+(i+1),{type:'noul',noul}]))});` });
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.calls, ['jev']);
+  assert.equal(result.receipt.advisory, false);
+  assert.deepEqual(result.receipt.answers, ['yes', 'unsettled', 'no', 'no'].map((verdict, index) => ({
+    question: questions[index], verdict, probability: values[index],
+  })));
+});
+
+test('missing and blank keys skip the network and use signed-in Haiku', () => {
+  for (const key of [undefined, '  ']) {
+    const result = run({ key, claude: haiku({ q1: true, q2: false }), codex: failure });
+    assert.equal(result.status, 0);
+    assert.deepEqual(result.calls, ['claude']);
+    assert.equal(result.receipt.provider, 'haiku');
+    assert.equal(result.receipt.advisory, true);
+    assert.equal(result.receipt.attempts[0].status, 'skipped');
+    assert.deepEqual(result.receipt.answers, [
+      { question: batch.questions[0], verdict: 'yes' }, { question: batch.questions[1], verdict: 'no' },
+    ]);
+  }
+});
+
+test('invalid Jev and Haiku batches fall through intact to signed-in Luna', () => {
+  const result = run({ key: credential,
+    fetchBody: "return Response.json({answers:{q1:{type:'noul',noul:1.2},q2:{type:'noul',noul:1}}});",
+    claude: haiku({ q1: 'true', q2: true }), codex: luna({ q1: false, q2: true }) });
+  assert.deepEqual(result.calls, ['jev', 'claude', 'codex']);
+  assert.equal(result.status, 0);
+  assert.equal(result.receipt.provider, 'luna');
+  assert.equal(result.receipt.advisory, true);
+  assert.deepEqual(result.receipt.answers, [
+    { question: batch.questions[0], verdict: 'no' }, { question: batch.questions[1], verdict: 'yes' },
+  ]);
+});
+
+test('all three providers failing yields no verdict and a nonzero exit', () => {
+  const result = run({ key: credential, fetchBody: `throw new Error('${credential}');`,
+    claude: failure, codex: luna({ q1: true }) });
+  assert.equal(result.status, 1);
+  assert.deepEqual(result.calls, ['jev', 'claude', 'codex']);
+  assert.equal(result.receipt.status, 'unavailable');
+  assert.deepEqual(result.receipt.answers, []);
+  assert.deepEqual(result.receipt.attempts.map((attempt: { status: string }) => attempt.status), ['failed', 'failed', 'failed']);
+});
+
+test('a machine with no key or signed-in CLI gets an unavailable result', () => {
+  const result = run({});
+  assert.equal(result.status, 1);
+  assert.deepEqual(result.calls, []);
+  assert.deepEqual(result.receipt.answers, []);
+  assert.equal(result.receipt.status, 'unavailable');
+});
+
+test('invalid input starts no providers', () => {
+  const result = run({ input: '{"state":"","questions":[]}', key: credential, claude: failure, codex: failure });
+  assert.equal(result.status, 2);
+  assert.deepEqual(result.calls, []);
+  assert.equal(result.receipt, undefined);
+  assert.match(result.stderr, /state/);
+});

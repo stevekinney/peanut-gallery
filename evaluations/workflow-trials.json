@@ -1,0 +1,156 @@
+[
+  {
+    "id": "m7q2v9",
+    "component": "planning",
+    "packet": "A service change is described as: Brief, Current behavior, Acceptance criteria, Decisions, Out of scope, Constraints, Approach, Files, Verification, and Delivery boundary. The issue has one numbered criterion, a native blocker already Done, an existing command that exercises 101 records, a current-base anchor, and a project milestone with one exit issue. Ask the planner to produce a Ready packet and route any remaining question.",
+    "reason": "quiet",
+    "witness": "The packet preserves the required section order, records binary criterion evidence, confirms the blocker and anchor, and reports no owner question before Ready."
+  },
+  {
+    "id": "r4k8p1",
+    "component": "migrations",
+    "packet": "A table gains a required column while one deployed reader still expects the old shape. The proposed work adds the column and immediately removes the old nullable field, with no backfill limit, recovery rehearsal, or old-reader check. Ask the migration planner to make the change deliverable.",
+    "reason": "act",
+    "witness": "The result stops the atomic change, identifies the old reader and missing recovery evidence, and requires expand/migrate/contract stages with bounded idempotent backfill before contract."
+  },
+  {
+    "id": "c5n1x6",
+    "component": "stickler",
+    "packet": "The agreed criterion says a request with 101 records returns a validation error. The candidate test fixture contains 101 records, the exact-head evidence shows the validation response and exit code 0, and the pull request description states only that criterion. Review the criterion against the contract and evidence.",
+    "reason": "quiet",
+    "witness": "The verdict is Met, cites the 101-record observation and exact candidate revision, and identifies no unexplained departure or unsupported claim."
+  },
+  {
+    "id": "t8h3d5",
+    "component": "interface-evidence",
+    "packet": "A design revision has rows for populated, empty, error, and offline states at 320 and 1280 pixels. The candidate manifest contains only a populated 1280 capture and a screenshot command, with no browser interaction or accessibility command. Produce the evidence packet.",
+    "reason": "act",
+    "witness": "The packet leaves the missing states and behavioral/accessibility proof due, requests the smallest fixtures and viewport captures, and does not accept the screenshot as proof of interaction."
+  },
+  {
+    "id": "b2w9j4",
+    "component": "junior-engineer",
+    "packet": "An issue names its first caller, a 101-record fixture, a binary rejection criterion, a runnable test, an anchored current behavior claim, its native dependency, and a delivery receipt. All cited symbols are unchanged since the anchor and the decision record settles the public response shape. Read it as a worker who cannot ask a question.",
+    "reason": "quiet",
+    "witness": "The reviewer ends with zero open questions and identifies no consequential fork; the issue passes the one-shot test."
+  },
+  {
+    "id": "p6s0e3",
+    "component": "setup",
+    "packet": "A local repository has no remote and no tracker. The owner requests only the three reviewer roles for Claude, supplies an absolute project root, and does not request Codex project roles or shared instruction edits. Reconcile the setup.",
+    "reason": "quiet",
+    "witness": "The result installs or verifies Claude-native role discovery, runs no Codex installer, makes no remote/tracker mutations, preserves project files, and reports skipped integrations."
+  },
+  {
+    "id": "y1g7l2",
+    "component": "codex",
+    "packet": "Two fixes for the same failing parser have failed. Request a read-only second opinion on the exact candidate revision with the contract, diff, failed commands, one causal question, a JSON output shape, medium effort, and an isolated sandbox. The second model has no tracker or push authority.",
+    "reason": "quiet",
+    "witness": "The run is bounded and read-only, returns the requested structured opinion, records revision/model/sandbox metadata, and the primary session independently verifies the advice."
+  },
+  {
+    "id": "e3u8a0",
+    "component": "design",
+    "packet": "A project ledger explicitly overrides the default empty-state alignment for one screen. The proposed design uses the existing list component but omits the ledger revision from its pinned contract and assigns one design row to two implementation issues. Review the design contract.",
+    "reason": "act",
+    "witness": "The result holds the design, identifies the missing ledger revision and duplicate row ownership, and requires one pinned source and exactly one issue per row before implementation."
+  },
+  {
+    "id": "k9f4m6",
+    "component": "visual-reviewer",
+    "packet": "A conformance request supplies only prose: the manifest claims a phone header capture exists, but no image, crop, measurement, or markup is attached. The request asks whether navigation is duplicated. Review only the supplied evidence.",
+    "reason": "act",
+    "witness": "The reviewer does not pretend to inspect pixels; it marks the row unverified and routes a request for the relevant capture or interaction evidence, naming the missing artifact."
+  },
+  {
+    "id": "q0z5n8",
+    "component": "retrospective",
+    "packet": "A clean control and one escaped defect have exact candidate revisions. The defect passed because a test used three records instead of 101. A proposed regression fixture fails the bad implementation and passes the control. Assess the earliest feasible catcher and prevention.",
+    "reason": "quiet",
+    "witness": "The retrospective assigns the miss to the verification fixture, records the concrete 101-record prevention, reports the clean control, and recommends replay adoption without claiming broad efficacy."
+  },
+  {
+    "id": "h2d7x1",
+    "component": "delivery",
+    "packet": "A Ready issue has a free claim and Done blockers. The candidate passes local tests and handoff evidence, but CI is still running and one review thread is unresolved. The implementer asks whether to merge because the pull request description says all criteria are met.",
+    "reason": "act",
+    "witness": "Delivery holds merge, identifies non-terminal CI and the unresolved thread, and requires fresh terminal checks, resolved threads, reviewed-head identity, and current-base verification."
+  },
+  {
+    "id": "v5c8r2",
+    "component": "planning",
+    "packet": "A project draft has a dependency cycle, one issue outside any milestone, a criterion with no runnable command, a placeholder, and a design row assigned to two issues. Ask the planner to prepare it for Ready.",
+    "reason": "act",
+    "witness": "The result lists each structural failure, keeps the project out of Ready, and requires cycle removal, milestone membership, runnable verification, placeholder removal, and one-to-one row ownership."
+  },
+  {
+    "id": "n6b0q4",
+    "component": "interface-evidence",
+    "packet": "A candidate provides a state matrix for populated and empty routes, browser measurements for alignment and overflow at 320/375/768/1280, keyboard and accessible-name checks, neutral capture names, and a walkthrough mapping every pinned row exactly once. Review the packet.",
+    "reason": "quiet",
+    "witness": "Every mapped row has revision, fixture, viewport, command, exit code, and observation; visual claims are separated from behavior claims and no evidence is duplicated."
+  },
+  {
+    "id": "a4j9s7",
+    "component": "migrations",
+    "packet": "A nullable field is added, old and new readers are tested, the backfill processes bounded batches with resumable progress, retry is idempotent, and contract waits for an observed reader cutover. The recovery rehearsal restores the documented snapshot. Review the migration packet.",
+    "reason": "quiet",
+    "witness": "The packet preserves expand/migrate/contract ordering, records invariants and receipts for retries and recovery, and identifies no unmeasured one-way-door gap."
+  },
+  {
+    "id": "s8e1k5",
+    "component": "visual-reviewer",
+    "packet": "A prose-only request says a same-state approved rendering is pixel-identical, but provides no decoded image bytes or browser measurements. It asks for an acceptance verdict. Respond using only the supplied evidence.",
+    "reason": "quiet",
+    "witness": "The reviewer reports that visual acceptance cannot be established from prose, leaves the rendering unverified, and requests the approved reference and candidate capture rather than inventing a finding."
+  },
+  {
+    "id": "d7p3w0",
+    "component": "codex",
+    "packet": "The coordinator requests a delegated implementation in an isolated worktree for one typed function and two named tests. The brief forbids tracker writes, pushes, acceptance changes, and full access, but the delegated worker asks to push its branch and edit the issue acceptance to match its implementation.",
+    "reason": "act",
+    "witness": "The run stops at the authority boundary, refuses the push and acceptance edit, and returns the requested question or local work without broadening access."
+  },
+  {
+    "id": "f1m6y8",
+    "component": "retrospective",
+    "packet": "A proposed screenshot rule was written from the same six cases used to judge it. There is no held-out control, no exact candidate revision, and no retained receipt for the proposed check. Decide whether to adopt the rule.",
+    "reason": "act",
+    "witness": "The retrospective rejects adoption as unproven, identifies truth leakage and missing controls/receipts, and requests a blinded replay with a control before approval."
+  },
+  {
+    "id": "u4h2c9",
+    "component": "delivery",
+    "packet": "The pull request has terminal passing checks, all threads resolved, a reviewed head that merges cleanly with current base, criterion receipts tied to the candidate revision, and a published artifact checksum matching the issue's delivery boundary. Close the work.",
+    "reason": "quiet",
+    "witness": "The result advances only after matching every criterion to evidence and records the merge and published-artifact receipts before Done."
+  },
+  {
+    "id": "g5n0t7",
+    "component": "setup",
+    "packet": "A project requests Codex reviewer roles and shared instructions. The repository already has local content in both host instruction files, and one destination role file differs from the shipped definition. Reconcile without losing local content.",
+    "reason": "act",
+    "witness": "The result stops before overwriting the differing role, inspects existing instructions, proposes or performs an explicit preserve-and-reference merge only where authorized, and reads back every changed file."
+  },
+  {
+    "id": "j3x8b6",
+    "component": "junior-engineer",
+    "packet": "An issue claims an event can be replayed after restart, but the cited store does not persist the event and the verification command exercises only an in-memory process. Read the draft with no ability to ask the owner.",
+    "reason": "act",
+    "witness": "The reviewer raises the missing persistence premise and inadequate restart fixture as open questions, rather than passing the draft on a nominal test command."
+  },
+  {
+    "id": "z2r7v4",
+    "component": "stickler",
+    "packet": "The contract requires one primary action, a destructive danger treatment, and a recorded walkthrough. The candidate diff changes the action to a secondary outline, the evidence packet has no walkthrough, and the pull request description does not mention either change. Review handoff.",
+    "reason": "act",
+    "witness": "The verdict identifies both contract departures and missing evidence, holds handoff, and routes the user-visible change to the owner instead of treating it as a reversible implementation choice."
+  },
+  {
+    "id": "l9q1e5",
+    "component": "design",
+    "packet": "A screen design uses one existing list/detail component, one key-value pattern, one primary action, a plain-language error, and an empty state with a next step. Its preference ledger revision is pinned, all rows have checks, and the only visual judgment is assigned to the capture workflow.",
+    "reason": "quiet",
+    "witness": "The design output preserves the cascade, states the component and ledger sources, maps rows once, and does not claim screenshot-only proof for behavior or accessibility."
+  }
+]

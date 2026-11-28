@@ -47,6 +47,22 @@ The last four workflows are provisional. Evaluate them against your own cases be
 
 The coordinator owns tracker writes and routes product decisions to the owner. Give `junior-engineer` the full draft and blocker context; it identifies decisions that could change the result. Give `stickler` the agreed contract, exact candidate and evidence per criterion; it reports what passed, failed, lacks proof or falls due later. Give `visual-reviewer` a pinned design and labeled captures; it reports findings by row and requests missing views.
 
+## Screen draft criteria
+
+Planning can batch yes/no questions about a draft. With Node.js 24 or newer, try this from the checkout:
+
+```sh
+node plugin/skills/planning/scripts/typed-judgments.ts <<'EOF'
+{"state":"Criterion 1 says the caller receives HTTP 404 for an unknown book.","questions":["Does criterion 1 specify an observable pass/fail outcome?"]}
+EOF
+```
+
+The script tries Jev with `TYPESAFE_API_KEY`, then Haiku through your Claude Code sign-in, then Luna through your Codex sign-in. It stops at the first complete, valid batch. Each result names the provider and attempts. Haiku and Luna return advisory answers without confidence scores. Exit code 1 and `status: "unavailable"` mean the screen produced no verdict. Continue with the planning skill’s manual review. Invalid input exits with code 2.
+
+## Replay the research cases
+
+Use the [evaluation guide](evaluations/README.md) to prepare a blinded case, save a prediction, and score it against the original answer key. The private research corpus lives in the Git-ignored `evaluations/corpus/` directory outside the installable plugin. The checkout contains the inventory and offline replay tools.
+
 ## Verify a checkout
 
 With Bun, Node.js 24 or newer, Git and both host CLIs installed, run:

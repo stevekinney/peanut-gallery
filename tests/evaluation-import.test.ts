@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const importer = fileURLToPath(new URL('../scripts/sync-evaluation-corpus.py', import.meta.url));
+
+test('import preserves original bytes, extracts safe assets and verifies an unchanged snapshot', t => {
+  const root = mkdtempSync(join(tmpdir(), 'peanut-gallery-import-test-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repository = join(root, 'repository');
+  const source = join(root, 'research');
+  const archive = join(source, 'Archive/Research');
+  const visual = join(source, 'Design Review Examples and Antipatterns');
+  const scripts = join(repository, 'scripts');
+  for (const path of [archive, visual, scripts]) mkdirSync(path, { recursive: true });
+  execFileSync('git', ['-C', repository, 'init', '--quiet']);
+  cpSync(importer, join(scripts, 'sync-evaluation-corpus.py'));
+  writeFileSync(join(visual, 'sample.txt'), 'immutable input');
+  execFileSync('tar', ['czf', join(archive, 'suite.tar.gz'), '-C', visual, 'sample.txt']);
+  const run = (...args: string[]) => spawnSync('python3', [join(scripts, 'sync-evaluation-corpus.py'),
+    '--source', source, ...args], { encoding: 'utf8' });
+  const corpus = join(repository, 'evaluations/corpus');
+  assert.notEqual(run().status, 0, 'refuse a destination visible to Git');
+  assert.equal(existsSync(corpus), false);
+  writeFileSync(join(repository, '.gitignore'), '/evaluations/corpus/\n');
+  assert.notEqual(run('--check').status, 0, 'check cannot succeed on an empty destination');
+  assert.equal(existsSync(corpus), false);
+  const first = run();
+  assert.equal(first.status, 0, first.stderr);
+  const verified = run('--check');
+  assert.equal(verified.status, 0, verified.stderr);
+  assert.equal(verified.stdout, first.stdout);
+  const file = join(corpus, 'archives/Archive/Research/suite/sample.txt');
+  assert.equal(readFileSync(file, 'utf8'), 'immutable input');
+  writeFileSync(file, 'my local version');
+  assert.notEqual(run().status, 0);
+  assert.equal(readFileSync(file, 'utf8'), 'my local version');
+  writeFileSync(file, 'immutable input');
+  const outside = join(root, 'elsewhere');
+  mkdirSync(outside);
+  symlinkSync(outside, join(corpus, 'new'));
+  mkdirSync(join(source, 'new'));
+  writeFileSync(join(source, 'new/private.txt'), 'local only');
+  assert.notEqual(run().status, 0);
+  assert.equal(existsSync(join(outside, 'private.txt')), false);
+});
