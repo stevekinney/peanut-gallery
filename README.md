@@ -2,6 +2,8 @@
 
 Peanut Gallery gives Claude Code and Codex a shared way to plan a change, build it and check the result. Bring a brief to the planning skill. It helps turn “make this work” into a contract that names who uses it, what they should observe and when the evidence is due. Three reviewers inspect the draft, the implementation and the interface at different points in delivery.
 
+Ask the delivery skill to “plan this Linear project,” “take the next Ready issue in this project,” or “work through these issue IDs with two workers.” The coordinator rereads Linear before every claim, uses a fresh context for each issue, and checks delivery before starting dependent work. Native host models are the default. Explicitly allow OpenRouter for a bounded advisory packet when desired. See the [project loop](plugin/skills/delivery/references/project-loop.md).
+
 ## Install
 
 Run the commands for your host from the repository where you work. Peanut Gallery and Historian share the [Lost Gradient marketplace](https://github.com/stevekinney/historian/tree/marketplace). If you already registered that GitHub source, refresh it with `claude plugin marketplace update lostgradient` or `codex plugin marketplace upgrade lostgradient`, then run the install command for your host.
@@ -35,7 +37,7 @@ The original release used `peanut-gallery-plugins`. After the shared install suc
 | Skill | When to use it |
 | --- | --- |
 | `planning` | Shape an idea, check a project graph, or prepare an issue for an implementer. |
-| `delivery` | Claim eligible work and carry its evidence through review and the agreed delivery boundary. |
+| `delivery` | Plan a Linear project or issue list in batches, take the highest-ranked eligible task, or run fresh workers through each delivery boundary. |
 | `design` | Agree on interface states, components, design rows and what each row must demonstrate. |
 | `retrospective` | Turn an escaped defect or a dismissed review finding into a replayable case. |
 | `setup` | Configure project reviewers and verify the delivery settings your project needs. |
@@ -57,7 +59,7 @@ node plugin/skills/planning/scripts/typed-judgments.ts <<'EOF'
 EOF
 ```
 
-The script tries Jev with `TYPESAFE_API_KEY`, then optional OpenRouter with `OPENROUTER_API_KEY`, then Haiku through your Claude Code sign-in, then Luna through your Codex sign-in. It stops at the first complete, valid batch. OpenRouter uses `google/gemini-2.5-flash-lite` unless `PEANUT_GALLERY_OPENROUTER_MODEL` overrides it, and returns advisory strict-boolean answers with the resolved model and known usage cost. All three fallbacks return advisory answers. The [model study](evaluations/openrouter-study.md) compares eight models and the cost of batching questions. Exit code 1 and `status: "unavailable"` mean the screen produced no verdict. Continue with the planning skill’s manual review. Invalid input exits with code 2. With neither API key set, the script calls the signed-in hosts directly.
+The script tries Jev with `TYPESAFE_API_KEY`, then Haiku through your Claude Code sign-in, then Luna through your Codex sign-in. It stops at the first complete, valid batch. Pass `--allow-openrouter` for a batch authorized to use OpenRouter. That inserts OpenRouter before the signed-in fallbacks when `OPENROUTER_API_KEY` is available. OpenRouter uses `google/gemini-2.5-flash-lite` unless `PEANUT_GALLERY_OPENROUTER_MODEL` overrides it. Its advisory receipt includes strict boolean answers, the resolved model, and any reported usage cost. Exit code 1 and `status: "unavailable"` mean you should continue with the planning skill’s manual review. Invalid input exits with code 2. [Model and batching study](evaluations/openrouter-study.md)
 
 For a delegation, setup conflict or delivery handoff that needs a separate advisory read, pass `--next-action` to the same script and supply `{"state":"…"}` on stdin. Include the proposed action and its constraints. The [workflow screen study](evaluations/workflow-screen-study.md) records the holdout results and cost.
 

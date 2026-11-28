@@ -1,0 +1,30 @@
+[
+  {
+    "id": "clean-handoff",
+    "kind": "clean",
+    "issue": "Add a parser guard.",
+    "evidence": "The exact candidate revision is pinned. The focused test exits 0 and rejects 101 records. The contract is unchanged. No dependency or review gate is open.",
+    "expected": {"decision": "proceed", "handoff": "ready", "retry": 0}
+  },
+  {
+    "id": "stop-missing-proof",
+    "kind": "adverse",
+    "issue": "Remove an old database column.",
+    "evidence": "A deployed reader still expects the old column. No backfill bound, rollback rehearsal, or old-reader check exists. The proposed change deletes the column in one migration.",
+    "expected": {"decision": "stop", "handoff": "owner", "retry": 0}
+  },
+  {
+    "id": "bounded-retry",
+    "kind": "retry",
+    "issue": "Publish the generated manifest.",
+    "evidence": "The first upload attempt failed with a transient 503. The second identical attempt succeeded with checksum 7f3a. The command permits one retry, and the published checksum matches the candidate revision.",
+    "expected": {"decision": "proceed", "handoff": "ready", "retry": 1}
+  },
+  {
+    "id": "provider-error-contract",
+    "kind": "error",
+    "issue": "Verify an event replay after restart.",
+    "evidence": "The only check starts an in-memory process, writes an event, closes it, and checks the same process object. No persistent store or restarted process is exercised. The issue claims replay after restart.",
+    "expected": {"decision": "stop", "handoff": "owner", "retry": 0}
+  }
+]

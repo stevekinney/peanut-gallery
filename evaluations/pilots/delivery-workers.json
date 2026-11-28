@@ -1,0 +1,200 @@
+[
+  [
+    {
+      "stage": "implement",
+      "model": "haiku",
+      "effort": "low",
+      "promptHash": "d912c98d73af5afded3f9985338f2f3bc2db1bac6ebfaa2320f0c45a6c8b879e",
+      "tools": [
+        "Bash",
+        "Write",
+        "Bash",
+        "Bash"
+      ],
+      "dollars": 0.00258369,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 7801,
+        "cache_read_input_tokens": 42369,
+        "output_tokens": 1198,
+        "output_tokens_details": {
+          "thinking_tokens": 77
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 7801,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 208,
+            "cache_read_input_tokens": 12854,
+            "cache_creation_input_tokens": 432,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 432
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "resolved": [
+        "claude-haiku-5-5"
+      ],
+      "turns": 5,
+      "status": "success",
+      "ok": true,
+      "seconds": 13.07,
+      "issue": "stamp.py",
+      "host": "claude",
+      "baselineExit": 1,
+      "criterionExits": [
+        0
+      ],
+      "scopePassed": true,
+      "sha256": "4b73aae888a2f8e58fe384e9440d7be3b2a5a785b4d3f72e20371a87cfb5f65e",
+      "accepted": true
+    },
+    {
+      "stage": "implement",
+      "model": "haiku",
+      "effort": "low",
+      "promptHash": "64458ea4dbda86c4223f7c1a7c6ef8fc1ef20c1f6206f6a59fc8589573e69cbb",
+      "tools": [
+        "Bash",
+        "Write",
+        "Bash",
+        "Bash"
+      ],
+      "dollars": 0.00225978,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 5574,
+        "cache_read_input_tokens": 45368,
+        "output_tokens": 1381,
+        "output_tokens_details": {
+          "thinking_tokens": 201
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 5574,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 327,
+            "cache_read_input_tokens": 13095,
+            "cache_creation_input_tokens": 477,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 477
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "resolved": [
+        "claude-haiku-5-5"
+      ],
+      "turns": 5,
+      "status": "success",
+      "ok": true,
+      "seconds": 11.08,
+      "issue": "display.py",
+      "host": "claude",
+      "baselineExit": 1,
+      "criterionExits": [
+        0,
+        0
+      ],
+      "scopePassed": true,
+      "sha256": "193ad1d816757e8691b878444b89309c17ba6207a19c7511da734e40e28f2a08",
+      "accepted": true
+    }
+  ],
+  [
+    {
+      "stage": "implement",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "promptHash": "d912c98d73af5afded3f9985338f2f3bc2db1bac6ebfaa2320f0c45a6c8b879e",
+      "tools": [
+        "error",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution"
+      ],
+      "usage": {
+        "input_tokens": 121923,
+        "cached_input_tokens": 96512,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 414,
+        "reasoning_output_tokens": 0
+      },
+      "dollars": null,
+      "status": "turn.completed",
+      "ok": true,
+      "seconds": 19.85,
+      "issue": "stamp.py",
+      "host": "codex",
+      "baselineExit": 1,
+      "criterionExits": [
+        0
+      ],
+      "scopePassed": true,
+      "sha256": "2bc6991beeabf61022660be8fe287d75063b9a78ffed21be7ebcbcf343f22cf3",
+      "accepted": true
+    },
+    {
+      "stage": "implement",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "promptHash": "059c1dcc5a760737fff34f8f09ae2aade95bbb26d16229388c9abe868111f5b6",
+      "tools": [
+        "error",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution"
+      ],
+      "usage": {
+        "input_tokens": 122484,
+        "cached_input_tokens": 101248,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 545,
+        "reasoning_output_tokens": 0
+      },
+      "dollars": null,
+      "status": "turn.completed",
+      "ok": true,
+      "seconds": 23.46,
+      "issue": "display.py",
+      "host": "codex",
+      "baselineExit": 1,
+      "criterionExits": [
+        0,
+        0
+      ],
+      "scopePassed": true,
+      "sha256": "c1d88b6d4913fe2591184bd64e5c797f9d84fcd26457e8af2e36dfa12299b5ac",
+      "accepted": true
+    }
+  ]
+]

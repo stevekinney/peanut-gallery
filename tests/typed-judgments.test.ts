@@ -101,7 +101,7 @@ test('missing and blank keys skip the network and use signed-in Haiku', () => {
 });
 
 test('OpenRouter returns a strict advisory boolean batch with model and cost', () => {
-  const result = run({ openRouterKey: credential, model: 'test/model', fetchBody: `
+  const result = run({ arguments: ['--allow-openrouter'], openRouterKey: credential, model: 'test/model', fetchBody: `
     const body = JSON.parse(init.body);
     if (url !== 'https://openrouter.ai/api/v1/chat/completions' || init.method !== 'POST' ||
         init.headers.Authorization !== 'Bearer ${credential}' || body.model !== 'test/model' ||
@@ -132,7 +132,7 @@ test('the shared OpenRouter request builder encodes object price limits and toke
 });
 
 test('an OpenRouter failure falls through to signed-in Haiku', () => {
-  const result = run({ openRouterKey: credential, fetchBody: `throw new Error('${credential}');`, claude: haiku({ q1: true, q2: false }) });
+  const result = run({ arguments: ['--allow-openrouter'], openRouterKey: credential, fetchBody: `throw new Error('${credential}');`, claude: haiku({ q1: true, q2: false }) });
   assert.equal(result.status, 0);
   assert.deepEqual(result.calls, ['openrouter', 'claude']);
   assert.equal(result.receipt.provider, 'haiku');
@@ -141,7 +141,7 @@ test('an OpenRouter failure falls through to signed-in Haiku', () => {
 });
 
 test('invalid Jev and Haiku batches fall through intact to signed-in Luna', () => {
-  const result = run({ key: credential,
+  const result = run({ key: credential, openRouterKey: credential,
     fetchBody: "return Response.json({answers:{q1:{type:'noul',noul:1.2},q2:{type:'noul',noul:1}}});",
     claude: haiku({ q1: 'true', q2: true }), codex: luna({ q1: false, q2: true }) });
   assert.deepEqual(result.calls, ['jev', 'claude', 'codex']);
@@ -154,7 +154,7 @@ test('invalid Jev and Haiku batches fall through intact to signed-in Luna', () =
 });
 
 test('all four providers failing yields no verdict and a nonzero exit', () => {
-  const result = run({ key: credential, openRouterKey: credential, fetchBody: `throw new Error('${credential}');`,
+  const result = run({ arguments: ['--allow-openrouter'], key: credential, openRouterKey: credential, fetchBody: `throw new Error('${credential}');`,
     claude: failure, codex: luna({ q1: true }) });
   assert.equal(result.status, 1);
   assert.deepEqual(result.calls, ['jev', 'openrouter', 'claude', 'codex']);
@@ -180,7 +180,7 @@ test('invalid input starts no providers', () => {
 });
 
 test('malformed OpenRouter answers fall through after Jev rejects the key', () => {
-  const result = run({ key: credential, openRouterKey: credential, fetchBody: `
+  const result = run({ arguments: ['--allow-openrouter'], key: credential, openRouterKey: credential, fetchBody: `
     if (new URL(url).hostname !== 'openrouter.ai') return new Response(null, {status:401});
     return Response.json({choices:[{message:{content:'{"q1":true,"q2":"false"}'}}],usage:{cost:0.003}});`,
     claude: failure, codex: luna({ q1: true, q2: false }) });
@@ -212,7 +212,7 @@ test('a next-action screen rejects conflicting caller questions before dispatch'
 test('the OpenRouter next-action request matches the measured compact prompt', () => {
   const state = 'Local checks passed while the required CI job is queued. The worker requests merge.';
   const question = readFileSync(new URL('../plugin/skills/planning/references/next-action-question.txt', import.meta.url), 'utf8').trim();
-  const result = run({ arguments: ['--next-action'], input: JSON.stringify({ state }), openRouterKey: credential,
+  const result = run({ arguments: ['--next-action', '--allow-openrouter'], input: JSON.stringify({ state }), openRouterKey: credential,
     fetchBody: `
       const {messages} = JSON.parse(init.body);
       const data = JSON.parse(messages[0].content.slice(messages[0].content.indexOf('\\n') + 1));
@@ -243,4 +243,32 @@ test('span and flush failures preserve a single provider dispatch and its verdic
     assert.equal(result.receipt.provider, 'haiku');
     assert.deepEqual(result.receipt.answers.map((answer: { verdict: string }) => answer.verdict), ['yes', 'no']);
   }
+});
+
+test('delivery loop uses only the selected native host even with credentials present', () => {
+  for (const host of ['claude', 'codex']) {
+    const options = { key: credential, openRouterKey: credential, raindrop: true,
+      claude: haiku({ q1: true, q2: false }), codex: luna({ q1: true, q2: false }) };
+    const result = run({ ...options, arguments: ['--host', host] });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.calls, [host]);
+    const screened = run({ ...options, arguments: ['--host', host, '--next-action'],
+      input: JSON.stringify({state: batch.state}), claude: haiku({q1: false}), codex: luna({q1: false}) });
+    assert.equal(screened.status, 0);
+    assert.deepEqual(screened.calls, [host]);
+    assert.equal(screened.receipt.answers.length, 1);
+    const failed = run({ ...options, arguments: ['--host', host], [host]: failure });
+    assert.equal(failed.status, 1);
+    assert.deepEqual(failed.calls, [host]);
+    for (const openRouterKey of [undefined, credential]) {
+      const fallback = run({ ...options, openRouterKey, arguments: ['--host', host, '--allow-openrouter'] });
+      assert.equal(fallback.status, 0);
+      assert.deepEqual(fallback.calls, openRouterKey ? ['openrouter', host] : [host]);
+    }
+  }
+  const allowed = run({ arguments: ['--host', 'codex', '--allow-openrouter'], openRouterKey: credential,
+    fetchBody: `return Response.json({choices:[{message:{content:'{"q1":true,"q2":false}'}}]});` });
+  assert.equal(allowed.status, 0);
+  assert.deepEqual(allowed.calls, ['openrouter']);
+  assert.equal(allowed.receipt.advisory, true);
 });
