@@ -23,9 +23,21 @@ Build in an isolated branch or worktree. Preserve the contract; record reversibl
 
 At handoff, compare candidate IDs, required counts, receipt presence, command exits and the due stage directly. Give mixed packets and raw logs to the existing reviewer in one read. For an isolated narrative observation that would otherwise require its own extra read, the coordinator may use the [typed judgment script](../planning/scripts/typed-judgments.ts) to ask one fixed question about the stated observation. Follow the [planning skill’s provider and advisory rules](../planning/SKILL.md). A signal can direct the next check. Only the actual artifact or named approver can satisfy the criterion.
 
+For a refactor or another claim that public behavior is preserved, run the [behavior review](#behavior-review) before handing the evidence to the reviewer.
+
 Handoff consists of a complete criterion-by-criterion evidence packet. Dispatch `peanut-gallery:stickler` in Claude Code or the project role `stickler` in Codex. The reviewer reads the contract, diff, pull request description, and evidence; it gives a verdict per criterion, names departures, challenges unsupported claims, and asks about unexplained behavior. Interface work also receives row-by-row captures and the visual reviewer cascade. A finding must name an input, wrong result, and evidence; route owner choices to the coordinator.
 
 After opening the pull request, wait for required checks and reviews to become terminal. Resolve every review thread, verify the reviewed head, and confirm no conflict with current base. Re-fetch before merge. Merge once the current candidate passes its merge gates. Then verify the published artifact, deployment, or integrated environment when the issue promises one. The coordinator closes each issue independently with its observed receipt.
+
+## Behavior review
+
+From the candidate checkout, pipe the minimum authorized review packet to `node <delivery-skill-directory>/scripts/review-behavior.ts first`. Include the exact base and head commits, the public entry point, the preservation contract, relevant paths and available comparison commands. Use OpenRouter only for a checkout authorized for the external worker to read. For local-only reviews, run the helper with `OPENROUTER_API_KEY` unset. This route uses the Codex CLI for read-only shell access from either host.
+
+GLM proposes a distinguishing input or checks the entire finite domain. On `verify-evidence`, independently replay the evidence at the named revisions. Block on a contract-valid input with a reproducible, contract-breaking difference, including a changed exception. Clear the preservation claim when the contract defines a finite domain and the comparison covers every distinct valid input, with the expected count and matching public outcomes. Record both outcomes or the enumeration receipt. A passing sample, model verdict, or count without coverage leaves the claim open.
+
+Only when replay rejects a `verify-evidence` receipt from GLM, save that receipt and run `node <delivery-skill-directory>/scripts/review-behavior.ts inconclusive <first-receipt.json>` with the original packet on stdin. The helper automatically tries Sonnet when GLM cannot run, returns incomplete evidence, or reports an unbounded domain without a counterexample. Use the explicit second stage when independent replay rejects a seemingly decisive GLM result. On `finish-in-current-host`, the provider sequence is complete. Replay Sonnet’s evidence using the same checks. Bring any argument for unbounded equivalence to the required reviewer with its assumptions. Never repeat the Sonnet stage for a Sonnet result.
+
+On `review-in-current-host` (missing key, unavailable CLI, or failed providers), continue directly in the current signed-in Claude Code or Codex session. Trace the caller, run the differential check or finite enumeration locally, and retain the same receipts. If evidence remains insufficient, mark the criterion Unverifiable and hold handoff. The required stickler review still runs for a completed packet.
 
 ## Output
 

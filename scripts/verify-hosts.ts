@@ -120,6 +120,9 @@ try {
   assert.equal(codex.version, version);
   compareInstalled(codex.installedPath);
   for (const [host, installed] of [['Claude Code', claude.installPath], ['Codex', codex.installedPath]]) {
+    execFileSync(process.execPath, ['--test', join(repository, 'tests/behavior-review.test.ts')], {
+      cwd: project, env: { ...env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
+    });
     execFileSync('python3', ['-B', join(repository, 'tests/test_layout_verifier.py')], {
       cwd: project, env: { ...process.env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
     });
