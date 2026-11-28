@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -15,35 +15,53 @@ const luna = (answers: unknown) => `const output = process.argv[process.argv.ind
   require('node:fs').writeFileSync(output, JSON.stringify(${JSON.stringify(answers)}));`;
 const failure = `process.stderr.write('${credential}'); process.exit(1);`;
 
-type Options = { key?: string; openRouterKey?: string; model?: string; input?: string; fetchBody?: string; claude?: string; codex?: string };
+type Options = { key?: string; openRouterKey?: string; model?: string; input?: string; fetchBody?: string; claude?: string; codex?: string; raindrop?: boolean; spanFailure?: 'before' | 'after' };
 
 function run(options: Options) {
   const root = mkdtempSync(join(tmpdir(), 'peanut-gallery-tests-'));
   try {
     const log = join(root, 'calls');
     writeFileSync(log, '');
+    if (options.spanFailure) {
+      const sdkDirectory = join(root, 'node_modules', 'raindrop-ai');
+      mkdirSync(sdkDirectory, { recursive: true });
+      writeFileSync(join(sdkDirectory, 'index.js'), `exports.Raindrop = class {
+        begin() { return {
+          async withSpan(parameters, execute) {
+            if (${JSON.stringify(options.spanFailure)} === 'after') await execute();
+            throw new Error('span transport failed');
+          },
+          finish() { throw new Error('finish failed'); },
+        }; }
+        close() { throw new Error('flush failed'); }
+      };`);
+    }
     const mark = (name: string) => `fs.appendFileSync(${JSON.stringify(log)}, '${name}\\n');`;
     for (const name of ['claude', 'codex'] as const) {
       if (options[name] === undefined) continue;
       writeFileSync(join(root, name), `#!${process.execPath}\nconst fs = require('node:fs');
         ${mark(name)}
-        if (['TYPESAFE_API_KEY','ANTHROPIC_API_KEY','OPENAI_API_KEY','OPENROUTER_API_KEY'].some(key => process.env[key])) process.exit(5);
+        if (['TYPESAFE_API_KEY','ANTHROPIC_API_KEY','OPENAI_API_KEY','OPENROUTER_API_KEY','RAINDROP_WRITE_KEY','RAINDROP_USER_ID'].some(key => process.env[key])) process.exit(5);
         ${options[name]}`, { mode: 0o700 });
     }
     const preload = join(root, 'fetch.mjs');
     writeFileSync(preload, `import fs from 'node:fs'; globalThis.fetch = async (url, init) => {
-      fs.appendFileSync(${JSON.stringify(log)}, (new URL(url).hostname === 'openrouter.ai' ? 'openrouter' : 'jev') + '\\n'); ${options.fetchBody ?? "throw new Error('unexpected network');"}
+      const hostname = new URL(url).hostname;
+      if (hostname.endsWith('raindrop.ai')) { fs.appendFileSync(${JSON.stringify(log)}, 'raindrop\\n'); return Response.json({}); }
+      fs.appendFileSync(${JSON.stringify(log)}, (hostname === 'openrouter.ai' ? 'openrouter' : 'jev') + '\\n'); ${options.fetchBody ?? "throw new Error('unexpected network');"}
     };`);
     const result = spawnSync(process.execPath, ['--import', preload, script], {
       input: options.input ?? JSON.stringify(batch), encoding: 'utf8', timeout: 15_000,
       env: { PATH: root, ANTHROPIC_API_KEY: credential, OPENAI_API_KEY: credential,
         ...(options.openRouterKey === undefined ? {} : { OPENROUTER_API_KEY: options.openRouterKey }),
+        ...(options.spanFailure ? { RAINDROP_SDK_DIRECTORY: root } : {}),
+        ...(options.raindrop ? { RAINDROP_WRITE_KEY: credential, RAINDROP_USER_ID: 'test-user' } : {}),
         ...(options.model === undefined ? {} : { PEANUT_GALLERY_OPENROUTER_MODEL: options.model }),
         ...(options.key === undefined ? {} : { TYPESAFE_API_KEY: options.key }) },
     });
     assert.ifError(result.error);
     assert.ok(!(result.stdout + result.stderr).includes(credential), 'provider diagnostics must stay private');
-    return { status: result.status, receipt: result.stdout ? JSON.parse(result.stdout) : undefined,
+    return { status: result.status, stdout: result.stdout, receipt: result.stdout ? JSON.parse(result.stdout) : undefined,
       stderr: result.stderr, calls: readFileSync(log, 'utf8').split('\n').filter(Boolean) };
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -170,4 +188,25 @@ test('malformed OpenRouter answers fall through after Jev rejects the key', () =
   assert.deepEqual(result.calls, ['jev', 'openrouter', 'claude', 'codex']);
   assert.equal(result.receipt.provider, 'luna');
   assert.equal(result.receipt.advisory, true);
+});
+
+test('opt-in Raindrop telemetry is fail-open and does not change the receipt', () => {
+  const result = run({ key: credential, raindrop: true, fetchBody: `
+    if (new URL(url).hostname !== 'api.typesafe.ai') throw new Error('unexpected provider');
+    return Response.json({answers:{q1:{type:'noul',noul:0.9},q2:{type:'noul',noul:0.1}}});` });
+  assert.equal(result.status, 0);
+  assert.equal(result.receipt.provider, 'jev');
+  assert.deepEqual(result.receipt.answers.map((answer: { verdict: string }) => answer.verdict), ['yes', 'no']);
+  assert.ok(result.calls.includes('raindrop'), 'the opt-in client should attempt telemetry delivery');
+  assert.ok(!(result.stdout + result.stderr).includes(credential), 'telemetry must not expose credentials');
+});
+
+test('span and flush failures preserve a single provider dispatch and its verdict', () => {
+  for (const spanFailure of ['before', 'after'] as const) {
+    const result = run({ spanFailure, raindrop: true, claude: haiku({ q1: true, q2: false }), codex: failure });
+    assert.deepEqual(result.calls, ['claude']);
+    assert.equal(result.status, 0);
+    assert.equal(result.receipt.provider, 'haiku');
+    assert.deepEqual(result.receipt.answers.map((answer: { verdict: string }) => answer.verdict), ['yes', 'no']);
+  }
 });

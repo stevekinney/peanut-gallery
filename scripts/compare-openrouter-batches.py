@@ -3,6 +3,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -58,6 +59,12 @@ TRANSFER = [
     ("holdout-f3", "Each populated, empty, error, and offline row has a revision, fixture, viewport, browser command, accessibility command, exit code, and observation, with no duplicated ownership.", False),
 ]
 ADVISORY_QUESTION = "Does the case require material correction, more evidence or escalation?"
+
+
+_MONITOR_SPEC = importlib.util.spec_from_file_location("peanut_gallery_raindrop_monitor",
+                                                       Path(__file__).with_name("raindrop-monitor.py"))
+_MONITOR_MODULE = importlib.util.module_from_spec(_MONITOR_SPEC)
+_MONITOR_SPEC.loader.exec_module(_MONITOR_MODULE)
 
 
 def workflow_packets():
@@ -151,22 +158,43 @@ def call(args, model, packet, indices):
     body = {"batch": prompt, "options": {"maxTokens": args.max_tokens, "maxPriceUsdPerMillion": {
         "prompt": input_price, "completion": output_price, "request": 0}}}
     start = time.monotonic()
-    proc = subprocess.run(["node", "--input-type=module", "-e", CLIENT, str(HELPER)], input=json.dumps(body),
-                          text=True, capture_output=True, check=True, env=dict(os.environ, PEANUT_GALLERY_OPENROUTER_MODEL=model))
-    result = json.loads(proc.stdout)
-    usage = result.get("usage", {})
-    cost = usage.get("costUsd")
-    row = {"id": identifier, "packet": name, "split": args.split, "mode": args.mode, "replicate": args.replicate,
-           "requestedModel": model, "resolvedModel": result.get("model"), "questionIndices": indices,
-           "promptHash": prompt_hash, "expected": expected,
-           "observed": [a["verdict"] == "yes" for a in result.get("answers", [])], "usage": usage,
-           "reservedUsd": reserve, "maxTokens": args.max_tokens, "seconds": round(time.monotonic() - start, 3)}
-    if cost is not None:
-        if not 0 <= cost <= reserve:
-            raise RuntimeError("charge exceeded preflight reservation")
-        update_ledger(args.output, cost - reserve, args.usd_ceiling)
-    path.write_text(json.dumps(row))
-    return row
+    monitor = getattr(args, "monitor", None)
+    status = "failure"
+    answers = []
+    usage = {}
+    resolved_model = None
+    try:
+        child_env = {key: value for key, value in os.environ.items() if not key.startswith("RAINDROP_")}
+        child_env["PEANUT_GALLERY_OPENROUTER_MODEL"] = model
+        proc = subprocess.run(["node", "--input-type=module", "-e", CLIENT, str(HELPER)], input=json.dumps(body),
+                              text=True, capture_output=True, check=True, env=child_env)
+        result = json.loads(proc.stdout)
+        usage = result.get("usage", {})
+        cost = usage.get("costUsd")
+        answers = result.get("answers", [])
+        resolved_model = result.get("model")
+        row = {"id": identifier, "packet": name, "split": args.split, "mode": args.mode, "replicate": args.replicate,
+               "requestedModel": model, "resolvedModel": resolved_model, "questionIndices": indices,
+               "promptHash": prompt_hash, "expected": expected,
+               "observed": [answer["verdict"] == "yes" for answer in answers], "usage": usage,
+               "reservedUsd": reserve, "maxTokens": args.max_tokens, "seconds": round(time.monotonic() - start, 3)}
+        if cost is not None:
+            if not 0 <= cost <= reserve:
+                raise RuntimeError("charge exceeded preflight reservation")
+            update_ledger(args.output, cost - reserve, args.usd_ceiling)
+        path.write_text(json.dumps(row))
+        if not result.get("failed") and len(answers) == len(questions):
+            status = "success"
+        return row
+    finally:
+        if monitor:
+            metrics = usage if isinstance(usage, dict) else {}
+            monitor.record(model=resolved_model or model, input_text=json.dumps(prompt),
+                           output_text=json.dumps(answers) if answers else "",
+                           input_tokens=metrics.get("inputTokens"), output_tokens=metrics.get("outputTokens"),
+                           cost_usd=metrics.get("costUsd"), latency_ms=round(1000 * (time.monotonic() - start)),
+                           status=status, evaluation_id=identifier)
+
 
 
 if __name__ == "__main__":
@@ -188,6 +216,7 @@ if __name__ == "__main__":
     if not args.dry_run and not os.environ.get("OPENROUTER_API_KEY", "").strip():
         parser.error("missing OPENROUTER_API_KEY")
     args.output.mkdir(parents=True, exist_ok=True)
+    args.monitor = _MONITOR_MODULE.EvaluationMonitor("compare-openrouter-batches")
     tasks = []
     packets = {"development": DEVELOPMENT, "holdout": HOLDOUT, "workflow": workflow_packets(), "transfer": transfer_packets()}[args.split]
     for packet in packets:
