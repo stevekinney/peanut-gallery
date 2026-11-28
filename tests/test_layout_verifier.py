@@ -21,6 +21,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
 def verify(url, viewport, theme, expected, *options):
     command = ["node", str(SCRIPT), url, "--viewport", viewport, "--theme", theme, *options]
     run = subprocess.run(command, capture_output=True, text=True)
+    if not run.stdout.strip():
+        raise AssertionError((command, run.returncode, run.stderr))
     result = json.loads(run.stdout)
     if run.returncode != expected or result["verdict"] != ["pass", "block", "unavailable"][expected]:
         raise AssertionError((command, run.returncode, result, run.stderr))

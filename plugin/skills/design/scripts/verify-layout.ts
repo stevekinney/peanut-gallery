@@ -102,13 +102,14 @@ async function run() {
   const [width, height] = values.viewport.split('x').map(Number);
   const executable = chromium();
   const profile = mkdtempSync(join(tmpdir(), 'peanut-gallery-layout-'));
-  const browser = spawn(executable, ['--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking',
+  const browser = spawn(executable, ['--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking', '--password-store=basic', '--use-mock-keychain',
     '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   const closed = new Promise<void>(resolve => browser.once('close', () => resolve()));
   const stopped = new AbortController();
   browser.once('error', error => stopped.abort(error));
   browser.once('exit', () => stopped.abort(new Error('Chromium stopped before returning a measurement.')));
-  const deadline = setTimeout(() => stopped.abort(new Error('Timed out waiting for the rendered page.')), 10000);
+  let phase = 'starting Chromium';
+  const deadline = setTimeout(() => stopped.abort(new Error('Chromium timed out during ' + phase)), 10000);
   const input = browser.stdio[3] as Writable;
   const output = browser.stdio[4] as Readable;
   input.on('error', error => stopped.abort(error));
@@ -127,6 +128,7 @@ async function run() {
   });
   const wait = (name: string) => once(events, name, { signal: stopped.signal });
   async function call(method: string, params = {}, sessionId?: string) {
+    phase = method;
     const id = ++nextId;
     const reply = wait(String(id));
     input.write(JSON.stringify({ method, params, id, sessionId }) + '\0');
@@ -135,8 +137,7 @@ async function run() {
     return message.result;
   }
   try {
-    const { targetInfos } = await call('Target.getTargets');
-    const { targetId } = targetInfos.find((target: { type: string }) => target.type === 'page');
+    const { targetId } = await call('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
     await call('Page.enable', {}, sessionId);
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
@@ -146,6 +147,7 @@ async function run() {
     loaded.catch(() => {});
     const navigation = await call('Page.navigate', { url: positionals[0] }, sessionId);
     if (navigation.errorText) throw new Error(navigation.errorText);
+    phase = 'page load';
     await loaded;
     const selectors = { row: values.row, label: values.label, prose: values.prose };
     const evaluation = await call('Runtime.evaluate', { expression: '(' + measure.toString() + ')(' + JSON.stringify(selectors) + ')',
@@ -173,6 +175,8 @@ async function run() {
     const verdict = result.findings.length ? 'block' : !result.rows || result.missing ? 'unavailable' : 'pass';
     console.log(JSON.stringify({ verdict, ...result, copiedExactly, ...(verdict === 'unavailable' ? { error: 'No measurable text in one or more selected rows. Check selectors and page state.' } : {}) }));
     return verdict === 'pass' ? 0 : verdict === 'block' ? 1 : 2;
+  } catch (error) {
+    throw stopped.signal.aborted ? stopped.signal.reason : error;
   } finally {
     clearTimeout(deadline);
     browser.kill();

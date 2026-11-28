@@ -21,6 +21,14 @@ jobs:
           node-version: '24.22.1'
           package-manager-cache: false
       - run: bun install --frozen-lockfile
+      - name: Install the Chromium headless shell for layout verification
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/layout-browser
+        run: |
+          npx --yes playwright@1.63.0 install chromium --only-shell
+          browser=$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell)
+          test -x "$browser"
+          echo "PEANUT_GALLERY_CHROMIUM=$browser" >> "$GITHUB_ENV"
       - run: bun run check
       - name: Install verification hosts
         run: |
