@@ -48,3 +48,17 @@ python3 scripts/replay-plan-work.py benchmarks
 The last command recounts the archived paired Jev routing experiment from its raw receipts without making model calls. The other historical trials retain their original harnesses, protocols and keys inside the mirror.
 
 The [whole-flow study](whole-flow-study.md) compares the cost and outcome of signed-in work on fresh synthetic projects. Its graders open migrated databases, drive Chromium, check installer receipts and replay the regression examples a worker actually delivered.
+
+## OpenRouter model comparison study
+
+The [OpenRouter study](openrouter-study.md) records model selection, matched costs and held-out results. The production-helper runner supports the existing `development`/`holdout` studies plus `workflow` (all 22 public workflow trials with current component instructions) and `transfer` (six fresh blinded positive/negative holdouts). Dry-run is zero-network:
+
+```sh
+python3 scripts/compare-openrouter-batches.py --output /tmp/peanut-gallery-study --usd-ceiling 2 --models google/gemini-2.5-flash-lite openai/gpt-4.1-nano deepseek/deepseek-v3.2 --split transfer --dry-run
+```
+
+Live calls use the isolated planning OpenRouter helper, enforce provider `max_price`, reserve a locked budget before dispatch, and retain reservations when a charge is missing. Provide `OPENROUTER_API_KEY`; reuse the same output directory for every split sharing a spend ceiling and never pass private corpus paths or answer keys:
+
+```sh
+python3 scripts/compare-openrouter-batches.py --output /tmp/peanut-gallery-workflow --usd-ceiling 2 --models google/gemini-2.5-flash-lite openai/gpt-4.1-nano deepseek/deepseek-v3.2 --split workflow --mode single --replicate 1
+```

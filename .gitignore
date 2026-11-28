@@ -3,3 +3,4 @@ node_modules/
 /evaluations/corpus/
 __pycache__/
 /evaluations/local-runs/
+/.codex/environments/environment.toml

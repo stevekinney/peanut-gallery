@@ -57,7 +57,7 @@ node plugin/skills/planning/scripts/typed-judgments.ts <<'EOF'
 EOF
 ```
 
-The script tries Jev with `TYPESAFE_API_KEY`, then Haiku through your Claude Code sign-in, then Luna through your Codex sign-in. It stops at the first complete, valid batch. Each result names the provider and attempts. Haiku and Luna return advisory answers without confidence scores. Exit code 1 and `status: "unavailable"` mean the screen produced no verdict. Continue with the planning skill’s manual review. Invalid input exits with code 2.
+The script tries Jev with `TYPESAFE_API_KEY`, then optional OpenRouter with `OPENROUTER_API_KEY`, then Haiku through your Claude Code sign-in, then Luna through your Codex sign-in. It stops at the first complete, valid batch. OpenRouter uses `google/gemini-2.5-flash-lite` unless `PEANUT_GALLERY_OPENROUTER_MODEL` overrides it, and returns advisory strict-boolean answers with the resolved model and known usage cost. All three fallbacks return advisory answers. The [model study](evaluations/openrouter-study.md) compares eight models and the cost of batching questions. Exit code 1 and `status: "unavailable"` mean the screen produced no verdict. Continue with the planning skill’s manual review. Invalid input exits with code 2. With neither API key set, the script calls the signed-in hosts directly.
 
 ## Replay the research cases
 

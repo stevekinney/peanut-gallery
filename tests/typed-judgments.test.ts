@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { buildOpenRouterRequest } from '../plugin/skills/planning/scripts/openrouter.ts';
 
 const script = fileURLToPath(new URL('../plugin/skills/planning/scripts/typed-judgments.ts', import.meta.url));
 const batch = { state: 'The basket contains one apple.', questions: ['Is there an apple?', 'Is there a pear?'] };
@@ -14,7 +15,7 @@ const luna = (answers: unknown) => `const output = process.argv[process.argv.ind
   require('node:fs').writeFileSync(output, JSON.stringify(${JSON.stringify(answers)}));`;
 const failure = `process.stderr.write('${credential}'); process.exit(1);`;
 
-type Options = { key?: string; input?: string; fetchBody?: string; claude?: string; codex?: string };
+type Options = { key?: string; openRouterKey?: string; model?: string; input?: string; fetchBody?: string; claude?: string; codex?: string };
 
 function run(options: Options) {
   const root = mkdtempSync(join(tmpdir(), 'peanut-gallery-tests-'));
@@ -26,16 +27,18 @@ function run(options: Options) {
       if (options[name] === undefined) continue;
       writeFileSync(join(root, name), `#!${process.execPath}\nconst fs = require('node:fs');
         ${mark(name)}
-        if (['TYPESAFE_API_KEY','ANTHROPIC_API_KEY','OPENAI_API_KEY'].some(key => process.env[key])) process.exit(5);
+        if (['TYPESAFE_API_KEY','ANTHROPIC_API_KEY','OPENAI_API_KEY','OPENROUTER_API_KEY'].some(key => process.env[key])) process.exit(5);
         ${options[name]}`, { mode: 0o700 });
     }
     const preload = join(root, 'fetch.mjs');
     writeFileSync(preload, `import fs from 'node:fs'; globalThis.fetch = async (url, init) => {
-      ${mark('jev')} ${options.fetchBody ?? "throw new Error('unexpected network');"}
+      fs.appendFileSync(${JSON.stringify(log)}, (new URL(url).hostname === 'openrouter.ai' ? 'openrouter' : 'jev') + '\\n'); ${options.fetchBody ?? "throw new Error('unexpected network');"}
     };`);
     const result = spawnSync(process.execPath, ['--import', preload, script], {
       input: options.input ?? JSON.stringify(batch), encoding: 'utf8', timeout: 15_000,
       env: { PATH: root, ANTHROPIC_API_KEY: credential, OPENAI_API_KEY: credential,
+        ...(options.openRouterKey === undefined ? {} : { OPENROUTER_API_KEY: options.openRouterKey }),
+        ...(options.model === undefined ? {} : { PEANUT_GALLERY_OPENROUTER_MODEL: options.model }),
         ...(options.key === undefined ? {} : { TYPESAFE_API_KEY: options.key }) },
     });
     assert.ifError(result.error);
@@ -50,7 +53,7 @@ function run(options: Options) {
 test('a complete Jev response settles inclusive thresholds and retains middle scores', () => {
   const questions = ['one', 'two', 'three', 'four'];
   const values = [0.7, 0.5, 0.3, 0];
-  const result = run({ key: credential, input: JSON.stringify({ state: batch.state, questions }), fetchBody: `
+  const result = run({ key: credential, openRouterKey: credential, input: JSON.stringify({ state: batch.state, questions }), fetchBody: `
     const body = JSON.parse(init.body);
     if (url !== 'https://api.typesafe.ai/v1/systemone' || init.method !== 'POST' ||
         init.headers.Authorization !== 'Bearer ${credential}' || body.model !== 'jev-1.14.0' ||
@@ -79,6 +82,46 @@ test('missing and blank keys skip the network and use signed-in Haiku', () => {
   }
 });
 
+test('OpenRouter returns a strict advisory boolean batch with model and cost', () => {
+  const result = run({ openRouterKey: credential, model: 'test/model', fetchBody: `
+    const body = JSON.parse(init.body);
+    if (url !== 'https://openrouter.ai/api/v1/chat/completions' || init.method !== 'POST' ||
+        init.headers.Authorization !== 'Bearer ${credential}' || body.model !== 'test/model' ||
+        body.provider.require_parameters !== true || body.provider.data_collection !== 'deny' ||
+        body.response_format.type !== 'json_schema' || body.response_format.json_schema.strict !== true ||
+        body.max_tokens !== 256) throw new Error('wrong OpenRouter request');
+    return Response.json({model:'resolved/model',choices:[{message:{content:'{"q1":true,"q2":false}'}}],usage:{cost:0.0012}});` });
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.calls, ['openrouter']);
+  assert.equal(result.receipt.provider, 'openrouter');
+  assert.equal(result.receipt.model, 'resolved/model');
+  assert.deepEqual(result.receipt.usage, { cost: 0.0012 });
+  assert.deepEqual(result.receipt.answers, [
+    { question: batch.questions[0], verdict: 'yes' }, { question: batch.questions[1], verdict: 'no' },
+  ]);
+});
+
+test('the shared OpenRouter request builder encodes object price limits and token caps', () => {
+  process.env.OPENROUTER_API_KEY = credential;
+  try {
+    const request = buildOpenRouterRequest(batch, ['q1', 'q2'], { maxPriceUsdPerMillion: { prompt: 1.25, completion: 1.25, request: 0 }, maxTokens: 42 });
+    const body = JSON.parse(request.init.body as string);
+    assert.deepEqual(body.provider.max_price, { prompt: 1.25, completion: 1.25, request: 0 });
+    assert.equal(body.max_tokens, 42);
+  } finally {
+    delete process.env.OPENROUTER_API_KEY;
+  }
+});
+
+test('an OpenRouter failure falls through to signed-in Haiku', () => {
+  const result = run({ openRouterKey: credential, fetchBody: `throw new Error('${credential}');`, claude: haiku({ q1: true, q2: false }) });
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.calls, ['openrouter', 'claude']);
+  assert.equal(result.receipt.provider, 'haiku');
+  assert.equal(result.receipt.attempts[0].status, 'skipped');
+  assert.equal(result.receipt.attempts[1].status, 'failed');
+});
+
 test('invalid Jev and Haiku batches fall through intact to signed-in Luna', () => {
   const result = run({ key: credential,
     fetchBody: "return Response.json({answers:{q1:{type:'noul',noul:1.2},q2:{type:'noul',noul:1}}});",
@@ -92,14 +135,14 @@ test('invalid Jev and Haiku batches fall through intact to signed-in Luna', () =
   ]);
 });
 
-test('all three providers failing yields no verdict and a nonzero exit', () => {
-  const result = run({ key: credential, fetchBody: `throw new Error('${credential}');`,
+test('all four providers failing yields no verdict and a nonzero exit', () => {
+  const result = run({ key: credential, openRouterKey: credential, fetchBody: `throw new Error('${credential}');`,
     claude: failure, codex: luna({ q1: true }) });
   assert.equal(result.status, 1);
-  assert.deepEqual(result.calls, ['jev', 'claude', 'codex']);
+  assert.deepEqual(result.calls, ['jev', 'openrouter', 'claude', 'codex']);
   assert.equal(result.receipt.status, 'unavailable');
   assert.deepEqual(result.receipt.answers, []);
-  assert.deepEqual(result.receipt.attempts.map((attempt: { status: string }) => attempt.status), ['failed', 'failed', 'failed']);
+  assert.deepEqual(result.receipt.attempts.map((attempt: { status: string }) => attempt.status), ['failed', 'failed', 'failed', 'failed']);
 });
 
 test('a machine with no key or signed-in CLI gets an unavailable result', () => {
@@ -116,4 +159,15 @@ test('invalid input starts no providers', () => {
   assert.deepEqual(result.calls, []);
   assert.equal(result.receipt, undefined);
   assert.match(result.stderr, /state/);
+});
+
+test('malformed OpenRouter answers fall through after Jev rejects the key', () => {
+  const result = run({ key: credential, openRouterKey: credential, fetchBody: `
+    if (new URL(url).hostname !== 'openrouter.ai') return new Response(null, {status:401});
+    return Response.json({choices:[{message:{content:'{"q1":true,"q2":"false"}'}}],usage:{cost:0.003}});`,
+    claude: failure, codex: luna({ q1: true, q2: false }) });
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.calls, ['jev', 'openrouter', 'claude', 'codex']);
+  assert.equal(result.receipt.provider, 'luna');
+  assert.equal(result.receipt.advisory, true);
 });

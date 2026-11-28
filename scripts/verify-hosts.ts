@@ -119,6 +119,12 @@ try {
   assert.equal(codex.pluginId, id);
   assert.equal(codex.version, version);
   compareInstalled(codex.installedPath);
+  for (const [host, installed] of [['Claude Code', claude.installPath], ['Codex', codex.installedPath]]) {
+    execFileSync('python3', ['-B', join(repository, 'tests/test_layout_verifier.py')], {
+      cwd: project, env: { ...process.env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
+    });
+    console.log(host + ' passed the layout regression matrix from ' + installed);
+  }
   const prompt = run('codex', 'debug', 'prompt-input');
   for (const skill of skills) assert.ok(prompt.includes('peanut-gallery:' + skill + ':'), 'Missing Codex skill: ' + skill);
   await advertisedReviewers(false);

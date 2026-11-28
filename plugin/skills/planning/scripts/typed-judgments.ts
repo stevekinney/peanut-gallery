@@ -2,9 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+// Node runs this script directly with type stripping, so retain the TypeScript specifier.
+import { askOpenRouter } from './openrouter.ts';
 
 type Batch = { state: string; questions: string[] };
-type Provider = 'jev' | 'haiku' | 'luna';
+type Provider = 'jev' | 'openrouter' | 'haiku' | 'luna';
 type Attempt = { provider: Provider; status: 'skipped' | 'failed' | 'answered'; reason?: string };
 type Answer = { question: string; verdict: 'yes' | 'no' | 'unsettled'; probability?: number };
 
@@ -121,12 +123,26 @@ async function main(): Promise<number> {
   const keys = batch.questions.map((_, index) => `q${index + 1}`);
   const attempts: Attempt[] = [];
   const key = process.env.TYPESAFE_API_KEY?.trim();
-  for (const provider of ['jev', 'haiku', 'luna'] as const) {
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+  for (const provider of ['jev', 'openrouter', 'haiku', 'luna'] as const) {
     if (provider === 'jev' && !key) {
       attempts.push({ provider, status: 'skipped', reason: 'missing key' });
       continue;
     }
+    if (provider === 'openrouter' && !openRouterKey) {
+      attempts.push({ provider, status: 'skipped', reason: 'missing key' });
+      continue;
+    }
     try {
+      if (provider === 'openrouter') {
+        const result = await askOpenRouter(batch, keys);
+        attempts.push({ provider, status: 'answered' });
+        const { costUsd, ...tokens } = result.usage;
+        const usage = { ...tokens, ...(costUsd === undefined ? {} : { cost: costUsd }) };
+        console.log(JSON.stringify({ status: 'answered', provider, advisory: true, model: result.model,
+          answers: result.answers, attempts, ...(Object.keys(usage).length ? { usage } : {}) }));
+        return 0;
+      }
       const answers = provider === 'jev' ? await askJev(batch, keys, key!) : askSignedIn(provider, batch, keys);
       attempts.push({ provider, status: 'answered' });
       console.log(JSON.stringify({ status: 'answered', provider, advisory: provider !== 'jev', answers, attempts }));

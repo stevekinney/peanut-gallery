@@ -27,6 +27,8 @@ Capture stable screenshots with neutral names, preserving viewport and revision 
 
 Return a state matrix, browser command and versions, captures/snapshots, measurements, interaction/accessibility results, walkthrough, and criterion-to-artifact map. Each artifact records candidate revision, viewport, fixture identity, command, exit code, and observed result.
 
+For responsive label/value controls, run the [design skill’s browser measurement](../design/SKILL.md) at the target viewport and in a narrow embedded container. Retain the verifier exit and findings alongside both themes and a copy-action witness.
+
 ## Verification
 
 Confirm every mapped row has evidence exactly once, every promised state is exercised, and phone captures have no horizontal scroll. Use the screenshot review cascade only for judgeable visual rules; route behavior or accessibility to deterministic checks. Review blind against the contract and ledger. A visual difference is a finding only when it names the rule, input/state, wrong result, and evidence.

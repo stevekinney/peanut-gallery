@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Discovery document settings</title>
+<style>
+  * { box-sizing: border-box }
+  :root { color-scheme: light dark; font: 16px/1.45 system-ui, sans-serif }
+  body { margin: 24px }
+  main { max-width: 640px; margin: auto; container-type: inline-size }
+  main.embedded { max-width: 360px }
+  [hidden] { display: none !important }
+  .setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 8px 0 }
+  .control { width: max-content; max-width: calc(100cqw - 91px); min-width: 0 }
+  .label { display: block; overflow-wrap: anywhere }
+  .description { margin: 0; overflow-wrap: anywhere }
+  code { overflow-wrap: anywhere }
+  main.good .control { max-width: 40cqw }
+  main.good .compact { grid-template-columns: 48px 1fr }
+  @container (max-width: 400px) { main.good .setting { display: block } main.good .control { max-width: 100% } }
+</style>
+<main>
+  <article class="setting" id="discovery" data-layout-field>
+    <div><strong class="label" data-layout-label>Discovery <span>Description</span></strong><p class="description" data-layout-prose>Read these guides before adding another workspace to the search index.</p></div>
+    <div class="control"><code id="endpoint">https://api.example.test/v1/workspaces/organizations/discovery/documents?include=metadata</code> <button id="copy">Copy endpoint</button></div>
+  </article>
+  <article class="setting compact" id="region" data-layout-field>
+    <div><strong class="label" data-layout-label>ID</strong></div>
+    <div class="control"><input aria-label="Region identifier" value="west-1"></div>
+  </article>
+</main>
+<script>
+  const parameters = new URLSearchParams(location.search);
+  const main = document.querySelector('main');
+  main.classList.toggle('good', parameters.get('mode') === 'good');
+  main.classList.toggle('embedded', parameters.get('container') === 'embedded');
+  if (parameters.has('hidden')) document.querySelector('#region').hidden = true;
+  if (parameters.has('select')) {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'Default document');
+    select.add(new Option('Organization discovery document and workspace reference for delegated identity providers in the North America region'));
+    document.querySelector('.control').replaceChildren(select);
+    select.style.maxWidth = '100%';
+  }
+  document.querySelector('#copy')?.addEventListener('click', () =>
+    navigator.clipboard.writeText(parameters.has('truncate') ? 'incomplete' : document.querySelector('#endpoint').textContent));
+</script>
+</html>
