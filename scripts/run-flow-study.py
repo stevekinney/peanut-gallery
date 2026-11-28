@@ -18,6 +18,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 ARMS = ("staged", "combined", "focused", "native", "consult", "mutations", "repair-control", "repair-feedback", "repair-loop")
 
+_MONITOR_SPEC = importlib.util.spec_from_file_location("peanut_gallery_raindrop_monitor",
+                                                       Path(__file__).with_name("raindrop-monitor.py"))
+_MONITOR_MODULE = importlib.util.module_from_spec(_MONITOR_SPEC)
+_MONITOR_SPEC.loader.exec_module(_MONITOR_MODULE)
+
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -59,7 +64,7 @@ def instructions(names):
     return "\n\n".join(text)
 
 
-def invoke(args, workspace, step, prompt, writing, model, effort):
+def invoke(args, workspace, step, prompt, writing, model, effort, monitor=None, evaluation_id=None):
     env = {k: os.environ[k] for k in ["HOME", "PATH", "USER", "TMPDIR", "LANG", "XDG_CONFIG_HOME",
         "HTTPS_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS"] if k in os.environ}
     env["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -132,6 +137,15 @@ def invoke(args, workspace, step, prompt, writing, model, effort):
     finally:
         row["seconds"] = round(time.monotonic() - start, 2)
         ledger(args, False, row.get("dollars"))
+        if monitor:
+            usage = row.get("usage") if isinstance(row.get("usage"), dict) else {}
+            resolved_model = next(iter(row.get("resolved") or []), model)
+            monitor.record(model=resolved_model, requested_model=model, stage=step, input_text=prompt, output_text=row.get("answer", ""),
+                           input_tokens=usage.get("input_tokens"),
+                           output_tokens=usage.get("output_tokens"),
+                           cached_input_tokens=usage.get("cached_input_tokens", usage.get("cache_read_input_tokens")),
+                           cost_usd=row.get("dollars"), latency_ms=round(row["seconds"] * 1000),
+                           status="success" if row.get("ok") else "failure", evaluation_id=evaluation_id or step)
     return row
 
 
@@ -156,6 +170,7 @@ def run(args):
     folder = args.output / trial
     folder.mkdir()
     trial_start = time.monotonic()
+    monitor = _MONITOR_MODULE.EvaluationMonitor("run-flow-study")
     workspace = folder / "project"
     brief = fixture.prepare(workspace, args.family, args.seed)
     repair_study = args.arm in ("repair-control", "repair-feedback", "repair-loop")
@@ -185,7 +200,8 @@ def run(args):
             else:
                 settings = dict(line.split(": ", 1) for line in (ROOT / "plugin/agents" / (role + ".md")).read_text().split("---")[1].splitlines() if ": " in line)
                 model, effort = settings["model"], settings["effort"]
-        row = invoke(invocation, workspace, name, prompt, write, model or args.model, effort or args.effort)
+        row = invoke(invocation, workspace, name, prompt, write, model or args.model, effort or args.effort,
+                     monitor, trial)
         row["host"] = invocation.host
         stages.append(row)
         save()
