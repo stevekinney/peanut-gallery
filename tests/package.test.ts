@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -58,5 +59,29 @@ test('each skill includes its workflow contract and bundled references resolve i
       const resolved = realpathSync(resolve(dirname(file), target));
       assert.ok(!relative(plugin, resolved).startsWith('..'), path + ' links outside the package');
     }
+  }
+});
+
+test('root-anchored draft ignores leave every bundled file visible to Git', () => {
+  const bundled = readdirSync(plugin, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => relative(repository, join(entry.parentPath, entry.name)));
+  assert.ok(bundled.length > 0, 'There are no bundled files to inspect');
+  const ignore = (...paths: string[]) =>
+    spawnSync('git', ['check-ignore', '--no-index', '--', ...paths], { cwd: repository, encoding: 'utf8' });
+  const draft = ignore('planning/issue.md');
+  assert.equal(draft.status, 0, draft.stderr);
+  const visible = ignore('.agents/skills/planning/SKILL.md', ...bundled);
+  assert.equal(visible.status, 1, visible.stderr || `Ignored package files:\n${visible.stdout}`);
+});
+
+test('bundled text and generated reviewer files contain portable source references', () => {
+  const files = readdirSync(plugin, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile() && /\.(?:md|toml|json|ts|yaml|yml)$/u.test(entry.name))
+    .map(entry => join(entry.parentPath, entry.name));
+  assert.ok(files.length > 0, 'There are no bundled text files to inspect');
+  const localReference = /(?:~\/|file:\/\/|\b[A-Za-z]:\\|\/(?:Users|home|tmp|var\/tmp|private\/var|Volumes)\/|Lost Gradient\/|(?:^|[\s"'\x60(])(?:\.\/)?(?:\.scratch|scratch)\/)/mu;
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), localReference, relative(repository, file));
   }
 });

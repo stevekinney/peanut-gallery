@@ -17,11 +17,15 @@ Collect the absolute project root, installed skill directory, and any available 
 
 ## Procedure
 
+At repository setup, ask the owner in one round to confirm the runtime, package manager, test runner, source folder name (`src` by default), and full top-level layout, even when a brief specifies them. Keep conventional folder names and obtain approval before creating a top-level folder. Reviewer-only installation in an existing repository uses the existing layout.
+
 For Codex project roles, from the installed setup skill directory run exactly `node scripts/install-reviewers.ts <absolute-project-root>`. When the caller needs a machine-readable receipt, run `node scripts/install-reviewers.ts --json <absolute-project-root>` and retain its stdout and process exit status directly. The JSON contains the numeric `exitCode` and diagnostic `output` on success and refusal. Use those observations for the file installation and verify fresh-session discovery separately. The script copies three project-scoped `.codex/agents` roles and must refuse to overwrite a differing existing file. On Claude, do not run this installer unless Codex project roles were explicitly requested: Claude auto-discovers the native roles. Host names are `peanut-gallery:junior-engineer`, `peanut-gallery:stickler`, and `peanut-gallery:visual-reviewer` on Claude, and unqualified `junior-engineer`, `stickler`, and `visual-reviewer` on Codex.
 
-If project instructions are explicitly requested, inspect the repository's existing shared instruction files first. Merge the [worker charter](../delivery/references/worker-charter.md) into the existing canonical file and reference it from the other host's file, preserving local content; read both files back and verify the references. A reviewer-only install makes no implicit project edits beyond the requested role files.
+If project instructions are explicitly requested, inspect the repository's existing shared instruction files first. Merge the [worker charter](../delivery/references/worker-charter.md) into the existing canonical file and reference it from the other host's file, preserving local content; read both files back and verify each named path exists and its stated role matches the current layout. A reviewer-only install makes no implicit project edits beyond the requested role files.
 
 Apply only approved repository settings: pull-request-only main, required checks, resolved review threads, merge queue if supported, branch deletion, secret scanning, and the risk check. Skip repository settings when no remote or host is in scope. Configure tracker fields and platform resources only when the owner supplied the target and the operation is idempotent; skip them when no tracker is available. Read every mutation back. Do not install default hooks.
+
+For platform or tracker work, load the [setup reference](references/platform-and-hosts.md#repository-and-tracker). For shared definitions or ambiguous reviewer discovery, use its [host checks](references/platform-and-hosts.md#host-checks).
 
 ## Output
 
@@ -33,7 +37,7 @@ For Claude, inspect the project's enabled plugin and run `claude plugin details 
 
 ## Stop
 
-Stop on a missing script, unsupported flag, non-absolute root, differing destination file, unauthenticated platform, ambiguous owner setting, or any requested mutation that cannot be read back. A missing remote or tracker is not a blocker when the requested scope is reviewer-only. Do not overwrite, guess, add hooks, or report a setting from intent rather than a read-back response.
+Stop on a missing script, unsupported flag, non-absolute root, differing destination file, unauthenticated platform, unconfirmed repository intake, unapproved top-level layout, ambiguous owner setting, or any requested mutation that cannot be read back. A missing remote or tracker is not a blocker when the requested scope is reviewer-only. Do not overwrite, guess, add hooks, or report a setting from intent rather than a read-back response.
 
 ## Replay case
 

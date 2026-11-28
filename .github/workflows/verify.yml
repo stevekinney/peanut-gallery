@@ -1,5 +1,8 @@
 name: Verify plugin
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -44,3 +47,12 @@ jobs:
           echo "$RUNNER_TEMP/hosts/node_modules/.bin" >> "$GITHUB_PATH"
       - run: claude plugin validate --strict --json tests/marketplace/.claude-plugin/marketplace.json && claude plugin validate --strict --json plugin
       - run: bun run verify:hosts
+  gate:
+    needs: verify
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require the verification matrix to pass
+        env:
+          VERIFY_RESULT: ${{ needs.verify.result }}
+        run: test "$VERIFY_RESULT" = success

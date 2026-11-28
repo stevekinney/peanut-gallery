@@ -19,7 +19,7 @@ Assemble a self-contained brief: objective, exact candidate revision, repository
 
 For advice, run read-only and ephemeral with a structured output. Ask one concrete question at a time: compare named alternatives, identify a causal hypothesis, or review a criterion against the diff. The primary session checks the response against the code before acting.
 
-For a CLI advice run, use the project root, the selected model and a real JSON Schema file. Pass the self-contained question on standard input. Check the process exit and validate the resulting JSON against the schema.
+For a CLI advice run, use the project root, the selected model and a real JSON Schema file. When the command reads the question on stdin, redirect it from a finite input file as below. When passing the prompt as an argument, use `< /dev/null`. Check the combined instruction size and keep decisive rules within the active `project_doc_max_bytes` limit. The [host checks](../setup/references/platform-and-hosts.md#host-checks) record the observed limit and how to confirm the loaded definition. Check the process exit and validate the resulting JSON against the schema.
 
 ```sh
 codex exec --cd "$project_root" --model "$review_model" -c 'model_reasoning_effort="low"' --sandbox read-only --ignore-user-config --ephemeral --output-schema "$schema_file" - < "$brief_file"
@@ -39,10 +39,10 @@ Return an advisory verdict or local commit plus evidence packet, clearly labelle
 
 Confirm the run was isolated, read-only when promised, given the exact revision, and unable to write the tracker or push. Re-read every changed file, run the named checks, and compare the answer with the contract. For a model or prompt change, replay relevant cases and controls before treating the new behavior as trusted.
 
-## Replay case
-
-Control: a read-only second review receives the exact revision, contract, diff, and output schema, returns a bounded opinion, and the primary session independently verifies it. Variant: a delegated run is asked to push or write the tracker; it stops at the authority boundary.
-
 ## Stop
 
 Stop for missing self-contained context, unavailable model or sandbox, secret exposure, conflicting revisions, an answer outside the schema, two failed attempts on the same defect, or a request to decide an owner choice. Return the blocker and evidence; never broaden access or make the decision by proxy.
+
+## Replay case
+
+Control: a read-only second review receives the exact revision, contract, diff, and output schema, returns a bounded opinion, and the primary session independently verifies it. Variant: a delegated run is asked to push or write the tracker; it stops at the authority boundary.

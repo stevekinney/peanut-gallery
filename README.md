@@ -63,6 +63,8 @@ The script tries Jev with `TYPESAFE_API_KEY`, then optional OpenRouter with `OPE
 
 Use the [evaluation guide](evaluations/README.md) to prepare a blinded case, save a prediction, and score it against the original answer key. The private research corpus lives in the Git-ignored `evaluations/corpus/` directory outside the installable plugin. The checkout contains the inventory and offline replay tools.
 
+On GitHub, use the [delivery skill’s merge guard](plugin/skills/delivery/references/guarded-merge.md) to require CI and Codex review on the current head, resolved conversations and current base ancestry. The [setup case evaluation](evaluations/readyset-lessons.md) maps the observed lessons to their checks and procedures.
+
 ## Monitor model calls with Raindrop
 
 Set `RAINDROP_WRITE_KEY` from your secret store and `RAINDROP_USER_ID` to a stable identifier for the operator, such as their GitHub login. Supply both in the environment of the command you want to monitor. Monitoring sends the planning input and verdicts or the evaluation prompt and model response to your Raindrop project.
