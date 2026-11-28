@@ -62,3 +62,7 @@ Live calls use the isolated planning OpenRouter helper, enforce provider `max_pr
 ```sh
 python3 scripts/compare-openrouter-batches.py --output /tmp/peanut-gallery-workflow --usd-ceiling 2 --models google/gemini-2.5-flash-lite openai/gpt-4.1-nano deepseek/deepseek-v3.2 --split workflow --mode single --replicate 1
 ```
+
+The [local-first review study](review-phase-routing.md) compares direct Sol and advisory Jev routing across all eight skills, with blinded responses and an offline replay.
+
+The [delivery loop study](delivery-loop-study.md) compares priority-only scheduling with the dependency-aware selector, measures compatible CI grouping, and tests fresh native workers and optional OpenRouter judgments.

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 // Node runs this script directly with type stripping, so retain the TypeScript specifier.
 import { askOpenRouter } from './openrouter.ts';
 import { createPlanningTelemetry } from './raindrop.ts';
@@ -118,14 +119,25 @@ function askSignedIn(provider: 'haiku' | 'luna', batch: Batch, keys: string[]): 
 
 async function main(): Promise<number> {
   if (process.argv.includes('--help')) {
+    console.log('--host claude|codex restricts the native fallback to the selected host.');
+    console.log('--allow-openrouter explicitly enables OpenRouter for this batch.');
     console.log('--next-action reads {"state":"…"} for an advisory workflow screen.');
     console.log('Read {"state":"…","questions":["…?"]} from stdin. Exit 0 for answers, 1 if unavailable, 2 for invalid input.');
     return 0;
   }
-  const args = process.argv.slice(2);
-  const nextAction = args.length === 1 && args[0] === '--next-action';
-  if (args.length && !nextAction) {
-    console.error('Expected no arguments or --next-action. See --help.');
+  let host: 'codex' | 'claude' | undefined;
+  let allowOpenRouter = false;
+  let nextAction = false;
+  try {
+    const { values } = parseArgs({ options: {
+      host: { type: 'string' }, 'allow-openrouter': { type: 'boolean' }, 'next-action': { type: 'boolean' },
+    } });
+    if (values.host !== undefined && values.host !== 'codex' && values.host !== 'claude') throw new Error();
+    host = values.host;
+    allowOpenRouter = values['allow-openrouter'] === true;
+    nextAction = values['next-action'] === true;
+  } catch {
+    console.error('Invalid arguments. See --help.');
     return 2;
   }
   let batch: Batch;
@@ -137,11 +149,15 @@ async function main(): Promise<number> {
   }
   const keys = batch.questions.map((_, index) => `q${index + 1}`);
   const attempts: Attempt[] = [];
-  const telemetry = createPlanningTelemetry(batch);
+  const telemetry = host ? undefined : createPlanningTelemetry(batch);
   const attempt = telemetry?.attempt ?? (async <T>(provider: string, operation: () => T | Promise<T>) => operation());
   const key = process.env.TYPESAFE_API_KEY?.trim();
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
-  for (const provider of ['jev', 'openrouter', 'haiku', 'luna'] as const) {
+  const nativeProviders: Provider[] = host ? [host === 'claude' ? 'haiku' : 'luna'] : ['haiku', 'luna'];
+  const providers: Provider[] = host ? [] : ['jev'];
+  if (allowOpenRouter) providers.push('openrouter');
+  providers.push(...nativeProviders);
+  for (const provider of providers) {
     if (provider === 'jev' && !key) {
       attempts.push({ provider, status: 'skipped', reason: 'missing key' });
       continue;

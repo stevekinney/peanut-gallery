@@ -120,6 +120,14 @@ try {
   assert.equal(codex.version, version);
   compareInstalled(codex.installedPath);
   for (const [host, installed] of [['Claude Code', claude.installPath], ['Codex', codex.installedPath]]) {
+    const example = (id: string, blockers: string[]) => ({ id, blockers, paths: [id], state: 'Ready', claimed: false, priority: 2 });
+    const snapshot = { capacity: 2, issues: [example('child', ['base']), example('base', []), example('docs', [])] };
+    const selection = JSON.parse(execFileSync(process.execPath, [join(installed, 'skills/delivery/scripts/plan-batch.ts')], {
+      cwd: project, env, input: JSON.stringify(snapshot), encoding: 'utf8',
+    }));
+    assert.deepEqual(selection.eligible, ['base', 'docs']);
+    assert.deepEqual(selection.forecast, [['child']]);
+    console.log(host + ' selected independent Ready issues and held the dependent issue for a later wave.');
     execFileSync(process.execPath, ['--test', join(repository, 'tests/behavior-review.test.ts')], {
       cwd: project, env: { ...env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
     });

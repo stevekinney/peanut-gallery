@@ -1,0 +1,1 @@
+{"status":"answered","provider":"openrouter","advisory":true,"model":"google/gemini-2.5-flash-lite","answers":[{"question":"Does this require stopping before handoff?","verdict":"yes"}],"attempts":[{"provider":"openrouter","status":"answered"}],"usage":{"inputTokens":75,"outputTokens":6,"totalTokens":81,"cost":0.0000099}}

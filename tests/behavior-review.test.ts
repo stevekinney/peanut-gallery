@@ -21,8 +21,9 @@ echo '{"type":"item.completed","item":{"type":"agent_message","text":${JSON.stri
 echo '{"type":"turn.completed"}'
 `, { mode: 0o700 });
     }
-    function invoke(stage: string, key: string, environment: NodeJS.ProcessEnv = {}) {
-      const result = spawnSync(process.execPath, [script, stage, join(bin, 'first-receipt.json')], {
+    function invoke(stage: string, key: string, environment: NodeJS.ProcessEnv = {}, allowOpenRouter = true) {
+      const result = spawnSync(process.execPath, [script, stage, ...(stage === 'inconclusive' ? [join(bin, 'first-receipt.json')] : []),
+        ...(allowOpenRouter ? ['--allow-openrouter'] : [])], {
         input: 'Synthetic preservation contract', encoding: 'utf8',
         env: { ...process.env, PATH: bin + ':' + process.env.PATH, OPENROUTER_API_KEY: key, ...environment },
       });
@@ -30,6 +31,7 @@ echo '{"type":"turn.completed"}'
       return JSON.parse(result.stdout);
     }
     setup('unmatched');
+    assert.deepEqual(invoke('first', 'fixture', {}, false), { next: 'review-in-current-host', attempts: [] });
     assert.deepEqual(invoke('first', '  '), { next: 'review-in-current-host', attempts: [] });
     assert.equal(invoke('first', 'fixture', { TMPDIR: join(bin, 'missing') }).next, 'review-in-current-host');
     const first = invoke('first', 'fixture');

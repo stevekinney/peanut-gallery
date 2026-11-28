@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const stage = process.argv[2];
+const options = process.argv.slice(stage === 'first' ? 3 : 4);
+const allowOpenRouter = options.length === 1 && options[0] === '--allow-openrouter';
+if (options.length && !allowOpenRouter) throw new Error('Expected optional --allow-openrouter');
 if (stage !== 'first' && stage !== 'inconclusive') throw new Error('Expected first or inconclusive');
 const chunks: Buffer[] = [];
 for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
@@ -59,6 +62,7 @@ function review(model: string) {
 }
 
 function route() {
+  if (!allowOpenRouter) return { next: 'review-in-current-host', attempts };
   if (stage === 'inconclusive') {
     // Only a GLM result returned for replay can reopen provider routing.
     try {

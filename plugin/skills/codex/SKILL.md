@@ -5,11 +5,19 @@ description: Use this skill when a second-model read or delegated implementation
 
 # Codex
 
-This is a proposed and untested triggered skill. A second model is an independent opinion, not authority. The coordinator and primary reviewer still verify the code and own the tracker.
+The full consultation workflow is proposed and untested end to end. A second model supplies an independent opinion. The coordinator and primary reviewer still verify the code and own the tracker.
 
 ## Trigger
 
 Use for a stuck problem after two failed fixes, a one-way-door planning choice, a second review before merge, or an explicit owner request. Do not dispatch merely for routine work.
+
+## Choosing a review route
+
+Check the candidate revision, receipt and contract directly when they settle the claim. If only a few plausible checks remain, run them. Go straight to Sol when their interpretation needs judgment or an error would be consequential.
+
+Ask Jev a focused advisory question when either answer could eliminate a meaningful branch of work. Decide what a yes, no or uncertain answer would change before dispatch. Skip the screen if a required reviewer will read the same evidence anyway. When Jev is unavailable or uncertain, continue with the checks or the warranted reviewer.
+
+Use low-effort Luna for a bounded classification or extraction whose result the coordinator can verify cheaply. Name the caller, lifecycle transition or environment mode the check must cover. Verify a clearance against that exact boundary. A passing check in a different mode leaves the claim open. Use Sol when discovering which boundaries matter is itself the work. If Luna proposes a hold, locate the requirement in the contract and check the current receipt. Escalate a consequential disagreement or unresolved interpretation to Sol. Obtain missing proof from its source and preserve independent review and owner decisions.
 
 ## Inputs
 
