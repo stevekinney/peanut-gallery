@@ -1,9 +1,11 @@
+import argparse
 import json
 import importlib.util
 import os
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +21,13 @@ def run_study(split, output, *extra):
 
 
 class OpenRouterStudyTests(unittest.TestCase):
+    class Monitor:
+        def __init__(self):
+            self.events = []
+
+        def record(self, **event):
+            self.events.append(event)
+
     def test_workflow_and_transfer_are_public_and_blinded(self):
         with tempfile.TemporaryDirectory() as directory:
             workflow = run_study("workflow", Path(directory) / "workflow")
@@ -65,6 +74,67 @@ class OpenRouterStudyTests(unittest.TestCase):
             path.write_text(json.dumps({"status": "claimed"}))
             with self.assertRaises(RuntimeError):
                 runner.claim_task(folder, path, 0.01, 2)
+
+    def test_live_call_records_valid_answer_and_isolates_child_credentials(self):
+        specification = importlib.util.spec_from_file_location("study_runner", SCRIPT)
+        runner = importlib.util.module_from_spec(specification)
+        specification.loader.exec_module(runner)
+        with tempfile.TemporaryDirectory() as directory:
+            monitor = self.Monitor()
+            args = argparse.Namespace(output=Path(directory), split="development", mode="batch", replicate=1,
+                                      max_tokens=256, max_input_bytes=12000, dry_run=False, usd_ceiling=2,
+                                      monitor=monitor)
+            packet = runner.DEVELOPMENT[0]
+            fake = subprocess.CompletedProcess([], 0, stdout=json.dumps({
+                "answers": [{"verdict": "yes"}] * len(packet[2]), "model": "resolved-model",
+                "usage": {"inputTokens": 10, "outputTokens": 4, "costUsd": 0.000001}}), stderr="")
+            with patch.dict(os.environ, {"RAINDROP_WRITE_KEY": "must-not-reach-child"}), \
+                 patch("subprocess.run", return_value=fake) as run:
+                row = runner.call(args, MODELS[0], packet, list(range(len(packet[2]))))
+            self.assertNotIn("status", row)
+            self.assertEqual(monitor.events[0]["status"], "success")
+            self.assertEqual(len(monitor.events), 1)
+            event = monitor.events[0]
+            self.assertNotIn("must-not-reach-child", event["input_text"] + event["output_text"])
+            self.assertNotIn("expected", event["input_text"])
+            child_environment = run.call_args.kwargs["env"]
+            self.assertNotIn("RAINDROP_WRITE_KEY", child_environment)
+
+    def test_failed_openrouter_result_is_not_reported_as_success(self):
+        runner_spec = importlib.util.spec_from_file_location("study_runner", SCRIPT)
+        runner = importlib.util.module_from_spec(runner_spec)
+        runner_spec.loader.exec_module(runner)
+        with tempfile.TemporaryDirectory() as directory:
+            monitor = self.Monitor()
+            args = argparse.Namespace(output=Path(directory), split="development", mode="single", replicate=1,
+                                      max_tokens=256, max_input_bytes=12000, dry_run=False, usd_ceiling=2,
+                                      monitor=monitor)
+            packet = runner.DEVELOPMENT[0]
+            fake = subprocess.CompletedProcess([], 0, stdout=json.dumps({"failed": True, "usage": {}}), stderr="")
+            with patch("subprocess.run", return_value=fake):
+                row = runner.call(args, MODELS[0], packet, [0])
+                self.assertEqual(row["observed"], [])
+                self.assertEqual(runner.call(args, MODELS[0], packet, [0]), row)
+            self.assertEqual([event["status"] for event in monitor.events], ["failure"])
+
+    def test_cache_hit_does_not_record_again(self):
+        runner_spec = importlib.util.spec_from_file_location("study_runner", SCRIPT)
+        runner = importlib.util.module_from_spec(runner_spec)
+        runner_spec.loader.exec_module(runner)
+        with tempfile.TemporaryDirectory() as directory:
+            packet = runner.DEVELOPMENT[0]
+            first_monitor, second_monitor = self.Monitor(), self.Monitor()
+            base = dict(output=Path(directory), split="development", mode="single", replicate=1,
+                        max_tokens=256, max_input_bytes=12000, dry_run=False, usd_ceiling=2)
+            first = argparse.Namespace(**base, monitor=first_monitor)
+            fake = subprocess.CompletedProcess([], 0, stdout=json.dumps({"answers": [{"verdict": "yes"}],
+                "model": "resolved-model", "usage": {}}), stderr="")
+            with patch("subprocess.run", return_value=fake):
+                original = runner.call(first, MODELS[0], packet, [0])
+            second = argparse.Namespace(**base, monitor=second_monitor)
+            cached = runner.call(second, MODELS[0], packet, [0])
+            self.assertEqual(cached, original)
+            self.assertEqual(second_monitor.events, [])
 
 
 if __name__ == "__main__":

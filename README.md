@@ -65,6 +65,28 @@ Use the [evaluation guide](evaluations/README.md) to prepare a blinded case, sav
 
 On GitHub, use the [delivery skill’s merge guard](plugin/skills/delivery/references/guarded-merge.md) to require CI and Codex review on the current head, resolved conversations and current base ancestry. The [setup case evaluation](evaluations/readyset-lessons.md) maps the observed lessons to their checks and procedures.
 
+## Monitor model calls with Raindrop
+
+Set `RAINDROP_WRITE_KEY` from your secret store and `RAINDROP_USER_ID` to a stable identifier for the operator, such as their GitHub login. Supply both in the environment of the command you want to monitor. Monitoring sends the planning input and verdicts or the evaluation prompt and model response to your Raindrop project.
+
+In a checkout, `bun install --frozen-lockfile` supplies the planning SDK. For a marketplace installation, install the SDK outside the plugin cache and point the host at that directory.
+
+```sh
+export RAINDROP_SDK_DIRECTORY="$HOME/.local/share/peanut-gallery/raindrop-node"
+mkdir -p "$RAINDROP_SDK_DIRECTORY"
+(cd "$RAINDROP_SDK_DIRECTORY" && bun add --exact raindrop-ai@1.1.1 zod@4.1.8)
+```
+
+For evaluation runs, install the Python SDK in the environment that runs the study scripts.
+
+```sh
+python3 -m venv "$HOME/.local/share/peanut-gallery/raindrop-python"
+. "$HOME/.local/share/peanut-gallery/raindrop-python/bin/activate"
+python -m pip install 'raindrop-ai==0.0.79'
+```
+
+Run a planning judgment or a live study and open [Raindrop Events](https://app.raindrop.ai/events). Look for `planning_judgment` with a span for each attempted provider, or `evaluation_call` with the study identifier, model and available usage. Dry runs and cached evaluation receipts send no events. Set `RAINDROP_DEBUG=1` during verification to print event and flush diagnostics on stderr, then unset it.
+
 ## Verify a checkout
 
 With Bun, Node.js 24 or newer, Git and both host CLIs installed, run:
