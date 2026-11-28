@@ -1,5 +1,7 @@
 # Finding labels
 
+During grooming RDY also requires one Risk value from `trivial`, `routine` or `one-way door`. COR requires its Work Type. Backlog intake uses the type mapping below.
+
 Use the repository’s documented tracker team. These are the Lost Gradient execution teams and their active work-type values. The connector accepts the label name. Other workspaces use their own short, owner-verified mapping.
 
 | Team | Group | Defect | Other work types |
