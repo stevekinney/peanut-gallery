@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { existsSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 type Runner = (argumentsList: string[]) => { status: number | null; stdout: string; stderr: string };
 const usage = 'Usage: node merge-guard.ts <--check|--merge> <owner/repository> <pull-request-number>';
@@ -17,16 +18,16 @@ function array(value: unknown): unknown[] {
   return value;
 }
 
-function pullRequest(runner: Runner, owner: string, name: string, number: string, selection: string, after?: string) {
+function readRepository(runner: Runner, owner: string, name: string, number: string, selection: string, after?: string) {
   const query = `query($owner:String!,$name:String!,$number:Int!${after ? ',$after:String!' : ''}) {
-    repository(owner:$owner,name:$name) { pullRequest(number:$number) { ${selection} } }
+    repository(owner:$owner,name:$name) { ${selection} }
   }`;
   const response = object(api(runner, ['api', 'graphql', '-f', `query=${query}`,
     '-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `number=${number}`,
     ...(after ? ['-f', `after=${after}`] : []),
   ]));
   assert.equal(response.errors, undefined, 'GitHub returned GraphQL errors');
-  return object(object(object(response.data).repository).pullRequest);
+  return object(object(response.data).repository);
 }
 
 function api(runner: Runner, argumentsList: string[]): unknown {
@@ -112,13 +113,21 @@ export function runMergeGuard(argumentsList: readonly string[], runner: Runner, 
     return 2;
   }
   const [owner, name] = repository.split('/');
-  const read = (selection: string, after?: string) => pullRequest(runner, owner, name, number, selection, after);
-  const metadata = 'state isDraft baseRefName baseRefOid headRefOid mergeable mergeStateStatus';
+  const query = (selection: string, after?: string) => readRepository(runner, owner, name, number, selection, after);
+  const pullSelection = (selection: string) => `pullRequest(number:$number) { ${selection} }`;
+  const read = (selection: string, after?: string) => object(query(pullSelection(selection), after).pullRequest);
+  const snapshot = () => {
+    const metadata = pullSelection('state isDraft baseRefName headRefOid mergeable mergeStateStatus');
+    const result = query(`ref(qualifiedName:"refs/heads/main") { target { oid } } ${metadata}`);
+    const pull = object(result.pullRequest);
+    const head = pull.headRefOid;
+    const base = result.ref && object(object(result.ref).target).oid;
+    assert.ok(typeof head === 'string' && revisionPattern.test(head), 'Missing or invalid GitHub head revision');
+    assert.ok(typeof base === 'string' && revisionPattern.test(base), 'Missing or invalid GitHub main ref');
+    return { pull, head, base };
+  };
   try {
-    const pull = read(metadata);
-    const { headRefOid: head, baseRefOid: base } = pull;
-    assert.ok(typeof head === 'string' && revisionPattern.test(head) && typeof base === 'string' && revisionPattern.test(base),
-      'Missing or invalid GitHub revision');
+    const { pull, head, base } = snapshot();
     const { behind_by: behind } = object(api(runner, ['api', `repos/${repository}/compare/${base}...${head}`]));
     assert.ok(typeof behind === 'number' && Number.isSafeInteger(behind) && behind >= 0, 'Invalid behind_by');
     const threads = allNodes(read, 'reviewThreads', 'isResolved');
@@ -134,12 +143,12 @@ export function runMergeGuard(argumentsList: readonly string[], runner: Runner, 
       report(problems.join('\n'));
       return 3;
     }
-    const fresh = read(metadata);
-    if (fresh.headRefOid !== head || fresh.baseRefOid !== base) {
+    const fresh = snapshot();
+    if (fresh.head !== head || fresh.base !== base) {
       report('[revision-changed] The pull request head or main changed during verification.');
       return 3;
     }
-    const problem = pullProblem(fresh);
+    const problem = pullProblem(fresh.pull);
     if (problem) {
       report(problem);
       return 3;
@@ -165,7 +174,8 @@ export function runMergeGuard(argumentsList: readonly string[], runner: Runner, 
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const entry = process.argv[1];
+if (entry && existsSync(entry) && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))) {
   process.exitCode = runMergeGuard(process.argv.slice(2), argumentsList => {
     const { status, stdout, stderr, error } = spawnSync('gh', argumentsList,
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 16 * 1024 * 1024 });

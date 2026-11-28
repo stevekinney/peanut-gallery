@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { runMergeGuard } from '../plugin/skills/delivery/scripts/merge-guard.ts';
 
 const head = 'a'.repeat(40);
 const base = 'b'.repeat(40);
+const advancedBase = 'c'.repeat(40);
 const repository = 'example/project';
 const bot = 'chatgpt-codex-connector';
 const marker = (commit = head, status = 'completed') =>
@@ -18,6 +24,7 @@ function scenario(options: {
   missingCursor?: boolean;
   changedHead?: boolean;
   changedBase?: boolean;
+  mainTip?: string | null;
   graphError?: boolean;
   checks?: ReturnType<typeof check>[][];
   comments?: ReturnType<typeof comment>[];
@@ -39,8 +46,10 @@ function scenario(options: {
         return options.failMerge ? { status: 1, stdout: '', stderr: 'Head changed' } : response({});
       }
       if (argumentsText.includes('/compare/')) {
-        assert.ok(argumentsText.includes(`/compare/${base}...${head}`));
-        return response({ behind_by: options.behind === undefined ? 0 : options.behind });
+        const comparison = argumentsList.find(argument => argument.includes('/compare/'));
+        assert.equal(comparison?.endsWith(`...${head}`), true);
+        const behind = comparison?.includes(`/compare/${advancedBase}...`) ? 1 : 0;
+        return response({ behind_by: options.behind === undefined ? behind : options.behind });
       }
       if (argumentsText.includes('/check-runs?')) {
         assert.ok(argumentsText.includes(`/commits/${head}/check-runs?check_name=gate&filter=all`));
@@ -60,12 +69,16 @@ function scenario(options: {
         metadataReads++;
         pullRequest = {
           state: options.state ?? 'OPEN', isDraft: false, baseRefName: 'main',
-          baseRefOid: options.changedBase && metadataReads > 1 ? head : base,
+          baseRefOid: base,
           headRefOid: options.changedHead && metadataReads > 1 ? base : head,
           mergeable: options.mergeable ?? 'MERGEABLE', mergeStateStatus: 'CLEAN',
         };
       }
-      return response({ data: { repository: { pullRequest } }, ...(options.graphError ? { errors: [{ message: 'partial' }] } : {}) });
+      const mainTip = options.changedBase && metadataReads > 1 ? advancedBase :
+        options.mainTip === undefined ? base : options.mainTip;
+      const ref = !argumentsText.includes('ref(qualifiedName:"refs/heads/main")') ? undefined :
+        mainTip === null ? null : { target: { oid: mainTip } };
+      return response({ data: { repository: { pullRequest, ref } }, ...(options.graphError ? { errors: [{ message: 'partial' }] } : {}) });
     },
     (message) => reports.push(message),
   );
@@ -89,6 +102,8 @@ test('only the newest gate on this head counts, including a rerun on a later pag
 
 const refusals: [string, Parameters<typeof scenario>[0], number, RegExp][] = [
   ['behind but CLEAN', { behind: 2 }, 3, /behind-base/],
+  ['behind live main with an unchanged pull request base', { mainTip: advancedBase }, 3, /behind-base/],
+  ['missing live main ref', { mainTip: null }, 4, /main ref/],
   ['unresolved on page two', { laterThread: true }, 3, /unresolved-thread/],
   ['missing pagination cursor', { missingCursor: true }, 4, /cursor/],
   ['partial GraphQL response', { graphError: true }, 4, /GraphQL/],
@@ -127,4 +142,18 @@ test('requires GitHub to confirm the merge before printing a receipt', () => {
   assert.equal(attempt.code(), 3);
   assert.match(attempt.reports.join('\n'), /merge-pending/);
   assert.doesNotMatch(attempt.reports.join('\n'), /MERGED/);
+});
+
+test('runs the CLI through a symlink and returns a usage error', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'peanut-gallery-guard-'));
+  try {
+    const script = fileURLToPath(new URL('../plugin/skills/delivery/scripts/merge-guard.ts', import.meta.url));
+    const linked = join(directory, 'merge-guard.ts');
+    symlinkSync(script, linked, 'file');
+    const result = spawnSync(process.execPath, [linked, '--check'], { encoding: 'utf8' });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stdout, /^Usage:/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
