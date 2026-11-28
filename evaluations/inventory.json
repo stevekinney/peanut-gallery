@@ -8,6 +8,12 @@
       "count": 22
     },
     {
+      "id": "finding-intake-trials",
+      "checkout": true,
+      "cases": "evaluations/finding-intake-trials.json",
+      "count": 7
+    },
+    {
       "id": "review-signal-replay",
       "cases": "Archive/Research/Review Signal Trial/replay-cases.json",
       "count": 37

@@ -1,5 +1,7 @@
 # Structural readiness checklist
 
+Apply this checklist when preparing or grooming a Ready contract. A finding filed straight to Backlog from current-session evidence enters this check during grooming. Each issue in a batch receives the complete check and its own reviewer verdict before its Ready write.
+
 Use the checklist below when a repository has no structural checker. Record `pass`, `fail`, or `not applicable` with the observed source and revision. Do not turn an unresolved owner choice into a ticket.
 
 - Exactly one work-type label and exactly one risk label are present.

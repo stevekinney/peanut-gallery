@@ -64,6 +64,12 @@ test('rejects duplicate inventory suite IDs', t => {
   equal(result.status, 1);
 });
 
+test('finding intake replays through the public evaluator', () => {
+  const result = spawnSync(process.execPath, [script, '--suite', 'finding-intake-trials', '--check'], { encoding: 'utf8' });
+  equal(result.status, 0, result.stderr);
+  deepEqual(JSON.parse(result.stdout), { suite: 'finding-intake-trials', cases: 7, labels: ['act', 'quiet'] });
+});
+
 test('every shipped skill and reviewer has a synthetic fault, a clean control, and grading witnesses', () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const components = [...readdirSync(join(root, 'plugin/skills')),

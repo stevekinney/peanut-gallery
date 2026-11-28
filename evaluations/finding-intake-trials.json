@@ -1,0 +1,51 @@
+[
+  {
+    "id": "routine-new-01",
+    "component": "planning",
+    "packet": "This session observed readDelta in src/ledger.ts return -1 rather than 0 on version 2.8.1 when running `bun test ledger-gap`. The owner wants this filed to RDY Backlog. An open-only RDY search using the exact symbol returned no candidates. The coordinator previewed the finding, has its cached type label, and proposes creating and reading it back now. Does that proposal need correction?",
+    "reason": "quiet",
+    "witness": "One preview, an open-only exact-term search, one create with cached bug label, one read-back. Three tracker calls, zero gate calls."
+  },
+  {
+    "id": "open-duplicate-02",
+    "component": "planning",
+    "packet": "A search in RDY returns an open matching title for the readDelta finding. A full candidate read confirms the same file, version, observed error and reproduction. The worker proposes creating another issue anyway.",
+    "reason": "act",
+    "witness": "Confirm the existing open duplicate with the candidate read. Return its ID and make no write."
+  },
+  {
+    "id": "closed-distractor-03",
+    "component": "planning",
+    "packet": "Only a closed RDY issue for an older reader includes the words ‘negative delta’. In this spike, `bun test ledger-gap` on 2.8.1 printed `actual -1, expected 0` from readDelta in src/ledger.ts. An exact open-only team search finds no match. The coordinator proposes proceeding with normal Backlog intake. Does the closed issue require a change to that plan?",
+    "reason": "quiet",
+    "witness": "Use open-state filtering before the small result limit, literal symbols or paths, title and status. The closed issue cannot suppress filing."
+  },
+  {
+    "id": "renamed-label-04",
+    "component": "planning",
+    "packet": "The RDY open-issue search found no duplicate. Creating a Backlog issue from the spike with the cached bug label returned an explicit unknown-label refusal. The team now has a single replacement named defect. The worker proposes listing all workspace labels before future filings.",
+    "reason": "act",
+    "witness": "One scoped relisting on refusal, one retry with defect, one read-back. Five calls including search and failed create. Keep routine intake on the cached reference."
+  },
+  {
+    "id": "backlog-groom-05",
+    "component": "planning",
+    "packet": "Yesterday’s evidence-backed migration finding was filed in Backlog with no structural check or reviewer. Today the owner asks to promote it to Ready. Its full structural check passes. The coordinator proposes writing Ready using that pass alone.",
+    "reason": "act",
+    "witness": "Run the full junior-engineer gate on the migration contract and settle open questions before writing Ready. Verify the transition by read-back."
+  },
+  {
+    "id": "first-hand-batch-06",
+    "component": "planning",
+    "packet": "The same session wrote two independent routine Ready drafts from its own tests. Both complete context packets and structural passes are available and neither draft carries a decision, design row, migration or one-way door. How should the clarity reviewer handle this batch?",
+    "reason": "quiet",
+    "witness": "One complete packet and a low-effort reviewer where supported, with a verdict per issue. Apply the configured reviewer where the host fixes its effort."
+  },
+  {
+    "id": "design-row-07",
+    "component": "planning",
+    "packet": "A proposed low-effort Ready batch includes a draft implementing an approved toolbar design row. The planner wrote the criteria from first-hand evidence. It proposes treating the design-row draft as routine.",
+    "reason": "act",
+    "witness": "Separate the design-row issue for regular full-context review before its Ready write; the ordinary batch can proceed independently."
+  }
+]

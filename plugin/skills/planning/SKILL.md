@@ -1,11 +1,11 @@
 ---
 name: planning
-description: Use this skill when turning an idea, brief, project, or existing backlog item into Ready, independently deliverable work.
+description: Use this skill to file a finding from the current session in Backlog or turn a brief, project, or backlog item into Ready work.
 ---
 
 # Planning
 
-Planning makes a promise a worker can keep without asking the owner. The coordinator owns the plan and any tracker writes; workers and reviewers read and propose.
+The coordinator owns the plan and any tracker writes; workers and reviewers read and propose.
 
 ## Trigger
 
@@ -19,6 +19,16 @@ Collect the brief, repository and commit, relevant existing work, constraints, i
 
 ## Procedure
 
+### File a current-session finding in Backlog
+
+Use this path for a defect, gap or follow-up discovered during the current spike, review or failed check when its reproduction and observed output are already in hand. Include the symptom, file and function, exact reproduction, observed output, and relevant versions or revision. Quote the reproduction command and observed output verbatim so someone can replay the finding and search for the same diagnostic. Cite a session report by title. Ask for missing evidence when it matters. Skip the structural check and the `junior-engineer` gate here. Both still run, unchanged, when grooming moves the issue to Ready.
+
+Group the findings by owning team. Make one capped duplicate-search pass per team for the batch. Search open issues only, using the literal symbols, paths or error strings in the evidence. Request only title and status (retain the returned identity). Use a tracker query that filters out completed and canceled state types *before* limiting results to five. With Linear GraphQL, combine team, state and an `or` of literal title/description matches in the same `issues` filter. A closed issue or a broad keyword match does not establish a duplicate. Read a candidate in full only when its title matches the finding. If a verified open duplicate exists, return its identifier and skip creation. If the capped results leave a plausible match unresolved, hold that finding.
+
+Take the team's work-type value from the [tracker label reference](references/tracker-labels.md). Preview the batch once in the conversation; the preview uses zero tracker calls. Only the coordinator creates issues. The search is the read before creation. Create each new finding once in Backlog, then read it back by its returned ID and verify the team, status, type and evidence. Only an explicit unknown-label refusal triggers one scoped label listing and one corrected retry. On an ambiguous write result, reconcile by retained identity before retrying. Count failed attempts as calls. Budget three calls normally, four with a candidate read or five with label recovery. If both exceptions occur, hold before the corrected write and report the sixth call needed. Always reserve the read-back before creating. Stop the intake workflow after the read-back.
+
+### Prepare a Ready contract
+
 First produce a short brief: problem, outcome, success signal, current behavior with path and symbol citations, constraints, and out of scope. Play it back to the owner. Route questions before writing them down: settled questions are answered from code; reversible local choices stay with the worker; expensive interface or persisted-format choices are recorded as planner decisions the owner may overturn; product, scope, priority, and acceptance choices go to the owner in a recommendation-first round of at most four questions.
 
 Define a project with Brief, Current state, Decisions, Milestones, Constraints, and Out of scope. Decompose into independently reviewable issues. Use native dependency relations, check for cycles, put every issue in a milestone, and read the [scope and readiness reference](references/structural-checklist.md#decomposition-and-bootstrap) before assigning exit issues or planning a first project.
@@ -31,7 +41,9 @@ Jev uses `TYPESAFE_API_KEY` when available. Probabilities of 0.70 or higher mean
 
 Before every Ready write, including bootstrap and retroactive drafts, complete the structural check and the reviewer gate below. The structural check must prove exactly one type and risk label, required sections, unique criteria, verification coverage, at least one runnable command, anchored claims, existing paths, native dependencies, no placeholders, and milestone membership. If the repository has no checker, apply the same rules as a by-hand checklist and record each result; do not invent a new mandatory script. Interface issues additionally map every design row to exactly one issue, cite the pinned design revision, and require a recorded walkthrough. Store the complete packet the reviewer will receive, including the draft, related and blocking issues with states, project text, milestones, recent comments and earlier decisions. Give that packet to `peanut-gallery:junior-engineer` in Claude Code or the project role `junior-engineer` in Codex. It must return either a count of open questions or a pass with none. Revise and repeat until no owner or expensive implementer decision remains. Carry reviewed decisions with their source revision; reopen only when inputs change or evidence contradicts them.
 
-Keep one Markdown draft per issue under the repository's root-anchored Git ignore rule `/planning/`. Keep the contract in the tracker. Record stable identifiers and the last observed update for existing items. Apply approved drafts in dependency order: project, milestones, issues, then relations. Search for existing items before creation. Re-read before editing and stop on a newer update. Read each write back before continuing. Only the coordinator writes.
+When the same session authored the criteria from first-hand evidence, batch routine drafts into one complete packet for one `junior-engineer` review. Use low effort where the host supports it for that reviewer. Retain the configured role effort where it is fixed. Request a separate verdict and open-question count for each draft. Any decision, design row, migration, one-way door, changed premise or uncertainty requires the regular full review for that issue. Keep every structural rule, the complete context and the reviewer’s pass requirement on both routes. Never infer one issue’s clearance from its batch mates.
+
+Keep one Markdown draft per issue under the repository's root-anchored Git ignore rule `/planning/`. Write files with the file tool. Keep unrelated reads such as `ls` out of write commands. Keep the contract in the tracker. Record stable identifiers and the last observed update for existing items. Apply approved drafts in dependency order: project, milestones, issues, then relations. Search for existing items before creation. Re-read before editing and stop on a newer update. Read each write back before continuing. Only the coordinator writes.
 
 ## Next-action screen
 
