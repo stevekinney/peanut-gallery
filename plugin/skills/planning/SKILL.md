@@ -1,0 +1,48 @@
+---
+name: planning
+description: Use this skill when turning an idea, brief, project, or existing backlog item into Ready, independently deliverable work.
+---
+
+# Planning
+
+Planning makes a promise a worker can keep without asking the owner. The coordinator owns the plan and any tracker writes; workers and reviewers read and propose.
+
+## Trigger
+
+Use for a new body of work, a single issue, grooming, dependency work, or decomposition. Run it again when acceptance, dependencies, or the code premises change.
+
+## Inputs
+
+Collect the brief, repository and commit, relevant existing work, constraints, intended delivery boundary, and—when interface work is involved—the pinned design revision, component catalog, and preference ledger. Do not infer an owner decision from silence.
+
+## Procedure
+
+First produce a short brief: problem, outcome, success signal, current behavior with path and symbol citations, constraints, and out of scope. Play it back to the owner. Route questions before writing them down: settled questions are answered from code; reversible local choices stay with the worker; expensive interface or persisted-format choices are recorded as planner decisions the owner may overturn; product, scope, priority, and acceptance choices go to the owner in a recommendation-first round of at most four questions.
+
+Define a project with Brief, Current state, Decisions, Milestones, Constraints, and Out of scope. Decompose into independently reviewable issues. Use native dependency relations, check for cycles, put every issue in a milestone, and give every milestone exactly one exit issue blocked by its other issues. Keep one issue as the smallest coherent change.
+
+Use this ticket shape, in order: Brief; Current behavior; Acceptance criteria; Decisions; Out of scope; Constraints; optional Approach for genuinely hard work; Files; Verification; Delivery boundary. Acceptance criteria are numbered, binary, and each names its check. Current-behavior claims name the path, symbol, anchor commit, and whether verified or assumed. Never use placeholders or step-by-step implementation instructions in the contract.
+
+Run the structural readiness check before any Ready write. It must prove exactly one type and risk label, required sections, unique criteria, verification coverage, at least one runnable command, anchored claims, existing paths, native dependencies, no placeholders, and milestone membership. If the repository has no checker, apply the same rules as a by-hand checklist and record each result; do not invent a new mandatory script. Interface issues additionally map every design row to exactly one issue, cite the pinned design revision, and require a recorded walkthrough. Store the complete packet the reviewer will receive, including the draft, related and blocking issues with states, project text, milestones, recent comments and earlier decisions. Give that packet to `peanut-gallery:junior-engineer` in Claude Code or the project role `junior-engineer` in Codex. It must return either a count of open questions or a pass with none. Revise and repeat until no owner or expensive implementer decision remains. Carry reviewed decisions with their source revision; reopen only when inputs change or evidence contradicts them.
+
+Keep one Markdown draft per issue in the project's ignored planning directory, with stable identifiers and the last observed update for existing items. Apply approved drafts in dependency order: project, milestones, issues, then relations. Search for existing items before creation. Re-read before editing and stop on a newer update. Read each write back before continuing. Only the coordinator writes.
+
+## Output
+
+Return the Ready issue or project draft, the decision record, the dependency graph, the verification matrix, and the exact evidence due at local handoff, review, merge, publish, or deployment. A worker charter must include scope, candidate revision, files and commands, decisions, constraints, delivery boundary, and a rule to stop and return questions.
+
+## Verification
+
+Use the repository checker where available or record each result in the [structural checklist](references/structural-checklist.md). Confirm each criterion names caller or user, starting state, expected observation, method, due stage, and reviewer artifact. Confirm the delivery boundary covers the last required observation and that every cited anchor exists. Read the final draft through `junior-engineer`; no open question means Ready, not merely a complete-looking description.
+
+## Stop
+
+Stop for an owner decision, a failed structural check, a missing premise or fixture, a dependency cycle, an unavailable required tool, or a verification claim that cannot produce evidence at its named stage. Return the exact question or failing rule; do not create a decision ticket, placeholder, or unverified Ready item.
+
+## Replay case
+
+Control: a complete issue with one criterion, an existing verification command, no blockers, and a stable anchor passes the structural checklist and `junior-engineer` returns no questions. Variant: the command exercises a three-record fixture while the contract says “reject more than 100”; the draft may pass the structural checklist, but the reviewer must hold it because the fixture cannot distinguish clamping from rejection. A repository without a checker uses the same checklist by hand and records each result.
+
+## Triggered skills
+
+The following are proposed and untested. Invoke them only when their trigger applies, and label their output provisional until replay evidence exists: `setup` for a new repository or delivery platform; `migrations` for schema or persisted-format changes; `interface-evidence` for browser states, captures, or walkthroughs; `codex` for a second-model read or delegated implementation.

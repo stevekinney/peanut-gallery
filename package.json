@@ -1,0 +1,15 @@
+{
+  "name": "peanut-gallery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate-reviewers.ts",
+    "check": "tsc --noEmit && node scripts/generate-reviewers.ts --check && node --test tests/*.test.ts",
+    "verify:hosts": "node scripts/verify-hosts.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  }
+}

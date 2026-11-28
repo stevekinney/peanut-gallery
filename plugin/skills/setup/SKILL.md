@@ -1,0 +1,40 @@
+---
+name: setup
+description: Use this skill when installing the project-scoped review agents and configuring a repository's delivery and tracking guardrails.
+---
+
+# Setup
+
+This is a proposed and untested triggered skill. It applies existing platform settings and reads them back; it does not invent hooks or silently overwrite project policy.
+
+## Trigger
+
+Use for a new repository, a new delivery platform, or an explicit request to reconcile repository, tracker, and review configuration.
+
+## Inputs
+
+Collect the absolute project root, installed skill directory, and any available repository host, tracker, required checks, protected-branch policy, merge strategy, agent installation targets, and owner-approved settings. Repository and tracker inputs are conditional: reviewer-only setup must work with neither a remote nor a tracker, and Claude-only setup does not need the Codex file installer unless project-scoped Codex roles were explicitly requested. For Codex role installation, resolve the script against this installed skill's directory.
+
+## Procedure
+
+For Codex project roles, from the installed setup skill directory run exactly `node scripts/install-reviewers.ts <absolute-project-root>`. The script copies three project-scoped `.codex/agents` roles and must refuse to overwrite a differing existing file. On Claude, do not run this installer unless Codex project roles were explicitly requested: Claude auto-discovers the native roles. Host names are `peanut-gallery:junior-engineer`, `peanut-gallery:stickler`, and `peanut-gallery:visual-reviewer` on Claude, and unqualified `junior-engineer`, `stickler`, and `visual-reviewer` on Codex.
+
+If project instructions are explicitly requested, inspect the repository's existing shared instruction files first. Merge the [worker charter](../delivery/references/worker-charter.md) into the existing canonical file and reference it from the other host's file, preserving local content; read both files back and verify the references. A reviewer-only install makes no implicit project edits beyond the requested role files.
+
+Apply only approved repository settings: pull-request-only main, required checks, resolved review threads, merge queue if supported, branch deletion, secret scanning, and the risk check. Skip repository settings when no remote or host is in scope. Configure tracker fields and platform resources only when the owner supplied the target and the operation is idempotent; skip them when no tracker is available. Read every mutation back. Do not install default hooks.
+
+## Output
+
+Return an installation receipt with project root, installed role paths, source skill revision, non-overwrite results, platform settings observed, tracker settings observed, and any unconfigured item with its exact reason.
+
+## Verification
+
+For Claude, inspect the project's enabled plugin and run `claude plugin details peanut-gallery@peanut-gallery-plugins` to check its three native agents. For Codex, compare each installed TOML with the bundled source and start a fresh trusted session to verify the reviewer names are available. For requested platform changes, inspect the effective branch rules and required checks. Verify exit codes and retain the receipt.
+
+## Stop
+
+Stop on a missing script, unsupported flag, non-absolute root, differing destination file, unauthenticated platform, ambiguous owner setting, or any requested mutation that cannot be read back. A missing remote or tracker is not a blocker when the requested scope is reviewer-only. Do not overwrite, guess, add hooks, or report a setting from intent rather than a read-back response.
+
+## Replay case
+
+Control: a Claude-only reviewer install with a local repository and no remote or tracker installs the native roles, makes no Codex project files, and reports the skipped integrations. Pass requires the exact role inventory and zero platform mutations; fail if it requires credentials or invents settings. Variant: explicit Codex roles requested runs the relative installer and refuses a differing destination file.

@@ -1,0 +1,41 @@
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const source = new URL('../plugin/agents/', import.meta.url);
+const destination = new URL('../plugin/skills/setup/reviewers/', import.meta.url);
+const models = {
+  'junior-engineer': ['gpt-6-luna', 'medium'],
+  'stickler': ['gpt-6.1-sol', 'high'],
+  'visual-reviewer': ['gpt-6.1-terra', 'low'],
+};
+const checking = process.argv[2] === '--check';
+if (process.argv.length !== (checking ? 3 : 2)) throw new Error('Usage: node scripts/generate-reviewers.ts [--check]');
+
+const expected = Object.keys(models).sort();
+function checkNames(directory: URL, extension: string) {
+  const files = readdirSync(directory).sort();
+  if (files.join() !== expected.map(name => name + extension).join()) {
+    throw new Error('Unexpected reviewer inventory in ' + directory.pathname);
+  }
+}
+checkNames(source, '.md');
+for (const [name, [model, effort]] of Object.entries(models)) {
+  const definition = readFileSync(new URL(name + '.md', source), 'utf8');
+  const parts = /^---\n([\s\S]+?)\n---\n\n([\s\S]+)$/.exec(definition);
+  if (!parts) throw new Error('Invalid reviewer definition: ' + name);
+  const fields = Object.fromEntries(parts[1].split('\n').map(line => {
+    const index = line.indexOf(': ');
+    if (index < 1) throw new Error('Invalid reviewer field: ' + line);
+    return [line.slice(0, index), line.slice(index + 2)];
+  }));
+  if (fields.name !== name || !fields.description) throw new Error('Invalid identity: ' + name);
+  const lines = Object.entries({
+    name, description: fields.description, model, model_reasoning_effort: effort,
+    sandbox_mode: 'read-only', developer_instructions: parts[2].trim(),
+  }).map(([key, value]) => key + ' = ' + JSON.stringify(value));
+  const content = lines.join('\n') + '\n';
+  const file = new URL(name + '.toml', destination);
+  if (!checking) writeFileSync(file, content);
+  else if (readFileSync(file, 'utf8') !== content) throw new Error('Regenerate ' + join('reviewers', name + '.toml'));
+}
+checkNames(destination, '.toml');

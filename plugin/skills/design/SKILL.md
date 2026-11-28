@@ -1,0 +1,52 @@
+---
+name: design
+description: Use this skill when specifying an interface, choosing patterns, or carrying an agreed design into implementation and review.
+---
+
+# Design
+
+Design is a contract for what users see and do. An agreed row is a requirement, and a departure is a defect. Project brand choices belong in the project preference ledger; house patterns are defaults.
+
+## Trigger
+
+Use for new interface work, redesign, component selection, responsive behavior, or an interface review before implementation.
+
+## Inputs
+
+Collect the user outcome, relevant screens and states, constraints, existing components and tokens, project ledger and its revision, accessibility and content requirements, and the target widths or devices. Read the bundled rule seed and the product's own examples before proposing a new design row.
+
+## Procedure
+
+Start with the job, not a visual treatment: identify the primary action, hierarchy, states (loading, empty, error, offline), scale, and the smallest fixture that could expose a plausible wrong implementation. Search existing components before making a bespoke one. Record each decision as a design row with an identifier, screen/state, behavior, visual rule, responsive rule, component or token, and check.
+
+Use the preference cascade: explicit owner decision for this screen, project ledger, shared design language, then the UI pattern default. Record the winning source and revision. Never silently override a preference; ask the owner when two reachable choices change the user-visible contract.
+
+Check edges and alignment, spacing scale, sizing and wrapping, hierarchy and action prominence, navigation affordances, list/detail behavior, loading/empty/error/offline states, identifiers and copy, and 320/375/768/1280 behavior. Keep content inline when it fits, use one primary per region, keep touch targets at least 44px under coarse pointers, and make long values reachable without horizontal phone scroll. The design must include a row for every promised state, not only the happy path.
+
+Carry every row into exactly one implementation issue. Pin the design revision, add the row-to-issue mapping, and require a recorded walkthrough in the issue's acceptance criteria. Changes after pinning create a new revision and invalidate affected evidence.
+
+## Output
+
+Return a pinned design contract, preference-ledger entries or explicit references, component/token choices, state matrix, responsive notes, row-to-issue mapping, and verification plan. Use this compact row template:
+
+```text
+ID | screen/state | user job | behavior | visual/responsive rule | component/token | source revision | check
+```
+
+## Verification
+
+Confirm every design row maps once, every issue cites the same pinned revision, and every state has an observable check. Use browser measurements and captures for geometry, interaction tests for behavior, and an ordered walkthrough for the user journey. Review screenshots blind against the rules and ledger; route inaccessible-from-image questions to a behavioral or accessibility check. A screenshot alone cannot prove accessible names, action semantics, other states, or sample-data correctness.
+
+## Stop
+
+Stop for an unresolved owner choice, missing state, conflicting ledger entries, a row with no check, an unpinned revision, or a visual difference that the supplied evidence cannot explain. Do not invent a component or mark taste as a defect.
+
+Read the portable rule seed in [`references/design-rules.md`](references/design-rules.md) for rule IDs and status, and use [`references/conformance-capture-template.md`](references/conformance-capture-template.md) when preparing evidence. The seed is a default; a project ledger may override it only with an explicit revision.
+
+## Replay case
+
+Control: a screen uses one primary action, shared content edges, a designed empty state, and the ledger's component; every row maps to one issue and a browser check. Variant: a phone list is wrapped in a second bordered frame and the empty state is centered; the rule seed flags both rows, while an approved ledger exception clears only the explicitly overridden row.
+
+## Triggered skills
+
+`interface-evidence` and `codex` are proposed and untested triggers from this skill. Invoke interface evidence when rows need browser captures or walkthroughs; invoke Codex for a clearly scoped second reading. Their results remain advisory until the contract's deterministic checks and required reviewers pass.

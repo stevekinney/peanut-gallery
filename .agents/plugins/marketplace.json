@@ -1,0 +1,12 @@
+{
+  "name": "peanut-gallery-plugins",
+  "plugins": [
+    {
+      "name": "peanut-gallery",
+      "source": { "source": "local", "path": "./plugin" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "interface": { "displayName": "Peanut Gallery" },
+      "category": "Developer Tools"
+    }
+  ]
+}

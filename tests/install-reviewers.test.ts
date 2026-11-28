@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const installer = fileURLToPath(new URL('../plugin/skills/setup/scripts/install-reviewers.ts', import.meta.url));
+const filenames = ['junior-engineer.toml', 'stickler.toml', 'visual-reviewer.toml'];
+
+function fixture(t: { after: (callback: () => void) => void }) {
+  const project = mkdtempSync(join(tmpdir(), 'peanut-gallery-reviewers-'));
+  t.after(() => rmSync(project, { recursive: true, force: true }));
+  assert.equal(spawnSync('git', ['init', '--quiet', project]).status, 0);
+  const agents = join(project, '.codex', 'agents');
+  function install(root = project) {
+    return spawnSync(process.execPath, [installer, root], { encoding: 'utf8' });
+  }
+  return { project, agents, install };
+}
+
+test('fresh install and identical reinstall preserve the shipped reviewer definitions', t => {
+  const { agents, install } = fixture(t);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = install();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(readdirSync(agents).sort(), filenames);
+    for (const file of filenames) {
+      const source = new URL('../plugin/skills/setup/reviewers/' + file, import.meta.url);
+      assert.deepEqual(readFileSync(join(agents, file)), readFileSync(source));
+    }
+  }
+});
+
+test('a differing local definition stops the whole installation before writing', t => {
+  const { agents, install } = fixture(t);
+  mkdirSync(agents, { recursive: true });
+  writeFileSync(join(agents, 'stickler.toml'), 'project-owned');
+  const result = install();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /stickler.toml/);
+  assert.deepEqual(readdirSync(agents), ['stickler.toml']);
+  assert.equal(readFileSync(join(agents, 'stickler.toml'), 'utf8'), 'project-owned');
+});
+
+test('a subdirectory is refused and cannot receive shadow project settings', t => {
+  const { project, install } = fixture(t);
+  const child = join(project, 'application');
+  mkdirSync(child);
+  assert.equal(install(child).status, 1);
+  assert.deepEqual(readdirSync(child), []);
+});
+
+test('a linked agent directory cannot redirect setup outside the project', t => {
+  const { project, agents, install } = fixture(t);
+  const outside = mkdtempSync(join(tmpdir(), 'peanut-gallery-outside-'));
+  t.after(() => rmSync(outside, { recursive: true, force: true }));
+  mkdirSync(join(project, '.codex'));
+  symlinkSync(outside, agents, 'dir');
+  assert.equal(install().status, 1);
+  assert.deepEqual(readdirSync(outside), []);
+});

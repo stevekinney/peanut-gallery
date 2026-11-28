@@ -1,0 +1,12 @@
+{
+  "name": "peanut-gallery-plugins",
+  "description": "Install Peanut Gallery workflows and reviewers for software delivery.",
+  "owner": { "name": "Lost Gradient" },
+  "plugins": [
+    {
+      "name": "peanut-gallery",
+      "description": "Plan, deliver and review software with evidence at each handoff.",
+      "source": "./plugin"
+    }
+  ]
+}

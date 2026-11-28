@@ -1,0 +1,56 @@
+# Peanut Gallery
+
+Peanut Gallery gives Claude Code and Codex a shared way to plan a change, build it and check the result. Bring a brief to the planning skill. It helps turn “make this work” into a contract that names who uses it, what they should observe and when the evidence is due. Three reviewers inspect the draft, the implementation and the interface at different points in delivery.
+
+## Install
+
+Run the commands for your host from the repository where you work. The marketplace is `peanut-gallery-plugins` on GitHub.
+
+### Claude Code
+
+```sh
+claude plugin marketplace add stevekinney/peanut-gallery --scope project
+claude plugin install peanut-gallery@peanut-gallery-plugins --scope project
+```
+
+Open a fresh session and invoke `/peanut-gallery:planning` with your brief. Claude loads the plugin’s three namespaced reviewers when the plugin is enabled.
+
+### Codex
+
+```sh
+codex plugin marketplace add stevekinney/peanut-gallery
+codex plugin add peanut-gallery@peanut-gallery-plugins
+```
+
+Start a fresh chat in the project. Ask Peanut Gallery’s setup skill to “install the three Codex reviewers in this project.” This step requires Git and Node.js 24 or newer. The skill copies the definitions into the worktree’s `.codex/agents/` folder. Inspect the changes and start a fresh trusted project session. Commit the files if the rest of your team should receive them. Marketplace installation supplies the eight skills even before project setup.
+
+Running setup again accepts identical files. If a file differs, setup prints its path and stops so you can compare the local and bundled definitions. When upgrading the plugin, review that diff before replacing a project-owned reviewer.
+
+## Choose a workflow
+
+| Skill | When to use it |
+| --- | --- |
+| `planning` | Shape an idea, check a project graph, or prepare an issue for an implementer. |
+| `delivery` | Claim eligible work and carry its evidence through review and the agreed delivery boundary. |
+| `design` | Agree on interface states, components, design rows and what each row must demonstrate. |
+| `retrospective` | Turn an escaped defect or a dismissed review finding into a replayable case. |
+| `setup` | Configure project reviewers and verify the delivery settings your project needs. |
+| `migrations` | Plan and verify a persistent-data change across the versions that must coexist. |
+| `interface-evidence` | Capture a specific interface state, interaction and accessibility observation for review. |
+| `codex` | Get a second-model opinion or delegate a bounded implementation task. |
+
+The last four workflows are provisional. Evaluate them against your own cases before adopting them as gates. The plugin registers no lifecycle hooks. Each workflow uses the project’s own commands, fixtures and tracker access.
+
+The coordinator owns tracker writes and routes product decisions to the owner. Give `junior-engineer` the full draft and blocker context; it identifies decisions that could change the result. Give `stickler` the agreed contract, exact candidate and evidence per criterion; it reports what passed, failed, lacks proof or falls due later. Give `visual-reviewer` a pinned design and labeled captures; it reports findings by row and requests missing views.
+
+## Verify a checkout
+
+With Bun, Node.js 24 or newer, Git and both host CLIs installed, run:
+
+```sh
+bun install --frozen-lockfile
+bun run check
+bun run verify:hosts
+```
+
+The Claude agent files carry the shared reviewer instructions. After changing one, run `bun run generate` and commit the resulting Codex definitions alongside it. The package check verifies the generated copies. The host check installs from the marketplace into temporary profiles.
