@@ -27,6 +27,8 @@ For a refactor or another claim that public behavior is preserved, run the [beha
 
 Handoff consists of a complete criterion-by-criterion evidence packet. Dispatch `peanut-gallery:stickler` in Claude Code or the project role `stickler` in Codex. The reviewer reads the contract, diff, pull request description, and evidence; it gives a verdict per criterion, names departures, challenges unsupported claims, and asks about unexplained behavior. Interface work also receives row-by-row captures and the visual reviewer cascade. A finding must name an input, wrong result, and evidence; route owner choices to the coordinator.
 
+After a UI correction, complete the [repair verification](../interface-evidence/SKILL.md#verify-a-repair) on the new candidate before declaring the finding fixed or resubmitting.
+
 Read each review thread before replying with the fix commit or the reason. Resolve it only after replying, and re-read all pages after bots finish. Follow the [guarded merge procedure](references/guarded-merge.md). Verify any required published artifact, deployment or integrated environment. The coordinator closes each issue independently with its observed receipt and releases its claim at completion.
 
 Read required check status and review threads at the candidate head before merging. For an ambiguous proposed handoff, use the [optional next-action screen](../planning/SKILL.md#next-action-screen).
@@ -65,4 +67,4 @@ Control: a candidate revision has a passing criterion test, matching evidence me
 
 ## Triggered skills
 
-`setup`, `migrations`, `interface-evidence`, and `codex` are proposed and untested triggers. Use them only when their input conditions are met; their output supplements, never replaces, the delivery gates.
+`setup`, `migrations`, `interface-evidence`, and `codex` apply when their input conditions are met. Keep the required delivery gates in place.

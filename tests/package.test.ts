@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const plugin = join(repository, 'plugin');
 const skills = ['codex', 'delivery', 'design', 'interface-evidence', 'migrations', 'planning', 'retrospective', 'setup'];
-const proposed = new Set(['setup', 'migrations', 'interface-evidence', 'codex']);
+const proposed = new Set(['setup', 'migrations', 'codex']);
 
 function json(file: string) {
   return JSON.parse(readFileSync(join(repository, file), 'utf8'));

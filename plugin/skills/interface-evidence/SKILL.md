@@ -5,7 +5,7 @@ description: Use this skill when interface work needs browser behavior checks, r
 
 # Interface evidence
 
-This is a proposed and untested triggered skill. It produces evidence for a design contract; a screenshot is not proof of behavior or accessibility.
+Produce browser evidence for the design contract. Use captures for visual judgment and browser assertions for behavior and accessibility.
 
 ## Trigger
 
@@ -22,6 +22,14 @@ Build a state matrix: route, state, fixture, action, expected observable, viewpo
 Use an explicit browser measurement to settle a measurable row when its fixture and viewport match. For visual judgment, supply the full candidate and available approved reference. A typed answer about a crop can request closer inspection of that region. Always complete the full-screen review for grouping, hierarchy and collisions, even after a quiet crop or typed result.
 
 Capture stable screenshots with neutral names, preserving viewport and revision metadata. Measure geometry in the browser for alignment, spacing, wrapping, touch targets, and overflow. Run interaction and accessibility checks for accessible names, focus, keyboard behavior, and action semantics; do not infer these from pixels. Walk through the user journey in order and map each design row to a timestamp or capture.
+
+## Verify a repair
+
+Before changing the candidate, freeze the affected cases in a repair plan. Include the defect, adjacent states that share the changed layout or control, and the original failing viewport or container. Use `{"before":"<original SHA>","cases":[{"id":"unique case","route":"/route","state":"state","fixture":"fixture and container","viewport":"768x1024","theme":"light"}]}`. Record the original failure and the expected outcomes separately.
+
+On the repaired SHA, rerun geometry, interaction and accessibility checks for each planned case. Capture the full screen again and send those captures to the visual reviewer for a fresh pass. Prepare a receipt with top-level `revision` and `cases`. Repeat each planned case's identity fields. Add `geometry`, `interaction` and `accessibility` objects with `command`, numeric `exit`, `observation` and `artifact`. Add `capture` for the full-screen image and `review` with `reviewer`, `observation`, `artifact`, the same `capture` path and `verdict` of `pass` or `block`. Paths resolve from the receipt's directory.
+
+Run `node <interface-evidence-skill-directory>/scripts/check-repair.ts <repair-plan.json> <repair-receipt.json> <repaired-sha>`. Hold handoff on a nonzero exit. The checker verifies the record and file presence. Inspect the commands, artifacts and review for actual observations. Keep the plan and failing evidence when iterating. A later change that affects the same cases needs fresh evidence on its revision.
 
 ## Output
 
