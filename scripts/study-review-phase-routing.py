@@ -29,12 +29,12 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def infer(job):
+def infer(job, question=QUESTION):
     case, model, repeat = job
     packet = case["packet"]
     row = dict(id=case["id"], packet_sha256=digest(packet), model=model, repeat=repeat)
     if model == "jev-1.14.0":
-        body = {"model": model, "state": packet, "questions": {"action": {"type": "noul", "instructions": QUESTION}}}
+        body = {"model": model, "state": packet, "questions": {"action": {"type": "noul", "instructions": question}}}
         req = urllib.request.Request("https://api.typesafe.ai/v1/systemone", data=json.dumps(body).encode(),
                                      headers={"Authorization": "Bearer " + os.environ["TYPESAFE_API_KEY"],
                                               "Content-Type": "application/json"})
@@ -72,9 +72,9 @@ def infer(job):
     return dict(row, **answer, usage=u, usd=cost)
 
 
-def attempt(job):
+def attempt(job, question=QUESTION):
     try:
-        return infer(job)
+        return infer(job, question)
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, AssertionError) as error:
         case, model, repeat = job
         return dict(id=case["id"], packet_sha256=digest(case["packet"]), model=model, repeat=repeat,

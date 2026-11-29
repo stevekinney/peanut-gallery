@@ -17,6 +17,10 @@ Collect the user outcome, relevant screens and states, constraints, existing com
 
 ## Procedure
 
+Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+
+Before drafting interface issues, commit the owner-agreed boards and derived rows to the repository. For each row quote the board’s displayed copy verbatim, name its location, and describe its observable behavior. For a region without copy, identify its position and observable content. Have the required visual reviewer compare every board region with the rows and report omissions, rows combining separate obligations, and descriptions that move or change the copy. Correct discrepancies and rerun the audit before an issue cites a row. Merge the frozen boards and audited rows, read back the merge commit on main, and pin the issue references to that revision. After a squash, obtain the actual merged SHA.
+
 Start with the job, not a visual treatment: identify the primary action, hierarchy, states (loading, empty, error, offline), scale, and the smallest fixture that could expose a plausible wrong implementation. Search existing components before making a bespoke one. Record each decision as a design row with an identifier, screen/state, behavior, visual rule, responsive rule, component or token, and check.
 
 Use the preference cascade: explicit owner decision for this screen, project ledger, shared design language, then the UI pattern default. Record the winning source and revision. Never silently override a preference; ask the owner when two reachable choices change the user-visible contract.
@@ -38,6 +42,14 @@ ID | screen/state | user job | behavior | visual/responsive rule | component/tok
 Confirm every design row maps once, every issue cites the same pinned revision, and every state has an observable check. Use browser measurements and captures for geometry, interaction tests for behavior, and an ordered walkthrough for the user journey. Review screenshots blind against the rules and ledger; route inaccessible-from-image questions to a behavioral or accessibility check. A screenshot alone cannot prove accessible names, action semantics, other states, or sample-data correctness.
 
 For label/value layouts, measure the rendered rows at the narrow viewport and inside a narrow container on a wide screen. Run `node scripts/verify-layout.ts URL --viewport 768x1024 --theme light --row '.setting' --label '.label' --prose '.description'` from this installed skill's directory with Node.js 24 and Chromium. Substitute selectors from the page, repeat in dark, and record the command, candidate revision, output and exit. The defaults select `[data-layout-field]`, `[data-layout-label]` and `[data-layout-prose]` in a fixture. Select ordinary language and exclude technical values. Use `PEANUT_GALLERY_CHROMIUM` to select a browser executable. Compare the rendered page with the supplied capture. On an authorized loopback fixture, add `--copy-button '#copy' --copy-value '#endpoint'` to click the control and verify the browser clipboard against the visible value. Exit 1 blocks on a measured break, including on main. Exit 2 leaves the row unverified. Exit 0 clears only the selected text-wrap checks.
+
+After the geometry check, use a DeepSeek Flash read only when the owner permits sharing the specific PNGs and question for this task. Give each image a neutral ID and its absolute local path. With the key supplied in the environment, run `node scripts/review-image.ts --allow-openrouter < packet.json` from this skill directory. Replace the path below with the approved capture and use `"claude"` or `"codex"` for the current host.
+
+```json
+{"host":"codex","nativeReviewer":"visual-reviewer","prompt":"Are ordinary labels readable and primary actions fully visible? Name the affected text.","images":[{"id":"frame-a","path":"/absolute/path/to/approved.png","authorized":true}]}
+```
+
+An advisory result identifies the image, verdict and observation. Confirm the observation on the actual capture. Missing authorization, credentials, or usable provider output produces no advisory receipt. Always continue the required native visual review, including on a clean external read. Keep measured failures blocking.
 
 ## Stop
 

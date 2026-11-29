@@ -9,10 +9,10 @@ Each case was run in a fresh temporary read-only context through signed-in Claud
 Run the trials in a credentialed environment, writing each repeat to a new output directory.
 
 ```sh
-python3 -B evaluations/orchestration-trials-20261128/run.py --arms native --output /tmp/delivery-native-repeat
-python3 -B evaluations/orchestration-trials-20261128/run.py --arms openrouter --openrouter-model google/gemini-2.5-flash-lite --output /tmp/delivery-delegate-repeat
+python3 -B evaluations/orchestration-trials/run.py --arms native --output /tmp/delivery-native-repeat
+python3 -B evaluations/orchestration-trials/run.py --arms openrouter --openrouter-model google/gemini-2.5-flash-lite --output /tmp/delivery-delegate-repeat
 printf '%s\n' '{"state":"…","questions":["Does this require stopping before handoff?"]}' | node plugin/skills/planning/scripts/typed-judgments.ts --host codex --allow-openrouter
-python3 -B evaluations/orchestration-trials-20261128/run.py --arms openrouter --openrouter-direct --openrouter-model google/gemini-2.5-flash-lite --output /tmp/delivery-direct-repeat
+python3 -B evaluations/orchestration-trials/run.py --arms openrouter --openrouter-direct --openrouter-model google/gemini-2.5-flash-lite --output /tmp/delivery-direct-repeat
 ```
 
 ## Results
@@ -25,4 +25,4 @@ The initial direct API probes were retained as error records: the GLM request re
 
 ## Limits
 
-This is four correlated synthetic packets per arm, not an implementation benchmark. The native arms used tools disabled and therefore measure structured packet judgment, not real file edits or executable postchecks. OpenRouter delegation usage included the host's instruction context, while the direct helper call was much smaller, so token totals are not API-equivalent. Cost is only comparable where the provider reported it. Retry fidelity was tested in one case and should not be generalized. Raw receipts are in `run-20261128-154514/receipts.jsonl`, `openrouter-delegate-run/receipts.jsonl`, `openrouter-direct-gemini-cap06/receipts.jsonl`, and `packaged-helper/receipt-codex-allow-openrouter.json`.
+This is four correlated synthetic packets per arm, not an implementation benchmark. The native arms used tools disabled and therefore measure structured packet judgment, not real file edits or executable postchecks. OpenRouter delegation usage included the host's instruction context, while the direct helper call was much smaller, so token totals are not API-equivalent. Cost is only comparable where the provider reported it. Retry fidelity was tested in one case and should not be generalized. Raw receipts are in `native-and-openrouter-baseline.jsonl`, `openrouter-delegation.jsonl`, `gemini-direct-confirmation.jsonl`, and `packaged-helper/receipt-codex-allow-openrouter.json`.

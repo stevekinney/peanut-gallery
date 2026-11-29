@@ -1,0 +1,60 @@
+# Applying a normalized plan packet
+
+The coordinator applies one normalized JSON packet in this order: project, milestones, issues, then native relations. The packet is the persisted owner-approved input. Every new object carries a caller-supplied UUIDv4 and a provisional key; retries reuse both. Write provisional keys, such as `RDY-P1`, as standalone references in descriptions. The script replaces them with identifiers returned by Linear. Use UUIDs for API identities and real issue identifiers for human-readable references.
+
+The packet must include `revision`, `workspaceId`, `teamId`, and the verified team state IDs:
+
+```json
+{
+  "version": 1,
+  "revision": "source-revision",
+  "workspaceId": "organization-id",
+  "teamId": "team-id",
+  "labelIdsByName": {
+    "Type/feature": "00000000-0000-4000-8000-000000000011",
+    "Risk/routine": "00000000-0000-4000-8000-000000000012"
+  },
+  "states": {
+    "backlogId": "00000000-0000-4000-8000-000000000001",
+    "readyId": "00000000-0000-4000-8000-000000000002"
+  },
+  "project": {
+    "key": "project",
+    "id": "00000000-0000-4000-8000-000000000003",
+    "name": "Example project"
+  },
+  "milestones": [{
+    "key": "foundation",
+    "id": "00000000-0000-4000-8000-000000000004",
+    "name": "Foundation",
+    "project": "project"
+  }],
+  "issues": [{
+    "draft": "first-issue.md",
+    "project": "project",
+    "milestone": "foundation",
+    "stateId": "00000000-0000-4000-8000-000000000001"
+  }],
+  "relations": []
+}
+```
+
+Save the Markdown example in the [draft checker format](checker-format.md) as `first-issue.md` beside the packet. The apply command obtains the issue UUID, provisional key, title and exact body from that file. The packet supplies tracker IDs for the team, labels, project, milestone and state.
+
+For each native relation, supply a drafted UUIDv4, a type (`blocks`, `related`, or `duplicate`), and the endpoint issue keys in `issue` and `relatedIssue`. A blocks relation points from the prerequisite to its dependent. Keep a dependent in Backlog while the prerequisite remains open. To update an existing item, supply its UUID and the `expectedUpdatedAt` value read when drafting. A conflicting title with a different UUID requires coordinator reconciliation.
+
+A Ready issue carries `ownerApprovedReady: true` and a `readyGateReceipt` with the plan revision, exit code zero and a path relative to the packet. Save the reviewed evidence in that file with the same `revision`, the issue’s `issueId`, the SHA-256 of the exact UTF-8 draft description in `descriptionSha256`, `structuralExit: 0`, `reviewer: "junior-engineer"`, and `openQuestions: 0`. The coordinator records the completed reviews before applying the plan. This receipt binds the coordinator’s evidence to the draft. The script cannot authenticate the reviewer who produced it.
+
+From the installed planning skill directory, preview every planned write without credentials or mutations. The preview shows symbolic replacements for the identifiers Linear will assign.
+
+```sh
+node scripts/apply-plan.ts /path/to/planning/packet.json --dry-run
+```
+
+Apply it with the authenticated Linear transport only after the owner has approved the packet and the Ready gate receipt is present for each issue whose `stateId` is the verified Ready ID:
+
+```sh
+with-linear-credentials node scripts/apply-plan.ts /path/to/planning/packet.json
+```
+
+The script verifies the authenticated organization, team state IDs and exact scoped titles. A same-title object with another ID is an ambiguity and stops; it is never adopted or overwritten. Each mutation is preceded by a read, followed by a readback, and recorded through an atomic state replacement. The state is bound to the packet digest, source revision and organization. A local lock prevents concurrent applies. An interrupted create can resume safely using its persisted caller ID. No command changes an issue to Ready without the packet’s explicit owner approval and gate receipt; new issues start in Backlog. The script writes relations, rewrites descriptions, and then applies approved Ready transitions. Resume with the same packet and state file. If a process crashed while holding the lock, verify its recorded process has ended before removing that lock. Keep packets, receipts and state in the ignored planning directory. Linear offers no conditional update, so an edit racing the last read and the mutation can still win.

@@ -3,6 +3,8 @@ import json
 import os
 import subprocess
 import threading
+import tempfile
+import time
 import unittest
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,6 +32,46 @@ def verify(url, viewport, theme, expected, *options):
 
 
 class LayoutVerifierTest(unittest.TestCase):
+    def test_hung_chromium_is_force_killed_after_timeout(self):
+        with tempfile.TemporaryDirectory() as folder:
+            executable = Path(folder) / "hung-chromium.sh"
+            child_pid = Path(folder) / "child.pid"
+            executable.write_text("#!/bin/sh\ntrap '' TERM\nsleep 1000 &\necho $! > \"$HUNG_CHILD_PID\"\nwait\n")
+            executable.chmod(0o700)
+            environment = {**os.environ, "PEANUT_GALLERY_CHROMIUM": str(executable), "HUNG_CHILD_PID": str(child_pid)}
+            run = subprocess.run(["node", str(SCRIPT), FIXTURE.as_uri(), "--viewport", "768x1024", "--theme", "light"],
+                                 capture_output=True, text=True, env=environment, timeout=15)
+            self.assertEqual(run.returncode, 2)
+            receipt = json.loads(run.stdout)
+            self.assertEqual(receipt["verdict"], "unavailable")
+            self.assertIn("timed out during", receipt["error"])
+            child = int(child_pid.read_text())
+            for _ in range(20):
+                try:
+                    os.kill(child, 0)
+                except ProcessLookupError:
+                    break
+                time.sleep(0.05)
+            else:
+                self.fail("Chromium descendant survived process-group cleanup")
+
+    def test_cleanup_failure_emits_one_unavailable_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            preload = Path(folder) / "cleanup-failure.cjs"
+            preload.write_text("""
+const fs = require('node:fs');
+const remove = fs.rmSync;
+fs.rmSync = (path, options) => {
+  remove(path, options);
+  if (String(path).includes('peanut-gallery-layout-')) throw Error('profile cleanup failed');
+};
+require('node:module').syncBuiltinESMExports();
+""")
+            run = subprocess.run(["node", "--require", str(preload), str(SCRIPT), FIXTURE.as_uri() + "?mode=good",
+                                  "--viewport", "768x1024", "--theme", "light"], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(json.loads(run.stdout), {"verdict": "unavailable", "error": "profile cleanup failed"})
+
     def test_squeezed_copyable_value_and_select(self):
         for theme in ["light", "dark"]:
             for viewport, query in [("768x1024", ""), ("1280x1024", "container=embedded")]:

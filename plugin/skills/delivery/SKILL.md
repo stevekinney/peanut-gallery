@@ -17,7 +17,15 @@ For a project, a list of issues, or a request to take the next Ready task, follo
 
 Take the Ready issue, current base commit, native blockers and their states, worker charter, repository instructions, required commands, design revision and ledger where relevant, and any prior evidence with revision identity. Never treat a branch name as the base identity.
 
+For implementation, start a cheap native worker only when the contract and an independent executable oracle are explicit. The coordinator reruns the complete oracle after the worker handoff. Permit one bounded repair from concrete oracle findings, then regrade every case; escalate to the strong coordinator when the repair fails or discovering the relevant caller, lifecycle or environment boundary is itself the work. A partial green witness never clears the delivery boundary.
+
+## Push identity
+
+Before creating a remote claim, pushing a branch or opening a pull request, run `node <installed-delivery-skill-directory>/scripts/check-push-identity.ts owner/repository` from the checkout in the same credential context used for the write. Setup supplies the approved repository and the owner's own GitHub login. Require exit zero and use that exact HTTPS `origin` and environment for the write. Pin GitHub CLI writes to `github.com` and the same owner/repository. Hold on a missing policy, unverifiable credential, SSH remote or different actor. Commit authorship alone cannot establish who pushes.
+
 ## Procedure
+
+Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
 
 Select only Ready issues whose native blockers are Done and whose claim is free. Order by owner priority, longest chain of unfinished dependents, earlier milestone, one-way-door risk and time spent Ready. Skip file overlaps with active workers. Use the project's atomic claim mechanism before editing. When using Git claims, atomically create `refs/claims/<issue>` at the base commit through the create-reference API. On GitHub, confirm an existing ref after HTTP 422 and leave its claim with the holder. The coordinator records the holder, revision and lease in the tracker. A worker returns its checkpoint to the coordinator. Recheck premises at claim: unchanged cited symbols retain evidence; changed symbols require path/symbol and test checks, and changed behavior claims require a focused reading. On failure release the claim, identify the breaking commit, and return the issue to Backlog.
 
@@ -33,7 +41,7 @@ After a UI correction, complete the [repair verification](../interface-evidence/
 
 Read each review thread before replying with the fix commit or the reason. Resolve it only after replying, and re-read all pages after bots finish. Follow the [guarded merge procedure](references/guarded-merge.md). Verify any required published artifact, deployment or integrated environment. The coordinator closes each issue independently with its observed receipt and releases its claim at completion.
 
-Read required check status and review threads at the candidate head before merging. For an ambiguous proposed handoff, use the [optional next-action screen](../planning/SKILL.md#next-action-screen).
+After every push to an open pull request, explicitly re-request each review bot that runs automatically only on opening. Use its documented trigger, include the new head SHA and verify the bot’s published completion on that revision before running the merge guard. Read required check status and review threads at the candidate head before merging. For an ambiguous proposed handoff, use the [optional next-action screen](../planning/SKILL.md#next-action-screen).
 
 ## Behavior review
 

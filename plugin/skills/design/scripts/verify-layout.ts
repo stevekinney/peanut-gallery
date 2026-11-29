@@ -103,8 +103,20 @@ async function run() {
   const executable = chromium();
   const profile = mkdtempSync(join(tmpdir(), 'peanut-gallery-layout-'));
   const browser = spawn(executable, ['--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking', '--password-store=basic', '--use-mock-keychain',
-    '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+    '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'], { detached: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   const closed = new Promise<void>(resolve => browser.once('close', () => resolve()));
+  const signalBrowser = (signal: NodeJS.Signals) => {
+    if (browser.pid === undefined) return;
+    try { process.kill(-browser.pid, signal); }
+    catch { browser.kill(signal); }
+  };
+  async function stopBrowser() {
+    if (browser.exitCode === null) signalBrowser('SIGTERM');
+    const grace = new Promise<void>(resolve => setTimeout(resolve, 250));
+    await Promise.race([closed, grace]);
+    if (browser.exitCode === null) signalBrowser('SIGKILL');
+    await closed;
+  }
   const stopped = new AbortController();
   browser.once('error', error => stopped.abort(error));
   browser.once('exit', () => stopped.abort(new Error('Chromium stopped before returning a measurement.')));
@@ -137,7 +149,11 @@ async function run() {
     return message.result;
   }
   try {
-    const { targetId } = await call('Target.createTarget', { url: 'about:blank' });
+    // Chromium was launched with this blank page. Attach to its renderer instead of starting a second one.
+    const { targetInfos } = await call('Target.getTargets');
+    const page = targetInfos.find((target: { type: string; url: string }) => target.type === 'page' && target.url === 'about:blank');
+    if (!page) throw new Error('Chromium did not advertise its initial blank page.');
+    const { targetId } = page;
     const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
     await call('Page.enable', {}, sessionId);
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
@@ -173,19 +189,21 @@ async function run() {
         content: 'Copy control', width, reason: 'Clicking Copy did not put the exact visible value on the clipboard.' });
     }
     const verdict = result.findings.length ? 'block' : !result.rows || result.missing ? 'unavailable' : 'pass';
-    console.log(JSON.stringify({ verdict, ...result, copiedExactly, ...(verdict === 'unavailable' ? { error: 'No measurable text in one or more selected rows. Check selectors and page state.' } : {}) }));
-    return verdict === 'pass' ? 0 : verdict === 'block' ? 1 : 2;
+    return { verdict, ...result, copiedExactly, ...(verdict === 'unavailable' ? { error: 'No measurable text in one or more selected rows. Check selectors and page state.' } : {}) };
   } catch (error) {
     throw stopped.signal.aborted ? stopped.signal.reason : error;
   } finally {
     clearTimeout(deadline);
-    browser.kill();
-    await closed;
+    await stopBrowser();
     rmSync(profile, { recursive: true, force: true });
   }
 }
 
-try { process.exitCode = await run(); }
+try {
+  const receipt = await run();
+  console.log(JSON.stringify(receipt));
+  process.exitCode = receipt.verdict === 'pass' ? 0 : receipt.verdict === 'block' ? 1 : 2;
+}
 catch (error) {
   console.log(JSON.stringify({ verdict: 'unavailable', error: error instanceof Error ? error.message : String(error) }));
   process.exitCode = 2;

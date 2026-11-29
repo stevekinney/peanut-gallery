@@ -17,13 +17,17 @@ Check the candidate revision, receipt and contract directly when they settle the
 
 Ask Jev a focused advisory question when either answer could eliminate a meaningful branch of work. Decide what a yes, no or uncertain answer would change before dispatch. Skip the screen if a required reviewer will read the same evidence anyway. When Jev is unavailable or uncertain, continue with the checks or the warranted reviewer.
 
-Use low-effort Luna for a bounded classification or extraction whose result the coordinator can verify cheaply. Name the caller, lifecycle transition or environment mode the check must cover. Verify a clearance against that exact boundary. A passing check in a different mode leaves the claim open. Use Sol when discovering which boundaries matter is itself the work. If Luna proposes a hold, locate the requirement in the contract and check the current receipt. Escalate a consequential disagreement or unresolved interpretation to Sol. Obtain missing proof from its source and preserve independent review and owner decisions.
+Use low-effort Luna for a bounded implementation or classification whose result the coordinator can verify cheaply. Give it a named contract and an independent executable oracle; the worker cannot approve its own artifact. For a deterministic defect, allow one bounded repair using the oracle's concrete findings, then rerun the complete oracle and regrade every case. If the repair still fails, or if the relevant caller, lifecycle transition or environment boundary must first be discovered, escalate to Sol as the strong coordinator and carry the exact failed evidence. A green partial witness is incomplete. Preserve required reviewers, owner authority and delivery gates.
+
+For a bounded advisory screen, Jev may prune a meaningful branch only when explicitly authorized; an unsettled or unavailable result falls through to the selected signed-in host. Use Luna for a named boundary, not for deciding which callers or modes make a check complete. Verify every clearance against the exact contract and current receipt. Escalate consequential disagreement or unresolved interpretation to Sol. Obtain missing proof from its source and preserve independent review and owner decisions.
 
 ## Inputs
 
 Assemble a self-contained brief: objective, exact candidate revision, repository folder, relevant files and symbols, contract and constraints, commands, known attempts and failures, question, output schema, model, effort, sandbox, and whether the run is read-only advice or local delegation. Do not assume shared conversation, credentials, or user configuration.
 
 ## Procedure
+
+Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
 
 For advice, run read-only and ephemeral with a structured output. Ask one concrete question at a time: compare named alternatives, identify a causal hypothesis, or review a criterion against the diff. The primary session checks the response against the code before acting.
 

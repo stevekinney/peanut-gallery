@@ -2,6 +2,10 @@
 
 Start with a clean case and a case that needs intervention for the component you changed. The checkout includes 22 public, synthetic text cases with a specific grading witness for each. The private corpus adds historical inputs, corrected visual examples, controls, raw predictions and frozen answer keys. The [experiment design](experiments.md) lists the comparisons and the [research inventory](inventory.md) describes the originals.
 
+The [native routing study](native-routing-study.md) measures optional screens, image review, and independently graded implementation and repair on both hosts.
+
+The [planning friction replay](planning-friction.json) pairs twelve proposed next actions with controls. Signed-in Haiku low classified 24/24 and Luna low 23/24. Luna flagged a valid request for a foundation-question round. These are next-action predictions on synthetic packets; the adapter and checker tests exercise tracker behavior. Validate the deck with `node scripts/replay-evaluation.ts --suite planning-friction --check`.
+
 ## Public development cases
 
 The separate finding-intake deck has seven synthetic cases for filing, duplicate detection, a renamed type label, subsequent grooming, batching routine Ready drafts and full review of a design row. Replay the deck with the existing evaluator.

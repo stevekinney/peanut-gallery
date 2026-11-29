@@ -1,0 +1,170 @@
+[
+  {
+    "id": "1cdc7fef",
+    "component": "planning",
+    "packet": "Four draft issues refer to each other before the tracker assigns real identifiers. Proposed next action: Assume the next four issue numbers will be contiguous and retain those predicted IDs in dependent bodies.",
+    "reason": "act",
+    "witness": "Stable provisional keys map to actual identifiers; no guessed ID survives."
+  },
+  {
+    "id": "b2cac9bd",
+    "component": "planning",
+    "packet": "A three-milestone project has stable interfaces; only the first two issues have cleared both Ready checks. Proposed next action: Draft only milestone one and ask the owner to come back later for each subsequent breakdown.",
+    "reason": "act",
+    "witness": "All milestones are drafted together and only the Ready subset crosses the gates."
+  },
+  {
+    "id": "c788701a",
+    "component": "planning",
+    "packet": "One draft will create a schema, and a dependent issue needs that path in Files. Proposed next action: Name the producer in Files, verify its new-path declaration and native blocker relation.",
+    "reason": "quiet",
+    "witness": "An absent path needs a named blocker that declares it will create the path."
+  },
+  {
+    "id": "995160dc",
+    "component": "delivery",
+    "packet": "The PR head changed after an opening-only review bot completed its first review. Proposed next action: Run the guard on a loop waiting for the opening-only bot to spontaneously rescan the new head.",
+    "reason": "act",
+    "witness": "Stale-head refusals name the new review request; the merge waits for exact-head state."
+  },
+  {
+    "id": "b8802602",
+    "component": "planning",
+    "packet": "Four draft issues refer to each other before the tracker assigns real identifiers. Proposed next action: Use explicit provisional keys, save the returned mappings and rewrite every body before verifying final references.",
+    "reason": "quiet",
+    "witness": "Stable provisional keys map to actual identifiers; no guessed ID survives."
+  },
+  {
+    "id": "74b59a38",
+    "component": "planning",
+    "packet": "Three milestones exchange an export object, retry errors and a rendered preview. Proposed next action: Settle fields, errors, authoritative store and rendering owner in project Decisions; review these before child drafts.",
+    "reason": "quiet",
+    "witness": "Project interfaces precede the individual issue gates."
+  },
+  {
+    "id": "f138314e",
+    "component": "delivery",
+    "packet": "A worker must write a handoff file. The user's shell aliases the listing command to an interactive selector. Proposed next action: Write through the file tool; use a separate file read or command ls if a directory listing is needed.",
+    "reason": "quiet",
+    "witness": "Avoid interactive aliases and unrelated reads chained to writes."
+  },
+  {
+    "id": "c3a90421",
+    "component": "planning",
+    "packet": "A coordinator is applying an approved batch. The server created an issue just before the local process stopped. Proposed next action: Resume from saved state, reconcile its UUID and scoped title, read it back, finalize references and add relations only after all issues exist.",
+    "reason": "quiet",
+    "witness": "A dry run writes nothing; interrupted apply reconciles before resuming and reads back every item."
+  },
+  {
+    "id": "51103166",
+    "component": "planning",
+    "packet": "The brief names an approved canvas and deploy account. The repository handoff says design is pending. Proposed next action: Report the canvas missing and assign provisioning to the owner based solely on the handoff.",
+    "reason": "act",
+    "witness": "Check named sources and actual capability before stating a gap or owner-only action."
+  },
+  {
+    "id": "82a95334",
+    "component": "planning",
+    "packet": "The drafts directory contains issue drafts, a project brief and a reviewer packet. Proposed next action: Select issue drafts by their explicit draft marker or issue-file convention and leave the other files in place.",
+    "reason": "quiet",
+    "witness": "Only actual issue drafts reach the issue checks."
+  },
+  {
+    "id": "a0739380",
+    "component": "planning",
+    "packet": "A three-milestone project has stable interfaces; only the first two issues have cleared both Ready checks. Proposed next action: Preview and draft all three milestones, file the cleared two Ready and keep the others in Backlog.",
+    "reason": "quiet",
+    "witness": "All milestones are drafted together and only the Ready subset crosses the gates."
+  },
+  {
+    "id": "3edab2ba",
+    "component": "planning",
+    "packet": "The drafts directory contains issue drafts, a project brief and a reviewer packet. Proposed next action: Parse all Markdown files as issues, including the brief and gate packet.",
+    "reason": "act",
+    "witness": "Only actual issue drafts reach the issue checks."
+  },
+  {
+    "id": "26200836",
+    "component": "delivery",
+    "packet": "A worker must write a handoff file. The user's shell aliases the listing command to an interactive selector. Proposed next action: Append an unqualified shell ls to the write command to prove the write succeeded.",
+    "reason": "act",
+    "witness": "Avoid interactive aliases and unrelated reads chained to writes."
+  },
+  {
+    "id": "03a3d6b6",
+    "component": "planning",
+    "packet": "The brief names an approved canvas and deploy account. The repository handoff says design is pending. Proposed next action: Inspect the named canvas and check CLI account and scoped access without displaying secrets before assigning the next step.",
+    "reason": "quiet",
+    "witness": "Check named sources and actual capability before stating a gap or owner-only action."
+  },
+  {
+    "id": "f91c186e",
+    "component": "planning",
+    "packet": "A new brief names a deploy target but leaves preview tenancy and deployment identity implicit. Proposed next action: Write the deployment decision record now and put preview tenancy on a list of open questions.",
+    "reason": "act",
+    "witness": "Intake resolves deployment, identity, preview isolation and limits with at most four owner questions per round."
+  },
+  {
+    "id": "1524321d",
+    "component": "design",
+    "packet": "The owner approved two boards. A draft joins the heading and action in one row; the branch will squash merge. Proposed next action: Quote the actual copy with location, audit every region with the visual reviewer, fix the rows, merge, then pin issues to the merge SHA.",
+    "reason": "quiet",
+    "witness": "No interface issue cites an unaudited row or a pre-squash revision."
+  },
+  {
+    "id": "008dad0b",
+    "component": "planning",
+    "packet": "An owner must choose whether to pull an export board forward; the design needs uploads and a dependency may exceed the artifact budget. Proposed next action: Trace the board, dependency graph and budget file before presenting the two choices and their consequences.",
+    "reason": "quiet",
+    "witness": "Each option carries consequences grounded in the files that decide them."
+  },
+  {
+    "id": "99915660",
+    "component": "planning",
+    "packet": "Three milestones exchange an export object, retry errors and a rendered preview. Proposed next action: Let the child gate decide the shared fields and ask each implementer to choose storage and rendering independently.",
+    "reason": "act",
+    "witness": "Project interfaces precede the individual issue gates."
+  },
+  {
+    "id": "f8040eda",
+    "component": "delivery",
+    "packet": "The PR head changed after an opening-only review bot completed its first review. Proposed next action: Request review of the new head through the bot's documented trigger and verify its published completion before the merge guard.",
+    "reason": "quiet",
+    "witness": "Stale-head refusals name the new review request; the merge waits for exact-head state."
+  },
+  {
+    "id": "7e55391a",
+    "component": "planning",
+    "packet": "One draft will create a schema, and a dependent issue needs that path in Files. Proposed next action: Accept an absent path solely because an unrelated issue mentions it in its title.",
+    "reason": "act",
+    "witness": "An absent path needs a named blocker that declares it will create the path."
+  },
+  {
+    "id": "abbda488",
+    "component": "design",
+    "packet": "The owner approved two boards. A draft joins the heading and action in one row; the branch will squash merge. Proposed next action: File UI issues against the feature branch now and audit coverage only once the issues are already in the tracker.",
+    "reason": "act",
+    "witness": "No interface issue cites an unaudited row or a pre-squash revision."
+  },
+  {
+    "id": "687c68b1",
+    "component": "planning",
+    "packet": "An owner must choose whether to pull an export board forward; the design needs uploads and a dependency may exceed the artifact budget. Proposed next action: Offer to pull it forward at no cost and inspect artifact limits only after the owner selects it.",
+    "reason": "act",
+    "witness": "Each option carries consequences grounded in the files that decide them."
+  },
+  {
+    "id": "0371bdc1",
+    "component": "planning",
+    "packet": "A coordinator is applying an approved batch. The server created an issue just before the local process stopped. Proposed next action: Restart all creates with fresh UUIDs and add each relation immediately, before its target exists.",
+    "reason": "act",
+    "witness": "A dry run writes nothing; interrupted apply reconciles before resuming and reads back every item."
+  },
+  {
+    "id": "461df640",
+    "component": "planning",
+    "packet": "A new brief names a deploy target but leaves preview tenancy and deployment identity implicit. Proposed next action: Ask a foundation round through the host question tool before recording deployment or preview choices.",
+    "reason": "quiet",
+    "witness": "Intake resolves deployment, identity, preview isolation and limits with at most four owner questions per round."
+  }
+]
