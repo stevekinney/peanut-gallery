@@ -23,7 +23,7 @@ const repository = 'example/project';
 const bot = 'chatgpt-codex-connector';
 const marker = (commit = head, status = 'completed') =>
   `<!-- codex-review-state:v1 {"code_review":{"commit_sha":"${commit}","status":"${status}"}} -->`;
-const comment = (body = marker(), login = bot) => ({ author: { login }, body });
+const comment = (body = marker(), login = bot, __typename = "Bot") => ({ author: { login, __typename }, body });
 const check = (id = 2, conclusion: string | null = 'success', status = 'completed') =>
   ({ id, name: 'gate', head_sha: head, status, conclusion, app: { slug: 'github-actions' } });
 
@@ -177,21 +177,24 @@ test('checks each additional roster bot independently and paginates its receipt'
   };
   const accepted = scenario({
     requiredBots: [...DEFAULT_REQUIRED_BOTS, reviewer],
-    comments: [comment(), comment('<!-- stickler-review:v1 {"review":{"status":"passed","commit":"' + head + '"}} -->', 'stickler[bot]')],
+    comments: [comment(), comment('<!-- stickler-review:v1 {"review":{"status":"passed","commit":"' + head + '"}} -->', 'stickler')],
   });
   assert.equal(accepted.code('--check'), 0);
+  const impersonator = scenario({requiredBots: [...DEFAULT_REQUIRED_BOTS, reviewer],
+    comments: [comment(), comment('<!-- stickler-review:v1 {"review":{"status":"passed","commit":"' + head + '"}} -->','stickler','User')]});
+  assert.equal(impersonator.code('--check'), 3);
   const missing = scenario({ requiredBots: [...DEFAULT_REQUIRED_BOTS, reviewer] });
   assert.equal(missing.code('--check'), 3);
   assert.match(missing.reports.join('\n'), /bot-missing:stickler/);
   const stale = scenario({
     requiredBots: [...DEFAULT_REQUIRED_BOTS, reviewer],
-    comments: [comment(), comment('<!-- stickler-review:v1 {"review":{"status":"passed","commit":"' + base + '"}} -->', 'stickler[bot]')],
+    comments: [comment(), comment('<!-- stickler-review:v1 {"review":{"status":"passed","commit":"' + base + '"}} -->', 'stickler')],
   });
   assert.equal(stale.code('--check'), 3);
   assert.match(stale.reports.join('\n'), /bot-of-other-commit:stickler[^\n]+Re-request stickler[^\n]+head/);
   const malformed = scenario({
     requiredBots: [...DEFAULT_REQUIRED_BOTS, reviewer],
-    comments: [comment(), comment('<!-- stickler-review:v1 broken -->', 'stickler[bot]')],
+    comments: [comment(), comment('<!-- stickler-review:v1 broken -->', 'stickler')],
   });
   assert.equal(malformed.code('--check'), 3);
   assert.match(malformed.reports.join('\n'), /bot-malformed:stickler/);

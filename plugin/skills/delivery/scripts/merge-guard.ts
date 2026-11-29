@@ -127,8 +127,10 @@ function requiredBotProblem(comments: Record<string, unknown>[], head: string, b
     'of-other-commit': '[review-of-other-commit] Codex reviewed a different commit.',
   }[kind] : undefined;
   const latest = comments.findLast(({ author, body }) => {
-    const login = author && object(author).login;
-    return bot.logins.includes(String(login)) && typeof body === 'string' && body.includes(bot.marker);
+    if (!author) return false;
+    const actor = object(author);
+    const login = actor.login;
+    return actor.__typename === "Bot" && typeof login === "string" && bot.logins.some(alias => botLogin(alias) === botLogin(login)) && typeof body === 'string' && body.includes(bot.marker);
   });
   if (!latest) return label('missing') ?? `[bot-missing:${bot.id}] No ${bot.id} review receipt.`;
   const markerPattern = new RegExp(`${escapeRegExp(bot.marker)}\\s+(.*?)\\s*-->`, 'su');
@@ -151,6 +153,10 @@ function requiredBotProblem(comments: Record<string, unknown>[], head: string, b
 
 function escapeRegExp(value: string) { return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'); }
 
+function botLogin(login: string) {
+  return login.toLowerCase().replace(/\[bot\]$/u, '');
+}
+
 function validateRoster(roster: readonly RequiredBot[]) {
   assert.ok(roster.length > 0, 'Required bot roster cannot be empty');
   const ids = new Set<string>();
@@ -160,7 +166,7 @@ function validateRoster(roster: readonly RequiredBot[]) {
     assert.ok(!ids.has(bot.id), `Duplicate required bot ID: ${bot.id}`);
     ids.add(bot.id);
     assert.ok(bot.logins.length > 0 && bot.logins.every(login => typeof login === 'string' && login), `Invalid logins for ${bot.id}`);
-    const logins = new Set(bot.logins.map(login => login.toLowerCase().replace(/\[bot\]$/u, '')));
+    const logins = new Set(bot.logins.map(botLogin));
     for (const login of logins) {
       assert.ok(!authors.has(login), 'Required bots must have distinct publishing accounts');
       authors.add(login);
@@ -215,7 +221,7 @@ export function runMergeGuard(argumentsList: readonly string[], runner: Runner, 
     const { behind_by: behind } = object(api(runner, ['api', `repos/${repository}/compare/${base}...${head}`]));
     assert.ok(typeof behind === 'number' && Number.isSafeInteger(behind) && behind >= 0, 'Invalid behind_by');
     const threads = allNodes(read, 'reviewThreads', 'isResolved');
-    const comments = allNodes(read, 'comments', 'author { login } body');
+    const comments = allNodes(read, 'comments', 'author { __typename login } body');
     const problems = [
       pullProblem(pull),
       behind > 0 ? `[behind-base] Head is behind main by ${behind} commit(s). Integrate the current base, push and renew reviews.` : undefined,
