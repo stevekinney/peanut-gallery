@@ -186,3 +186,11 @@ test('Backlog validates the same dependency graph with and without a project dra
     assert.ok(run(acyclic,second).some(finding => finding.message.includes('reciprocate')));
   }
 });
+
+test('inline formatting preserves a dependency while fenced example input stays literal', () => {
+  const dependency = 'This depends on `RDY-P2`.';
+  const withReference = valid.replace('Verify the result of the example.',dependency);
+  assert.ok(findings(withReference).some(finding => finding.rule === 'dependencies-are-relations'));
+  assert.deepEqual(findings(withReference.replace('blockedBy: []','blockedBy: [RDY-P2]')),[]);
+  assert.deepEqual(findings(withReference.replace(dependency,'Example input:\n```text\nRDY-P2\n```')),[]);
+});

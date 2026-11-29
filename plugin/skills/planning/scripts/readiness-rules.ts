@@ -169,7 +169,7 @@ export function issueFindings(
     ...draft.header.relations.related,
   ]);
   for (const section of draft.sections.values())
-    for (const line of stripCode(section).split("\n"))
+    for (const line of section.replace(/```[\s\S]*?```/gu, "").split("\n"))
       for (const match of line.matchAll(references))
         if (match[0] !== draft.header.identifier && !allRelations.has(match[0]))
           add(
