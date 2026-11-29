@@ -17,6 +17,10 @@ Collect the user outcome, relevant screens and states, constraints, existing com
 
 ## Procedure
 
+Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+
+Before drafting interface issues, commit the owner-agreed boards and derived rows to the repository. For each row quote the board’s displayed copy verbatim, name its location, and describe its observable behavior. For a region without copy, identify its position and observable content. Have the required visual reviewer compare every board region with the rows and report omissions, rows combining separate obligations, and descriptions that move or change the copy. Correct discrepancies and rerun the audit before an issue cites a row. Merge the frozen boards and audited rows, read back the merge commit on main, and pin the issue references to that revision. After a squash, obtain the actual merged SHA.
+
 Start with the job, not a visual treatment: identify the primary action, hierarchy, states (loading, empty, error, offline), scale, and the smallest fixture that could expose a plausible wrong implementation. Search existing components before making a bespoke one. Record each decision as a design row with an identifier, screen/state, behavior, visual rule, responsive rule, component or token, and check.
 
 Use the preference cascade: explicit owner decision for this screen, project ledger, shared design language, then the UI pattern default. Record the winning source and revision. Never silently override a preference; ask the owner when two reachable choices change the user-visible contract.

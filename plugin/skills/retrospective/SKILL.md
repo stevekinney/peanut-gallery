@@ -17,6 +17,8 @@ Collect tracker, Git, and CI signals; checkpoints and evidence packets; owner co
 
 ## Procedure
 
+Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+
 Reconstruct each case as it stood at the start, preserving the candidate revision and hiding the truth from the subject. Classify the earliest feasible catcher: planning/readiness/design contract, lint/geometry/test, `stickler`, visual reviewer, or owner review. Name the missed input, the smallest fixture or action that would have exposed it, and the owning gate.
 
 Separate controls from failures. A readiness case is caught, partial, or missed; a review case is real, defensible, or wrong; an interface case is flagged, captured-but-missed, or not captured, with taste kept separate. Treat small samples as small. Check whether the proposed rule merely recognizes the same cases used to write it.

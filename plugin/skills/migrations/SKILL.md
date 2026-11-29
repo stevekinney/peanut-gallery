@@ -17,6 +17,8 @@ Collect the current schema and migration history, application readers and writer
 
 ## Procedure
 
+Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+
 Inventory every reader, writer, index, constraint, job, and external consumer. Choose expand/migrate/contract unless evidence proves a simpler atomic change is safe. Expand adds nullable or dual-write structure; migrate backfills in bounded, resumable batches with progress and verification; contract removes old structure only after all readers and writers have moved. Treat persisted formats and destructive statements as one-way doors requiring owner confirmation of decisions.
 
 Write a migration contract with preconditions, exact forward observations, invariants, lock/latency limits, retry and idempotency behavior, rollback or roll-forward path, and the point at which old clients stop being supported. Mark destructive contract steps with the repository's documented header convention. Add a merge-queue or old-code-against-new-schema check where the deployment topology needs it.

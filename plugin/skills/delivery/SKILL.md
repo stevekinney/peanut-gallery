@@ -21,6 +21,8 @@ For implementation, start a cheap native worker only when the contract and an in
 
 ## Procedure
 
+Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+
 Select only Ready issues whose native blockers are Done and whose claim is free. Order by owner priority, longest chain of unfinished dependents, earlier milestone, one-way-door risk and time spent Ready. Skip file overlaps with active workers. Use the project's atomic claim mechanism before editing. When using Git claims, atomically create `refs/claims/<issue>` at the base commit through the create-reference API. On GitHub, confirm an existing ref after HTTP 422 and leave its claim with the holder. The coordinator records the holder, revision and lease in the tracker. A worker returns its checkpoint to the coordinator. Recheck premises at claim: unchanged cited symbols retain evidence; changed symbols require path/symbol and test checks, and changed behavior claims require a focused reading. On failure release the claim, identify the breaking commit, and return the issue to Backlog.
 
 Fetch the remote base before creating an isolated branch or worktree. Stage explicit paths only. Inspect the staged diff and keep repository-owned paths relative and sources cited by title. Preserve the contract; record reversible implementation choices in the checkpoint. Run local checks before discretionary CI and before opening the pull request. Capture required walkthroughs locally. The checkpoint records candidate revision, commands, exit codes, fixtures, observations, and unresolved questions—never rewrite approved expectations with actual results.
@@ -35,7 +37,7 @@ After a UI correction, complete the [repair verification](../interface-evidence/
 
 Read each review thread before replying with the fix commit or the reason. Resolve it only after replying, and re-read all pages after bots finish. Follow the [guarded merge procedure](references/guarded-merge.md). Verify any required published artifact, deployment or integrated environment. The coordinator closes each issue independently with its observed receipt and releases its claim at completion.
 
-Read required check status and review threads at the candidate head before merging. For an ambiguous proposed handoff, use the [optional next-action screen](../planning/SKILL.md#next-action-screen).
+After every push to an open pull request, explicitly re-request each review bot that runs automatically only on opening. Use its documented trigger, include the new head SHA and verify the bot’s published completion on that revision before running the merge guard. Read required check status and review threads at the candidate head before merging. For an ambiguous proposed handoff, use the [optional next-action screen](../planning/SKILL.md#next-action-screen).
 
 ## Behavior review
 
