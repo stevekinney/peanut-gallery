@@ -292,6 +292,11 @@ export function checkDraftTexts(
         sections: parsed.sections,
       });
   }
+  const issuePrefixes = new Set([
+    ...issues.map(issue => issue.header.identifier.split("-")[0]!),
+    ...(project?.header.external ?? []).map(id => id.split("-")[0]!),
+    ...issues.flatMap(issue => Object.values(issue.header.relations).flat().map(id => id.split("-")[0]!)),
+  ]);
   const identifiers = new Set<string>();
   const uuids = new Set<string>();
   for (const issue of issues) {
@@ -308,7 +313,7 @@ export function checkDraftTexts(
       );
     identifiers.add(issue.header.identifier);
     uuids.add(issue.header.id.toLowerCase());
-    if (status === "ready") findings.push(...issueFindings(issue, repository));
+    if (status === "ready") findings.push(...issueFindings(issue, repository, issuePrefixes));
   }
   const byIdentifier = new Map(issues.map((issue) => [issue.header.identifier, issue]));
   for (const issue of issues) {

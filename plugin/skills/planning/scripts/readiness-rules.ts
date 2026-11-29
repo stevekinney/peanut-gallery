@@ -24,6 +24,7 @@ import {
 export function issueFindings(
   draft: TicketDraft,
   repository: Repository,
+  issuePrefixes: ReadonlySet<string>,
 ): Finding[] {
   const findings: Finding[] = [];
   const add = (rule: string, message: string) =>
@@ -162,7 +163,7 @@ export function issueFindings(
     if (isNew && exists)
       add("paths-exist", `${path} is marked new but already exists on main.`);
   }
-  const references = /\b(?!AC-)[A-Z][A-Z0-9]*-(?:\d+|P\d+)\b/gu;
+  const references = /\b([A-Z][A-Z0-9]*)-(?:\d+|P\d+)\b/gu;
   const allRelations = new Set([
     ...draft.header.relations.blockedBy,
     ...draft.header.relations.blocks,
@@ -171,7 +172,7 @@ export function issueFindings(
   for (const section of draft.sections.values())
     for (const line of section.replace(/```[\s\S]*?```/gu, "").split("\n"))
       for (const match of line.matchAll(references))
-        if (match[0] !== draft.header.identifier && !allRelations.has(match[0]))
+        if (issuePrefixes.has(match[1]!) && match[0] !== draft.header.identifier && !allRelations.has(match[0]))
           add(
             "dependencies-are-relations",
             `Cites ${match[0]} without a relation.`,

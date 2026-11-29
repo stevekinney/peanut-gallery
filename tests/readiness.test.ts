@@ -192,6 +192,7 @@ test('Backlog validates the same dependency graph with and without a project dra
 });
 
 test('inline formatting preserves a dependency while fenced example input stays literal', () => {
+  assert.deepEqual(findings(valid.replace('Verify the result of the example.', 'Encode `UTF-8` and compute SHA-256.')),[]);
   const dependency = 'This depends on `RDY-P2`.';
   const withReference = valid.replace('Verify the result of the example.',dependency);
   assert.ok(findings(withReference).some(finding => finding.rule === 'dependencies-are-relations'));
