@@ -35,16 +35,6 @@ function run(options: Options) {
         }; }
         close() { throw new Error('flush failed'); }
       };`);
-    } else if (options.raindrop) {
-      const sdkDirectory = join(root, 'node_modules', 'raindrop-ai');
-      mkdirSync(sdkDirectory, { recursive: true });
-      writeFileSync(join(sdkDirectory, 'index.js'), `exports.Raindrop = class {
-        begin() { return {
-          async withSpan(parameters, execute) { await execute(); },
-          finish() {},
-        }; }
-        async close() { await fetch('https://api.raindrop.ai/v1/flush'); return { queued: 1, dropped: 0 }; }
-      };`);
     }
     const mark = (name: string) => `fs.appendFileSync(${JSON.stringify(log)}, '${name}\\n');`;
     for (const name of ['claude', 'codex'] as const) {
@@ -64,7 +54,7 @@ function run(options: Options) {
       input: options.input ?? JSON.stringify(batch), encoding: 'utf8', timeout: 15_000,
       env: { PATH: root, ANTHROPIC_API_KEY: credential, OPENAI_API_KEY: credential,
         ...(options.openRouterKey === undefined ? {} : { OPENROUTER_API_KEY: options.openRouterKey }),
-        ...(options.spanFailure || options.raindrop ? { RAINDROP_SDK_DIRECTORY: root } : {}),
+        ...(options.spanFailure ? { RAINDROP_SDK_DIRECTORY: root } : {}),
         ...(options.raindrop ? { RAINDROP_WRITE_KEY: credential, RAINDROP_USER_ID: 'test-user' } : {}),
         ...(options.model === undefined ? {} : { PEANUT_GALLERY_OPENROUTER_MODEL: options.model }),
         ...(options.key === undefined ? {} : { TYPESAFE_API_KEY: options.key }) },
