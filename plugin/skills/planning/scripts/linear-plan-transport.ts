@@ -28,7 +28,7 @@ const readQueries: Record<Kind, string> = {
 };
 
 const searchQueries = {
-  project: `query SearchProjects($title: String!, $after: String) { projects(filter: { name: { eq: $title } }, first: 50, after: $after) { nodes { id name } pageInfo { hasNextPage endCursor } } }`,
+  project: `query SearchProjects($teamId: String!, $title: String!, $after: String) { team(id: $teamId) { projects(includeSubTeams: false, filter: { name: { eq: $title } }, first: 50, after: $after) { nodes { id name } pageInfo { hasNextPage endCursor } } } }`,
   milestone: `query SearchMilestones($title: String!, $projectId: ID!, $after: String) { projectMilestones(filter: { name: { eq: $title }, project: { id: { eq: $projectId } } }, first: 50, after: $after) { nodes { id name project { id } } pageInfo { hasNextPage endCursor } } }`,
   issue: `query SearchIssues($title: String!, $teamId: ID!, $projectId: ID, $after: String) { issues(filter: { title: { eq: $title }, team: { id: { eq: $teamId } }, project: { id: { eq: $projectId } } }, first: 50, after: $after) { nodes { id title team { id } project { id } } pageInfo { hasNextPage endCursor } } }`,
   relation: `query SearchRelations($issueId: String!, $after: String) { issue(id: $issueId) { relations(first: 50, after: $after) { nodes { id type issue { id } relatedIssue { id } } pageInfo { hasNextPage endCursor } } } }`,
@@ -71,7 +71,7 @@ export function createLinearTransport(apiKey = process.env.LINEAR_API_KEY, url =
     do {
       const data = await execute(query, { ...variables, after });
       const name = kind === 'project' ? 'projects' : kind === 'milestone' ? 'projectMilestones' : kind === 'issue' ? 'issues' : 'issueRelations';
-      const page = record(kind === 'relation' ? record(data.issue, 'issue').relations : data[name], name);
+      const page = record(kind === 'relation' ? record(data.issue, 'issue').relations : kind === 'project' ? record(data.team, 'team').projects : data[name], name);
       if (!Array.isArray(page.nodes)) throw new Error(`${name} returned no nodes`);
       rows.push(...page.nodes.map((node: unknown) => record(node, `${name} node`)));
       const info = record(page.pageInfo, `${name}.pageInfo`);
@@ -118,6 +118,7 @@ export function createLinearTransport(apiKey = process.env.LINEAR_API_KEY, url =
         return rows.filter(row => String(row.type) === scope.type && (scope.issueId && scope.relatedIssueId ? (String(row.issue?.id) === scope.issueId && String(row.relatedIssue?.id) === scope.relatedIssueId) : String(row.issue?.id) === scope.issueId || String(row.relatedIssue?.id) === scope.relatedIssueId)).map(row => String(row.id));
       }
       const variables: Record<string, unknown> = { title };
+      if (kind === 'project') variables.teamId = scope.teamId;
       if (kind === 'milestone') variables.projectId = scope.projectId;
       if (kind === 'issue') { variables.teamId = scope.teamId; variables.projectId = scope.projectId ?? null; }
       const rows = await connection(kind, searchQueries[kind], variables);

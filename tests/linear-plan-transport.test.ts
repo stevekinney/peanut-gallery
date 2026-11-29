@@ -13,7 +13,11 @@ test('Linear transport uses filtered reads, paginated searches, flattened rows a
     if (query.includes('VerifyTeam')) return Response.json({ data: { team: { id: 'team', states: { nodes: [{ id: 'backlog', name: 'Backlog' }, { id: 'ready', name: 'Ready' }] } } } });
     if (query.includes('ReadProject')) return Response.json({ data: { projects: { nodes: [{ id: request.variables.id, updatedAt: '1', name: 'Project', description: 'Text', teams: { nodes: [{ id: 'team' }] } }] } } });
     if (query.includes('ReadRelation')) return Response.json({ data: { issueRelation: { id: request.variables.id, updatedAt: '1', type: 'blocks', issue: { id: 'a' }, relatedIssue: { id: 'b' } } } });
-    if (query.includes('SearchProjects')) return Response.json({ data: { projects: { nodes: request.variables.after ? [{ id: 'p2', name: 'Project' }] : [{ id: 'p1', name: 'Project' }], pageInfo: request.variables.after ? { hasNextPage: false, endCursor: null } : { hasNextPage: true, endCursor: 'next' } } } });
+    if (query.includes('SearchProjects')) {
+      assert.equal(request.variables.teamId, 'team');
+      assert.match(query, /team\(id: \$teamId\) \{ projects\(includeSubTeams: false/);
+      return Response.json({ data: {team: { projects: { nodes: request.variables.after ? [{ id: 'p2', name: 'Project' }] : [{ id: 'p1', name: 'Project' }], pageInfo: request.variables.after ? { hasNextPage: false, endCursor: null } : { hasNextPage: true, endCursor: 'next' } } } } });
+    }
     if (query.includes('CreateProject')) return Response.json({ data: { projectCreate: { success: true, project: { id: (request.variables.input as Record<string, unknown>).id } } } });
     if (query.includes('UpdateProject')) return Response.json({ data: { projectUpdate: { success: true, project: { id: request.variables.id } } } });
     throw new Error(`unexpected query ${query}`);
@@ -23,7 +27,7 @@ test('Linear transport uses filtered reads, paginated searches, flattened rows a
     await tracker.verify('workspace', 'team', 'backlog', 'ready');
     assert.deepEqual(await tracker.read('project', 'project-id'), { id: 'project-id', updatedAt: '1', teamIds: ['team'], name: 'Project', description: 'Text' });
     assert.deepEqual(await tracker.read('relation', 'relation-id'), { id: 'relation-id', updatedAt: '1', type: 'blocks', issueId: 'a', relatedIssueId: 'b' });
-    assert.deepEqual(await tracker.search('project', { workspaceId: 'workspace' }, 'Project'), ['p1', 'p2']);
+    assert.deepEqual(await tracker.search('project', { teamId: 'team' }, 'Project'), ['p1', 'p2']);
     await tracker.write('project', 'project-id', { name: 'Project' }, false);
     await tracker.write('project', 'project-id', { description: 'Changed' }, true);
     assert.equal((requests.find(request => request.query.includes('CreateProject'))?.variables.input as Record<string, unknown>).id, 'project-id');

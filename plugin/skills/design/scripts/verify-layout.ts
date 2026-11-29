@@ -149,7 +149,11 @@ async function run() {
     return message.result;
   }
   try {
-    const { targetId } = await call('Target.createTarget', { url: 'about:blank' });
+    // Chromium was launched with this blank page. Attach to its renderer instead of starting a second one.
+    const { targetInfos } = await call('Target.getTargets');
+    const page = targetInfos.find((target: { type: string; url: string }) => target.type === 'page' && target.url === 'about:blank');
+    if (!page) throw new Error('Chromium did not advertise its initial blank page.');
+    const { targetId } = page;
     const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
     await call('Page.enable', {}, sessionId);
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
