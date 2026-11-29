@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildOpenRouterRequest } from '../plugin/skills/planning/scripts/openrouter.ts';
 
-const script = fileURLToPath(new URL('../plugin/skills/planning/scripts/typed-judgments.ts', import.meta.url));
+const script = process.env.PEANUT_GALLERY_PLUGIN_ROOT ? join(process.env.PEANUT_GALLERY_PLUGIN_ROOT, 'skills/planning/scripts/typed-judgments.ts') : fileURLToPath(new URL('../plugin/skills/planning/scripts/typed-judgments.ts', import.meta.url));
 const batch = { state: 'The basket contains one apple.', questions: ['Is there an apple?', 'Is there a pear?'] };
 const credential = 'synthetic-test-credential';
 const haiku = (answers: unknown) => `console.log(JSON.stringify({type:'result',subtype:'success',is_error:false,structured_output:${JSON.stringify(answers)}}));`;
@@ -271,4 +271,49 @@ test('delivery loop uses only the selected native host even with credentials pre
   assert.equal(allowed.status, 0);
   assert.deepEqual(allowed.calls, ['openrouter']);
   assert.equal(allowed.receipt.advisory, true);
+});
+
+test('Jev-first workflow screens stop on confident advice and fall back within the authorized providers', () => {
+  const input = JSON.stringify({ state: 'The coordinator requests a second opinion within the read-only charter.' });
+  for (const host of ['claude', 'codex']) {
+    const options = { input, arguments: ['--host', host, '--next-action', '--allow-jev'],
+      claude: haiku({q1: false}), codex: luna({q1: false}), openRouterKey: credential };
+    for (const probability of [0.3, 0.7]) {
+      const result = run({ ...options, key: credential, fetchBody:
+        `return Response.json({answers:{q1:{type:'noul',noul:${probability}}}});` });
+      assert.equal(result.status, 0);
+      assert.deepEqual(result.calls, ['jev']);
+      assert.equal(result.receipt.advisory, true);
+      assert.equal(result.receipt.answers[0].verdict, probability === 0.3 ? 'no' : 'yes');
+    }
+    for (const [key, fetchBody, status] of [
+      [undefined, undefined, 'skipped'], [credential, 'return Response.json({});', 'failed'],
+      [credential, "return Response.json({answers:{q1:{type:'noul',noul:0.5}}});", 'unsettled'],
+    ] as const) {
+      const result = run({ ...options, key, fetchBody });
+      assert.equal(result.status, 0);
+      assert.deepEqual(result.calls, key ? ['jev', host] : [host]);
+      assert.equal(result.receipt.attempts[0].status, status);
+      assert.equal(result.receipt.advisory, true);
+    }
+    const authorized = { ...options, arguments: [...options.arguments, '--allow-openrouter'], key: credential };
+    const native = run({ ...authorized, key: undefined, openRouterKey: undefined });
+    assert.equal(native.status, 0);
+    assert.equal(native.stderr, '');
+    assert.deepEqual(native.calls, [host]);
+    assert.equal(native.receipt.advisory, true);
+    assert.deepEqual(native.receipt.attempts.map((attempt: { status: string }) => attempt.status),
+      ['skipped', 'skipped', 'answered']);
+    const gemini = run({ ...authorized, fetchBody: `
+      if (hostname === 'api.typesafe.ai') return Response.json({answers:{q1:{type:'noul',noul:0.5}}});
+      return Response.json({choices:[{message:{content:'{"q1":true}'}}]});` });
+    assert.equal(gemini.status, 0);
+    assert.deepEqual(gemini.calls, ['jev', 'openrouter']);
+    assert.equal(gemini.receipt.advisory, true);
+    const failed = run({ ...authorized, [host]: failure });
+    assert.deepEqual(failed.calls, ['jev', 'openrouter', host]);
+    assert.equal(failed.status, 1);
+    assert.equal(failed.receipt.status, 'unavailable');
+    assert.deepEqual(failed.receipt.answers, []);
+  }
 });

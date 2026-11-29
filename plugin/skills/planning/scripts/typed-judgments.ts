@@ -9,7 +9,7 @@ import { createPlanningTelemetry } from './raindrop.ts';
 
 type Batch = { state: string; questions: string[] };
 type Provider = 'jev' | 'openrouter' | 'haiku' | 'luna';
-type Attempt = { provider: Provider; status: 'skipped' | 'failed' | 'answered'; reason?: string };
+type Attempt = { provider: Provider; status: 'skipped' | 'failed' | 'answered' | 'unsettled'; reason?: string };
 type Answer = { question: string; verdict: 'yes' | 'no' | 'unsettled'; probability?: number };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -120,22 +120,26 @@ function askSignedIn(provider: 'haiku' | 'luna', batch: Batch, keys: string[]): 
 async function main(): Promise<number> {
   if (process.argv.includes('--help')) {
     console.log('--host claude|codex restricts the native fallback to the selected host.');
+    console.log('--allow-jev enables Jev first for an authorized --host next-action screen.');
     console.log('--allow-openrouter explicitly enables OpenRouter for this batch.');
     console.log('--next-action reads {"state":"…"} for an advisory workflow screen.');
     console.log('Read {"state":"…","questions":["…?"]} from stdin. Exit 0 for answers, 1 if unavailable, 2 for invalid input.');
     return 0;
   }
   let host: 'codex' | 'claude' | undefined;
+  let allowJev = false;
   let allowOpenRouter = false;
   let nextAction = false;
   try {
     const { values } = parseArgs({ options: {
-      host: { type: 'string' }, 'allow-openrouter': { type: 'boolean' }, 'next-action': { type: 'boolean' },
+      host: { type: 'string' }, 'allow-openrouter': { type: 'boolean' }, 'next-action': { type: 'boolean' }, 'allow-jev': { type: 'boolean' },
     } });
     if (values.host !== undefined && values.host !== 'codex' && values.host !== 'claude') throw new Error();
     host = values.host;
     allowOpenRouter = values['allow-openrouter'] === true;
     nextAction = values['next-action'] === true;
+    allowJev = values['allow-jev'] === true;
+    if (allowJev && !nextAction) throw new Error();
   } catch {
     console.error('Invalid arguments. See --help.');
     return 2;
@@ -154,7 +158,7 @@ async function main(): Promise<number> {
   const key = process.env.TYPESAFE_API_KEY?.trim();
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
   const nativeProviders: Provider[] = host ? [host === 'claude' ? 'haiku' : 'luna'] : ['haiku', 'luna'];
-  const providers: Provider[] = host ? [] : ['jev'];
+  const providers: Provider[] = host && !allowJev ? [] : ['jev'];
   if (allowOpenRouter) providers.push('openrouter');
   providers.push(...nativeProviders);
   for (const provider of providers) {
@@ -184,6 +188,10 @@ async function main(): Promise<number> {
         return 0;
       }
       const answers = await attempt(provider, () => provider === 'jev' ? askJev(batch, keys, key!) : askSignedIn(provider, batch, keys));
+      if (nextAction && provider === 'jev' && answers[0].verdict === 'unsettled') {
+        attempts.push({ provider, status: 'unsettled' });
+        continue;
+      }
       attempts.push({ provider, status: 'answered' });
       console.log(JSON.stringify({ status: 'answered', provider, advisory: nextAction || provider !== 'jev', answers, attempts }));
       const model = provider === 'jev' ? 'jev-1.14.0' : provider === 'haiku' ? 'haiku' : 'gpt-6-luna';

@@ -39,6 +39,14 @@ Confirm every design row maps once, every issue cites the same pinned revision, 
 
 For label/value layouts, measure the rendered rows at the narrow viewport and inside a narrow container on a wide screen. Run `node scripts/verify-layout.ts URL --viewport 768x1024 --theme light --row '.setting' --label '.label' --prose '.description'` from this installed skill's directory with Node.js 24 and Chromium. Substitute selectors from the page, repeat in dark, and record the command, candidate revision, output and exit. The defaults select `[data-layout-field]`, `[data-layout-label]` and `[data-layout-prose]` in a fixture. Select ordinary language and exclude technical values. Use `PEANUT_GALLERY_CHROMIUM` to select a browser executable. Compare the rendered page with the supplied capture. On an authorized loopback fixture, add `--copy-button '#copy' --copy-value '#endpoint'` to click the control and verify the browser clipboard against the visible value. Exit 1 blocks on a measured break, including on main. Exit 2 leaves the row unverified. Exit 0 clears only the selected text-wrap checks.
 
+After the geometry check, use a DeepSeek Flash read only when the owner permits sharing the specific PNGs and question for this task. Give each image a neutral ID and its absolute local path. With the key supplied in the environment, run `node scripts/review-image.ts --allow-openrouter < packet.json` from this skill directory. Replace the path below with the approved capture and use `"claude"` or `"codex"` for the current host.
+
+```json
+{"host":"codex","nativeReviewer":"visual-reviewer","prompt":"Are ordinary labels readable and primary actions fully visible? Name the affected text.","images":[{"id":"frame-a","path":"/absolute/path/to/approved.png","authorized":true}]}
+```
+
+An advisory result identifies the image, verdict and observation. Confirm the observation on the actual capture. Missing authorization, credentials, or usable provider output produces no advisory receipt. Always continue the required native visual review, including on a clean external read. Keep measured failures blocking.
+
 ## Stop
 
 Stop for an unresolved owner choice, missing state, conflicting ledger entries, a row with no check, an unpinned revision, or a visual difference that the supplied evidence cannot explain. Do not invent a component or mark taste as a defect.

@@ -2,6 +2,8 @@
 
 Start with a clean case and a case that needs intervention for the component you changed. The checkout includes 22 public, synthetic text cases with a specific grading witness for each. The private corpus adds historical inputs, corrected visual examples, controls, raw predictions and frozen answer keys. The [experiment design](experiments.md) lists the comparisons and the [research inventory](inventory.md) describes the originals.
 
+The [native routing study](native-routing-study.md) measures optional screens, image review, and independently graded implementation and repair on both hosts.
+
 ## Public development cases
 
 From the checkout with Node.js 24 or newer:
