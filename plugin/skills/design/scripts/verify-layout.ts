@@ -180,7 +180,8 @@ async function run() {
         throw new Error('Copy checks require a loopback fixture URL and both --copy-button and --copy-value.');
       }
       await call('Browser.grantPermissions', { origin: url.origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
-      await call('Page.bringToFront', {}, sessionId);
+      // Headless Chromium can acknowledge bringToFront while the document still lacks clipboard focus.
+      await call('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId);
       const copy = await call('Runtime.evaluate', { userGesture: true, awaitPromise: true, returnByValue: true,
         expression: '(' + checkCopy.toString() + ')(' + [values['copy-button'], values['copy-value']].map(value => JSON.stringify(value)).join(',') + ')' }, sessionId);
       if (copy.exceptionDetails) throw new Error(copy.exceptionDetails.exception?.description || 'Clipboard check unavailable.');
