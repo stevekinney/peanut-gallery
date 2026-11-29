@@ -18,6 +18,8 @@ Use the [bundled draft checker](checker-format.md) or an equivalent repository c
 
 `junior-engineer` still checks whether a plausible wrong implementation would pass, whether the first real caller is named, and whether any consequential choice remains open. Inspect the actual command, tested files, fixture, assertions and exit status. Check that it covers every promised subject and that a negative case fails for the right reason. Grep counts can hide a failed command. Read worker-written tests against the agreed acceptance criteria and independently check at least the distinguishing case.
 
+Evidence-backed Backlog intake is a separate gate: it may record an issue without a `junior-engineer` pass. A draft entering `Ready` still requires the reviewer gate, with zero open questions, after this deterministic check passes. Do not treat Backlog intake as approval to dispatch work.
+
 ## Decomposition and bootstrap
 
 Draft the fewest independently deliverable issues. One small setup case suggested roughly five or six issues. Use that observation as a prompt to consolidate work that shares one outcome. Create a milestone exit issue only for a distinct artifact, such as a spanning regression test. Otherwise take the milestone's evidence from its delivery issues.

@@ -158,7 +158,7 @@ test('helper files are excluded explicitly and JSON output is available', t => {
   mkdirSync(drafts);
   mkdirSync(join(root, 'src'));
   writeFileSync(join(root, 'src/example.ts'), 'export const example = 1;\n');
-  const env = { ...process.env, PATH: process.env.PATH, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  const env = { PATH: process.env.PATH, HOME: root, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
   execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: root, env });
   execFileSync('git', ['add', '--', 'src/example.ts'], { cwd: root, env });
   execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture'], { cwd: root, env });
