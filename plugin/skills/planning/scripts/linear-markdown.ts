@@ -140,7 +140,9 @@ function mask(text: string): Masked {
  */
 function escapedFrom(stored: string, drafted: string): boolean {
   let positions = new Set([0]);
-  for (const character of drafted) {
+  // Walk by UTF-16 code unit, as indexing does; escapes only ever precede ASCII punctuation.
+  for (let index = 0; index < drafted.length; index++) {
+    const character = drafted[index]!;
     const next = new Set<number>();
     for (const at of positions) {
       if (stored[at] === character) next.add(at + 1);

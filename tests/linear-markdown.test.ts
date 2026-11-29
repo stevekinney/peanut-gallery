@@ -149,3 +149,9 @@ test('code the detection misses can lose nothing, only gain what Linear adds', (
   // The reverse is accepted: an added escape there is indistinguishable from Linear's own escaping.
   accepts('- Run this:\n\n      echo \\*\n      echo done', '- Run this:\n\n      echo *\n      echo done');
 });
+
+test('characters outside the Basic Multilingual Plane compare like any other', () => {
+  accepts('* 🚀 Launch', '- 🚀 Launch');
+  accepts('🚀 \\* 🎉', '🚀 * 🎉');
+  rejects('* 🚀 Launch', '- 🎉 Launch');
+});
