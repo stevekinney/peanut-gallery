@@ -6,6 +6,8 @@ The [native routing study](native-routing-study.md) measures optional screens, i
 
 The [planning friction replay](planning-friction.json) pairs twelve proposed next actions with controls. Signed-in Haiku low classified 24/24 and Luna low 23/24. Luna flagged a valid request for a foundation-question round. These are next-action predictions on synthetic packets; the adapter and checker tests exercise tracker behavior. Validate the deck with `node scripts/replay-evaluation.ts --suite planning-friction --check`.
 
+The [action-evidence study](action-evidence-study.md) compares the shipped Gemini next-action question, revised wording, and direct file checks on fresh holdouts. Its call receipts can be rescored offline.
+
 ## Public development cases
 
 The separate finding-intake deck has seven synthetic cases for filing, duplicate detection, a renamed type label, subsequent grooming, batching routine Ready drafts and full review of a design row. Replay the deck with the existing evaluator.
