@@ -133,12 +133,17 @@ def measure(args, case, instructions, monitor=None):
 def main():
     cases = json.loads((ROOT / "evaluations/workflow-trials.json").read_text())
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", choices=["workflow-trials", "finding-intake-trials"], default="workflow-trials")
     parser.add_argument("--host", choices=["claude", "codex", "jev"], required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--effort", required=True)
     parser.add_argument("--component", choices=sorted({c["component"] for c in cases}), required=True)
     parser.add_argument("--replicate", type=int, default=1)
     args = parser.parse_args()
+    if args.suite == "finding-intake-trials":
+        if args.component != "planning":
+            parser.error("finding-intake-trials evaluates the planning skill")
+        cases = json.loads((ROOT / "evaluations/finding-intake-trials.json").read_text())
     if args.host == "jev" and (args.model, args.effort) != ("jev-1.14.0", "none"):
         parser.error("the Jev arm uses --model jev-1.14.0 --effort none")
     if args.replicate < 1:
@@ -147,6 +152,8 @@ def main():
     if not definition.exists():
         definition = ROOT / "plugin" / "agents" / (args.component + ".md")
     instructions = definition.read_text().split("---\n", 2)[-1]
+    if args.suite == "finding-intake-trials":
+        instructions += "\n" + (definition.parent / "references/tracker-labels.md").read_text()
     failed = False
     monitor = _MONITOR_MODULE.EvaluationMonitor("run-workflow-pilot")
     for case in cases:

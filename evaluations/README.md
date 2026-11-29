@@ -10,6 +10,15 @@ The [action-evidence study](action-evidence-study.md) compares the shipped Gemin
 
 ## Public development cases
 
+The separate finding-intake deck has seven synthetic cases for filing, duplicate detection, a renamed type label, subsequent grooming, batching routine Ready drafts and full review of a design row. Replay the deck with the existing evaluator.
+
+```sh
+node scripts/replay-evaluation.ts --suite finding-intake-trials --check
+node scripts/replay-evaluation.ts --suite finding-intake-trials --case open-duplicate-02 --blind
+```
+
+The signed-in native host trial uses only an in-memory synthetic MCP tracker and does not write a real tracker. Its command is `python3 scripts/trial-finding-intake.py`; the observed ordinary, closed-distractor, and renamed-label paths used 3, 3, and 5 tracker calls respectively. The renamed-label path includes a refused stale-label create, current-label lookup, retry, and read-back. These receipts are action evidence for the synthetic fixture, not a claim about a real RDY issue.
+
 From the checkout with Node.js 24 or newer:
 
 ```sh

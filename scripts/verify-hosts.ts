@@ -121,14 +121,16 @@ try {
   compareInstalled(codex.installedPath);
   for (const [host, installed] of [['Claude Code', claude.installPath], ['Codex', codex.installedPath]]) {
     const example = (id: string, blockers: string[]) => ({ id, blockers, paths: [id], state: 'Ready', claimed: false, priority: 2 });
-    const snapshot = { capacity: 2, issues: [example('child', ['base']), example('base', []), example('docs', [])] };
+    const snapshot = { capacity: 2, issues: [example('child', ['base']), example('base', []), example('docs', []),
+      { ...example('duplicate', []), state: 'Duplicate', claimed: true }, example('waiting', ['duplicate'])] };
     const selection = JSON.parse(execFileSync(process.execPath, [join(installed, 'skills/delivery/scripts/plan-batch.ts')], {
       cwd: project, env, input: JSON.stringify(snapshot), encoding: 'utf8',
     }));
     assert.deepEqual(selection.eligible, ['base', 'docs']);
     assert.deepEqual(selection.forecast, [['child']]);
+    assert.deepEqual(selection.blocked.waiting, ['blocker-not-done:duplicate']);
     console.log(host + ' selected independent Ready issues and held the dependent issue for a later wave.');
-    execFileSync(process.execPath, ['--test', join(repository, 'tests/behavior-review.test.ts'), join(repository, 'tests/design-image-review.test.ts'), join(repository, 'tests/readiness.test.ts'), join(repository, 'tests/push-identity.test.ts'), join(repository, 'tests/plan-apply-cli.test.ts')], {
+    execFileSync(process.execPath, ['--test', join(repository, 'tests/behavior-review.test.ts'), join(repository, 'tests/design-image-review.test.ts'), join(repository, 'tests/readiness.test.ts'), join(repository, 'tests/merge-guard.test.ts'), join(repository, 'tests/push-identity.test.ts'), join(repository, 'tests/plan-apply-cli.test.ts')], {
       cwd: project, env: { ...env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
     });
     execFileSync(process.execPath, ['--test', '--test-name-pattern=Jev-first', join(repository, 'tests/typed-judgments.test.ts')], {

@@ -59,7 +59,7 @@ Return a checkpoint, evidence packet, pull request, review verdicts and thread s
 
 ## Verification
 
-At claim, run the repository checker or apply the [structural checklist](../planning/references/structural-checklist.md). At handoff, run focused regression tests, the affected formatter, linter and type checks, and the repository's required suite. Verify exit codes rather than grepping output. Verify CI and review state together, against the exact reviewed head and current base. Re-run invalidated checks after code, dependencies, configuration, or findings change. Record command, environment, revision, exit code, and artifact path.
+At claim, refresh the issue, project and native relations from the tracker. Check the resulting contract against the current base with the repository checker or the [structural checklist](../planning/references/structural-checklist.md). At handoff, run focused regression tests, the affected formatter, linter and type checks, and the repository's required suite. Verify exit codes rather than grepping output. Verify CI and review state together, against the exact reviewed head and current base. Re-run invalidated checks after code, dependencies, configuration, or findings change. Record command, environment, revision, exit code, and artifact path.
 
 ## Stop
 

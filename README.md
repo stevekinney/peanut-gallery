@@ -73,7 +73,9 @@ For a delegation, setup conflict or delivery handoff that needs a separate advis
 
 Use the [evaluation guide](evaluations/README.md) to prepare a blinded case, save a prediction, and score it against the original answer key. The private research corpus lives in the Git-ignored `evaluations/corpus/` directory outside the installable plugin. The checkout contains the inventory and offline replay tools.
 
-On GitHub, use the [delivery skill’s merge guard](plugin/skills/delivery/references/guarded-merge.md) to require CI and Codex review on the current head, resolved conversations and current base ancestry. The [setup case evaluation](evaluations/readyset-lessons.md) maps the observed lessons to their checks and procedures.
+The coordinator can run the [draft checker](plugin/skills/planning/references/checker-format.md) and [read-only scheduler](plugin/skills/delivery/references/project-loop.md) locally. Before creating a remote claim or pushing, verify the owner’s login with the [push identity check](plugin/skills/delivery/SKILL.md#push-identity).
+
+On GitHub, use the [delivery skill’s merge guard](plugin/skills/delivery/references/guarded-merge.md) to require CI and completed reviews from every configured bot on the current head, resolved conversations and current base ancestry. The [setup case evaluation](evaluations/readyset-lessons.md) maps the observed lessons to their checks and procedures.
 
 ## Monitor model calls with Raindrop
 
