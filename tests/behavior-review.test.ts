@@ -28,6 +28,7 @@ echo '{"type":"turn.completed"}'
         env: { ...process.env, PATH: bin + ':' + process.env.PATH, OPENROUTER_API_KEY: key, ...environment },
       });
       assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stderr, '');
       return JSON.parse(result.stdout);
     }
     setup('unmatched');

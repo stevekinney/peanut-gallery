@@ -85,3 +85,12 @@ test('bundled text and generated reviewer files contain portable source referenc
     assert.doesNotMatch(readFileSync(file, 'utf8'), localReference, relative(repository, file));
   }
 });
+
+test('only the root harness environment directory is ignored', () => {
+  for (const [path, status] of [
+    ['.codex/environments/environment.toml', 0], ['.codex/environments/another-file', 0],
+    ['nested/.codex/environments/example.toml', 1],
+  ] as const) {
+    assert.equal(spawnSync('git', ['check-ignore', '--no-index', '--quiet', '--', path], { cwd: repository }).status, status);
+  }
+});

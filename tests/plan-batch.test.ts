@@ -93,3 +93,13 @@ test('a completed prerequisite breaks a historical dependency cycle', () => {
   assert.equal(result.next, 'ready');
   assert.deepEqual(result.blocked, {});
 });
+
+test('Duplicate releases capacity and paths while its dependents stay held', () => {
+  const result = planBatch({ capacity: 1, issues: [
+    issue('duplicate', ['shared'], { state: 'Duplicate', claimed: true }),
+    issue('waiting', ['other'], { blockers: ['duplicate'] }),
+    issue('independent', ['shared']),
+  ] });
+  assert.deepEqual(result.batches, [['independent']]);
+  assert.deepEqual(result.blocked.waiting, ['blocker-not-done:duplicate']);
+});
