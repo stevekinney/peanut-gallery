@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import random
 from types import SimpleNamespace
@@ -54,6 +55,9 @@ def cases(split):
 
 
 def collect(args):
+    if not os.environ.get("OPENROUTER_API_KEY"):
+        raise RuntimeError("missing OPENROUTER_API_KEY; refusing to reserve collection tasks")
+
     def request(job):
         case, arm, repeat = job
         options = SimpleNamespace(split="action-evidence-" + args.split, workflow_screen=arm, replicate=repeat,
