@@ -10,18 +10,18 @@ export interface Tracker {
 
 const endpoint = 'https://api.linear.app/graphql';
 const createInputFields: Record<Exclude<Kind, 'relation'>, readonly string[]> = {
-  project: ['id', 'name', 'description', 'teamIds', 'statusId', 'priority', 'labelIds'],
+  project: ['id', 'name', 'description', 'content', 'teamIds', 'statusId', 'priority', 'labelIds'],
   milestone: ['id', 'name', 'description', 'projectId', 'targetDate', 'sortOrder'],
   issue: ['id', 'title', 'description', 'teamId', 'stateId', 'projectId', 'projectMilestoneId', 'labelIds', 'priority'],
 };
 const updateInputFields: Record<Exclude<Kind, 'relation'>, readonly string[]> = {
-  project: ['name', 'description', 'teamIds', 'statusId', 'priority', 'labelIds'],
+  project: ['name', 'description', 'content', 'teamIds', 'statusId', 'priority', 'labelIds'],
   milestone: ['name', 'description', 'projectId', 'targetDate', 'sortOrder'],
   issue: ['title', 'description', 'teamId', 'stateId', 'projectId', 'projectMilestoneId', 'labelIds', 'priority'],
 };
 
 const readQueries: Record<Kind, string> = {
-  project: `query ReadProject($id: ID!) { projects(filter: { id: { eq: $id } }, first: 2) { nodes { id updatedAt name description teams { nodes { id } } } } }`,
+  project: `query ReadProject($id: ID!) { projects(filter: { id: { eq: $id } }, first: 2) { nodes { id updatedAt name description content teams { nodes { id } } } } }`,
   milestone: `query ReadMilestone($id: ID!) { projectMilestones(filter: { id: { eq: $id } }, first: 2) { nodes { id updatedAt name description project { id } } } }`,
   issue: `query ReadIssue($id: ID!) { issues(filter: { id: { eq: $id } }, first: 2) { nodes { id updatedAt identifier team { id } state { id } project { id } projectMilestone { id } title description labelIds priority } } }`,
   relation: `query ReadRelation($id: String!) { issueRelation(id: $id) { id updatedAt type issue { id } relatedIssue { id } } }`,
@@ -48,7 +48,7 @@ function record(value: unknown, label: string): Row {
 
 function flatten(kind: Kind, row: Row): Row {
   const base = { id: String(row.id), updatedAt: String(row.updatedAt ?? '') };
-  if (kind === 'project') return { ...base, teamIds: (row.teams?.nodes ?? []).map((team: Row) => String(team.id)), name: row.name, description: row.description ?? null };
+  if (kind === 'project') return { ...base, teamIds: (row.teams?.nodes ?? []).map((team: Row) => String(team.id)), name: row.name, description: row.description ?? null, content: row.content ?? null };
   if (kind === 'milestone') return { ...base, projectId: row.project?.id ? String(row.project.id) : null, name: row.name, description: row.description ?? null };
   if (kind === 'issue') return { ...base, teamId: row.team?.id ? String(row.team.id) : null, stateId: row.state?.id ? String(row.state.id) : null, projectId: row.project?.id ? String(row.project.id) : null, projectMilestoneId: row.projectMilestone?.id ? String(row.projectMilestone.id) : null, title: row.title, description: row.description ?? null, labelIds: row.labelIds ?? [], priority: row.priority ?? 0, identifier: row.identifier };
   return { ...base, type: row.type, issueId: String(row.issue?.id), relatedIssueId: String(row.relatedIssue?.id) };
