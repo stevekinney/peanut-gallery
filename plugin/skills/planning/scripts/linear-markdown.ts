@@ -14,8 +14,7 @@
  * Fenced blocks and inline code spans are compared exactly, because Linear leaves them alone.
  * Substantive text differences still compare unequal.
  */
-const fence = /^\s*(```|~~~)/u;
-const codeSpan = /(`+)[^`]*?\1/gu;
+const fenceOpen = /^ {0,3}(`{3,}|~{3,})/u;
 const autoLink = /\[([^\]\n]+)\]\(<?([^()<>\s]+)>?\)/gu;
 const angleLink = /<((?:https?|mailto):[^<>\s]+)>/gu;
 const escaped = /\\([!-/:-@[-`{-~])/gu;
@@ -30,25 +29,49 @@ function prose(segment: string): string {
     .replace(escaped, '$1');
 }
 
+/** Length of the backtick run starting at `index`. */
+function run(text: string, index: number): number {
+  let end = index;
+  while (text[end] === '`') end++;
+  return end - index;
+}
+
+/**
+ * Split a line into prose and code spans. A span opens on a backtick run and closes on the next
+ * run of exactly the same length, so a shorter run inside it stays code. An unmatched run is
+ * literal text, and a backslash-escaped backtick opens nothing.
+ */
 function line(text: string): string {
   const bullet = text.replace(/^(\s*)[*+-] /u, '$1- ');
   let result = '';
-  let last = 0;
-  for (const match of bullet.matchAll(codeSpan)) {
-    result += prose(bullet.slice(last, match.index)) + match[0];
-    last = match.index + match[0].length;
+  let proseStart = 0;
+  let index = 0;
+  while (index < bullet.length) {
+    if (bullet[index] === '\\') { index += 2; continue; }
+    if (bullet[index] !== '`') { index++; continue; }
+    const length = run(bullet, index);
+    let close = index + length;
+    while (close < bullet.length && (bullet[close] !== '`' || run(bullet, close) !== length)) close += bullet[close] === '`' ? run(bullet, close) : 1;
+    if (close >= bullet.length) { index += length; continue; }
+    result += prose(bullet.slice(proseStart, index)) + bullet.slice(index, close + length);
+    index = proseStart = close + length;
   }
-  return result + prose(bullet.slice(last));
+  return result + prose(bullet.slice(proseStart));
 }
 
 export function normalizeLinearMarkdown(text: string): string {
   const lines: string[] = [];
-  let fenced = false;
+  // A fence closes only on the same marker character, at least as long, with nothing after it.
+  let fence: string | undefined;
   for (const raw of text.replace(/\r\n?/gu, '\n').split('\n')) {
-    if (fence.test(raw)) {
-      fenced = !fenced;
-      lines.push(raw.trimEnd());
-    } else if (fenced) lines.push(raw);
+    if (fence) {
+      const closing = new RegExp(`^ {0,3}${fence[0] === '`' ? '`' : '~'}{${fence.length},}\\s*$`, 'u');
+      if (closing.test(raw)) { fence = undefined; lines.push(raw.trimEnd()); }
+      else lines.push(raw);
+      continue;
+    }
+    const opening = fenceOpen.exec(raw)?.[1];
+    if (opening) { fence = opening; lines.push(raw.trimEnd()); }
     else if (raw.trim()) lines.push(line(raw.trimEnd()));
   }
   return lines.join('\n').trim();

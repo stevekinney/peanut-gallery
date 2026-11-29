@@ -63,3 +63,22 @@ test('code spans and fenced blocks are compared exactly', () => {
 test('line endings and trailing whitespace do not count', () => {
   assert.equal(normalize('## Brief\r\n\r\n- one  \r\n- two\r\n'), normalize('## Brief\n- one\n- two'));
 });
+
+test('a fence closes only on a matching marker at least as long as the opening one', () => {
+  const four = (bullet: string) => ['````md', '```', `${bullet} literal`, '```', '````'].join('\n');
+  assert.notEqual(normalize(four('*')), normalize(four('-')));
+  const tilde = (bullet: string) => ['~~~', '```', `${bullet} literal`, '~~~'].join('\n');
+  assert.notEqual(normalize(tilde('*')), normalize(tilde('-')));
+  assert.equal(normalize(four('*')), four('*'));
+  // Prose after a properly closed fence is still normalized.
+  assert.equal(normalize(['````', '```', '````', '* after'].join('\n')), ['````', '```', '````', '- after'].join('\n'));
+});
+
+test('a code span closes only on a backtick run of the same length', () => {
+  assert.notEqual(normalize('``a\\_b ` c``'), normalize('``a_b ` c``'));
+  assert.equal(normalize('``a\\_b ` c``'), '``a\\_b ` c``');
+  // An unmatched run is literal, and the prose around it is still normalized.
+  assert.equal(normalize('one `` two\\_three'), 'one `` two_three');
+  assert.equal(normalize('`a` then \\_ then ``b ` c``'), '`a` then _ then ``b ` c``');
+});
+
