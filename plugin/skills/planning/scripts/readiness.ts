@@ -338,8 +338,8 @@ export function checkDraftTexts(
       );
     uuids.add(project.header.id.toLowerCase());
     if (status === "ready") findings.push(...projectFindings(project, issues));
-  } else if (issues.length)
-    findings.push(...relationGraphFindings(issues, issues[0]!.file));
+  }
+  if (issues.length) findings.push(...relationGraphFindings(issues, project?.file ?? issues[0]!.file));
   return { issues: issues.length, project: project !== undefined, findings, status };
 }
 export function folderPrecondition(folder: string, helpers: readonly string[] = []): string | undefined {

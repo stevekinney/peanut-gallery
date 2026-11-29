@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { relationGraphFindings } from './readiness-rules.ts';
 import { parseMarkdownDraft } from './readiness-markdown.ts';
 import { createLinearTransport, type Kind, type Tracker, type Row } from './linear-plan-transport.ts';
 
@@ -27,6 +28,17 @@ type State = {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const provisional = /(?<![\w-])[A-Z][A-Z0-9]*-P\d+(?![\w-])/g;
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
+
+function relationsFor(key: string, relations: Relation[]) {
+  const blockedBy: string[] = [], blocks: string[] = [], related: string[] = [];
+  for (const edge of relations) {
+    if (edge.type === 'blocks' && edge.issue === key) blocks.push(edge.relatedIssue);
+    if (edge.type === 'blocks' && edge.relatedIssue === key) blockedBy.push(edge.issue);
+    if (edge.type === 'related' && edge.issue === key) related.push(edge.relatedIssue);
+    if (edge.type === 'related' && edge.relatedIssue === key) related.push(edge.issue);
+  }
+  return {blockedBy, blocks, related};
+}
 
 function validate(packet: PlanPacket, directory: string) {
   if (packet.version !== 1 || !packet.revision || !packet.workspaceId || !packet.teamId ||
@@ -67,6 +79,9 @@ function validate(packet: PlanPacket, directory: string) {
     if (r.type === 'blocks' && packet.issues.some(i => i.key === r.relatedIssue && i.stateId === packet.states.readyId)) throw Error('Ready issue has an unresolved drafted blocker');
     edges.add(key);
   }
+  const graph = packet.issues.map(i => ({header:{identifier:i.key,relations:relationsFor(i.key,packet.relations)}}));
+  const [error] = relationGraphFindings(graph,'plan');
+  if (error) throw Error(error.message);
 }
 
 function matches(row: Row, fields: Row) {
@@ -196,6 +211,15 @@ if (import.meta.main) {
       const source = readFileSync(resolve(dirname(packetPath),issue.draft),'utf8').replace(/\r\n/g,'\n');
       const parsed = parseMarkdownDraft(source);
       if (parsed.headerError) throw Error(parsed.headerError);
+      const key = String(parsed.header.identifier);
+      const expected = relationsFor(key,packet.relations);
+      const declared = parsed.header.relations as Row | undefined;
+      if (!declared || !matches(declared,expected)) throw Error('Plan relations differ from the Markdown draft '+key);
+      const labels = parsed.header.labels;
+      if (!Array.isArray(labels)) throw Error('Draft labels are missing for '+key);
+      if (issue.labelIds !== undefined) throw Error('Resolve labels from the draft using labelIdsByName');
+      issue.labelIds = labels.map(name => packet.labelIdsByName?.[name]);
+      if (issue.labelIds.some((id:unknown) => typeof id !== 'string' || !uuid.test(id))) throw Error('Resolve every draft label in labelIdsByName');
       Object.assign(issue, {id:parsed.header.id,key:parsed.header.identifier,title:parsed.header.title,description:parsed.body});
     }
     const dryRun = values['dry-run'];

@@ -10,6 +10,10 @@ The packet must include `revision`, `workspaceId`, `teamId`, and the verified te
   "revision": "source-revision",
   "workspaceId": "organization-id",
   "teamId": "team-id",
+  "labelIdsByName": {
+    "Type/feature": "00000000-0000-4000-8000-000000000011",
+    "Risk/routine": "00000000-0000-4000-8000-000000000012"
+  },
   "states": {
     "backlogId": "00000000-0000-4000-8000-000000000001",
     "readyId": "00000000-0000-4000-8000-000000000002"

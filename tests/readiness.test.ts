@@ -172,3 +172,17 @@ test('helper files are excluded explicitly and JSON output is available', t => {
   assert.deepEqual(JSON.parse(result.stdout), { issues: 1, project: false, findings: [], status: 'ready' });
   assert.equal(checkDraftsFolder(drafts, repository, { helpers: ['brief.md'] }).issues, 1);
 });
+
+test('Backlog validates the same dependency graph with and without a project draft', () => {
+  const first = valid.replace('blockedBy: []','blockedBy: [RDY-2]').replace('blocks: []','blocks: [RDY-2]');
+  const second = valid.replace(uuid,'ed1468b1-6920-406a-8ce5-5efcb0e8d43e').replace('identifier: RDY-1','identifier: RDY-2')
+    .replace('blockedBy: []','blockedBy: [RDY-1]').replace('blocks: []','blocks: [RDY-1]');
+  const project = {file:'project.md',text:'---\nid: b309a423-7c17-4b27-85f4-1600ae0a5ac1\nname: Parser\nteam: RDY\nmilestones: [Tests]\n---\n'};
+  for (const extra of [[],[project]]) {
+    const run = (a: string, b: string) => checkDraftTexts([...extra,{file:'a.md',text:a},{file:'b.md',text:b}], repository, {status:'backlog'}).findings;
+    assert.ok(run(first,second).some(finding => finding.rule === 'no-cycles'));
+    const acyclic = first.replace('blockedBy: [RDY-2]','blockedBy: []');
+    assert.deepEqual(run(acyclic,second.replace('blocks: [RDY-1]','blocks: []')),[]);
+    assert.ok(run(acyclic,second).some(finding => finding.message.includes('reciprocate')));
+  }
+});

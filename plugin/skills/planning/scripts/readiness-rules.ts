@@ -206,7 +206,7 @@ export function issueFindings(
 }
 
 export function relationGraphFindings(
-  issues: readonly TicketDraft[],
+  issues: readonly {header: Pick<TicketDraft["header"], "identifier" | "relations">}[],
   file: string,
 ): Finding[] {
   const findings: Finding[] = [];
@@ -273,7 +273,7 @@ export function projectFindings(
   project: ProjectDraft,
   issues: readonly TicketDraft[],
 ): Finding[] {
-  const findings: Finding[] = relationGraphFindings(issues, project.file);
+  const findings: Finding[] = [];
   const add = (rule: string, file: string, message: string) =>
     findings.push({ rule, file, message });
   const known = new Map(
