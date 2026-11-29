@@ -1,6 +1,7 @@
 export interface ParsedDraft {
   header: Record<string, unknown>;
   headerError?: string;
+  body: string;
   sections: Map<string, string>;
 }
 
@@ -76,17 +77,20 @@ export function parseMarkdownDraft(text: string): ParsedDraft {
   const match = /^---\n([\s\S]*?)\n---\n?/u.exec(normalized);
   if (!match)
     return {
+      body: normalized,
       header: {},
       headerError: "The draft has no `---` header.",
       sections: splitSections(normalized, "## "),
     };
   try {
     return {
+      body: normalized.slice(match[0].length),
       header: parseHeader(match[1] ?? ""),
       sections: splitSections(normalized.slice(match[0].length), "## "),
     };
   } catch (error) {
     return {
+      body: normalized,
       header: {},
       headerError: error instanceof Error ? error.message : String(error),
       sections: splitSections(normalized.slice(match[0].length), "## "),
