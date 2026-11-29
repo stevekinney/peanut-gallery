@@ -69,26 +69,51 @@ function paragraph(text: string): string {
     .replace(placeholder, (match, n: string) => spans[Number(n)] ?? match);
 }
 
+const indentedCode = /^( {4,}|\t)/u;
+const listItem = /^\s*(?:[*+-]|\d+[.)])\s/u;
+
 export function normalizeLinearMarkdown(text: string): string {
+  const source = text.replace(/\r\n?/gu, '\n').split('\n');
   const blocks: string[] = [];
   let lines: string[] = [];
+  // Whether the previous line can be followed by an indented code block: the start, a blank
+  // line, a heading, or the end of a fence. A paragraph line cannot be interrupted by one.
+  let blockBoundary = true;
+  // Whether recent prose belongs to a list, whose indented lines are list content, not code.
+  let inList = false;
   const flush = () => { if (lines.length) blocks.push(paragraph(lines.join('\n'))); lines = []; };
-  // A fence closes only on the same marker character, at least as long, with nothing after it.
-  let closing: RegExp | undefined;
-  for (const raw of text.replace(/\r\n?/gu, '\n').split('\n')) {
-    if (closing) {
-      blocks.push(closing.test(raw) ? raw.trimEnd() : raw);
-      if (closing.test(raw)) closing = undefined;
-      continue;
-    }
+  for (let index = 0; index < source.length; index++) {
+    const raw = source[index]!;
     const open = fenceOpen.exec(raw);
     if (open) {
       flush();
       const marker = open[2]!;
-      closing = new RegExp(`^\\s*${marker[0] === '`' ? '`' : '~'}{${marker.length},}\\s*$`, 'u');
+      const closing = new RegExp(`^\\s*${marker[0] === '`' ? '`' : '~'}{${marker.length},}\\s*$`, 'u');
       blocks.push(open[1]!.replace(/[*+-](?=\s)/gu, '-') + raw.slice(open[1]!.length).trimEnd());
-    } else if (raw.trim()) lines.push(raw);
-    else flush();
+      // A fence closes only on the same marker character, at least as long, with nothing after it.
+      while (++index < source.length && !closing.test(source[index]!)) blocks.push(source[index]!);
+      if (index < source.length) blocks.push(source[index]!.trimEnd());
+      blockBoundary = true; inList = false;
+    } else if (!raw.trim()) {
+      flush();
+      blockBoundary = true;
+    } else if (blockBoundary && !inList && indentedCode.test(raw)) {
+      // An indented code block runs through indented and blank lines; it is compared exactly.
+      flush();
+      let end = index;
+      for (let next = index; next < source.length && (indentedCode.test(source[next]!) || !source[next]!.trim()); next++)
+        if (source[next]!.trim()) end = next;
+      blocks.push(...source.slice(index, end + 1));
+      index = end;
+      blockBoundary = false;
+    } else {
+      const heading = /^ {0,3}#{1,6}(\s|$)/u.test(raw);
+      if (listItem.test(raw)) inList = true;
+      else if (!/^\s/u.test(raw)) inList = false;
+      lines.push(raw);
+      if (heading) flush();
+      blockBoundary = heading;
+    }
   }
   flush();
   return blocks.join('\n').trim();

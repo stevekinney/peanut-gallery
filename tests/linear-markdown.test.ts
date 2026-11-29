@@ -98,3 +98,14 @@ test('a fence opened on a list-item line is tracked and its marker normalized', 
   assert.equal(normalize(numbered), ['1. ```', '* literal', '   ```', '- after'].join('\n'));
 });
 
+test('an indented code block stays exact, but list continuations do not', () => {
+  const code = (command: string) => `Run this:\n\n    echo ${command}\n\n    echo done\n\n* after`;
+  assert.notEqual(normalize(code('\\*')), normalize(code('*')));
+  assert.equal(normalize(code('\\*')), 'Run this:\n    echo \\*\n\n    echo done\n- after');
+  assert.notEqual(normalize('## Heading\n    a\\_b'), normalize('## Heading\n    a_b'));
+  // Without a blank line, an indented line continues the paragraph and is prose.
+  assert.equal(normalize('Text\n    a\\_b'), 'Text\n    a_b');
+  // Indented lines inside a list are list content, still normalized as Linear rewrites them.
+  assert.equal(normalize('- item\n\n    * nested\\_one'), normalize('* item\n    - nested_one'));
+});
+
