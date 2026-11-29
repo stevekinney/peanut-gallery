@@ -178,6 +178,10 @@ test('Backlog validates the same dependency graph with and without a project dra
   const second = valid.replace(uuid,'ed1468b1-6920-406a-8ce5-5efcb0e8d43e').replace('identifier: RDY-1','identifier: RDY-2')
     .replace('blockedBy: []','blockedBy: [RDY-1]').replace('blocks: []','blocks: [RDY-1]');
   const project = {file:'project.md',text:'---\nid: b309a423-7c17-4b27-85f4-1600ae0a5ac1\nname: Parser\nteam: RDY\nmilestones: [Tests]\n---\n'};
+  const dangling = {file:'a.md',text:valid.replace('related: []','related: [RDY-99]')};
+  assert.ok(checkDraftTexts([project,dangling], repository, {status:'backlog'}).findings.some(finding => finding.rule === 'relations-resolve'));
+  const external = {...project,text:project.text.replace('team: RDY','team: RDY\nexternal: [RDY-99]')};
+  assert.deepEqual(checkDraftTexts([external,dangling], repository, {status:'backlog'}).findings,[]);
   for (const extra of [[],[project]]) {
     const run = (a: string, b: string) => checkDraftTexts([...extra,{file:'a.md',text:a},{file:'b.md',text:b}], repository, {status:'backlog'}).findings;
     assert.ok(run(first,second).some(finding => finding.rule === 'no-cycles'));

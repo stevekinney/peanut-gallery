@@ -276,10 +276,6 @@ export function projectFindings(
   const findings: Finding[] = [];
   const add = (rule: string, file: string, message: string) =>
     findings.push({ rule, file, message });
-  const known = new Map(
-    issues.map((issue) => [issue.header.identifier, issue]),
-  );
-  const external = new Set(project.header.external ?? []);
   for (const section of [
     "Brief",
     "Current state",
@@ -313,17 +309,7 @@ export function projectFindings(
         issue.file,
         "Issue is not in a project milestone.",
       );
-    for (const target of [
-      ...issue.header.relations.blockedBy,
-      ...issue.header.relations.blocks,
-      ...issue.header.relations.related,
-    ])
-      if (!known.has(target) && !external.has(target))
-        add(
-          "relations-resolve",
-          issue.file,
-          `Relation ${target} is not in the folder or external list.`,
-        );
+
   }
   if (
     issues.length &&

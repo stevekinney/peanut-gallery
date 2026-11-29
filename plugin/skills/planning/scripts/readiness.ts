@@ -337,6 +337,12 @@ export function checkDraftTexts(
         headerIssue(project.file, `Duplicate UUID ${project.header.id}.`),
       );
     uuids.add(project.header.id.toLowerCase());
+    const allowed = new Set([...byIdentifier.keys(), ...(project.header.external ?? [])]);
+    for (const issue of issues) {
+      for (const target of Object.values(issue.header.relations).flat()) {
+        if (!allowed.has(target)) findings.push({ rule: "relations-resolve", file: issue.file, message: `Relation ${target} is not in the folder or external list.` });
+      }
+    }
     if (status === "ready") findings.push(...projectFindings(project, issues));
   }
   if (issues.length) findings.push(...relationGraphFindings(issues, project?.file ?? issues[0]!.file));
