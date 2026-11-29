@@ -1,6 +1,6 @@
 {
   "name": "peanut-gallery",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Plan, deliver and review software with evidence at each handoff.",
   "author": { "name": "Lost Gradient" }
 }

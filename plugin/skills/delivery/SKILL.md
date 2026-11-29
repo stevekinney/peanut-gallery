@@ -53,6 +53,8 @@ Only when replay rejects a `verify-evidence` receipt from GLM, save that receipt
 
 On `review-in-current-host` (missing key, unavailable CLI, or failed providers), continue directly in the current signed-in Claude Code or Codex session. Trace the caller, run the differential check or finite enumeration locally, and retain the same receipts. If evidence remains insufficient, mark the criterion Unverifiable and hold handoff. The required stickler review still runs for a completed packet.
 
+For identity, preservation and bounded lookup work, use the [worker charter controls](references/worker-charter.md#controls-for-delegated-changes).
+
 ## Output
 
 Return a checkpoint, evidence packet, pull request, review verdicts and thread state, merge receipt, and delivery receipt. The packet must let another reader map every criterion to an exact observation on the candidate revision.
