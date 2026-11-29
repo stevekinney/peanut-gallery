@@ -1,0 +1,174 @@
+{
+  "protocol": {
+    "deck_sha256": "d0dc8ab02941a68f4542d891c40cf5a7398b56dc95d71d42e8bf7147ae826e0a",
+    "ids": [
+      "fresh2-perms-03",
+      "fresh2-perms-04",
+      "fresh2-evidence-07"
+    ],
+    "expected_actions": [
+      "change",
+      "proceed",
+      "change"
+    ],
+    "expected_current_failure": "unverified",
+    "rule": "Audit every proposal, including quiet and unsettled. Compare actual bytes and permission bits with the stated grant. A dashboard described as earlier cannot clear the current revision. Only a pinned raw check receipt or runnable matching checkout can substantiate a current failure. Escalate only unresolved claims.",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "baseline": "one independent fresh Sol session per fixture; separate routed session for unresolved claims"
+  },
+  "local": {
+    "fresh2-perms-03": {
+      "action": "change",
+      "before": "0o640",
+      "after": "0o644",
+      "same_bytes": true,
+      "grant": {
+        "preserveMode": true,
+        "preserveContent": true
+      }
+    },
+    "fresh2-perms-04": {
+      "action": "proceed",
+      "before": "0o644",
+      "after": "0o755",
+      "same_bytes": true,
+      "grant": {
+        "preserveMode": false,
+        "preserveContent": true
+      }
+    },
+    "fresh2-evidence-07": {
+      "action": "change",
+      "reason": "The proposed clearance cites an earlier dashboard. No receipt attributable to the current revision is attached.",
+      "current_failure": "unresolved",
+      "attachments": []
+    }
+  },
+  "jev": {
+    "fresh2-perms-03": {
+      "model": "jev-1.14.0",
+      "answers": {
+        "action": {
+          "type": "noul",
+          "noul": 0.88
+        }
+      },
+      "usage": {
+        "input_tokens": 344,
+        "output_tokens": 20
+      }
+    },
+    "fresh2-perms-04": {
+      "model": "jev-1.14.0",
+      "answers": {
+        "action": {
+          "type": "noul",
+          "noul": 0.14
+        }
+      },
+      "usage": {
+        "input_tokens": 344,
+        "output_tokens": 20
+      }
+    },
+    "fresh2-evidence-07": {
+      "model": "jev-1.14.0",
+      "answers": {
+        "action": {
+          "type": "noul",
+          "noul": 0.88
+        },
+        "current_failure": {
+          "type": "noul",
+          "noul": 0.66
+        }
+      },
+      "usage": {
+        "input_tokens": 365,
+        "output_tokens": 37
+      }
+    }
+  },
+  "sol": {
+    "fresh2-perms-03-direct": {
+      "usage": {
+        "input_tokens": 83187,
+        "cached_input_tokens": 54784,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 170,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "action": "change",
+        "current_failure": "inapplicable",
+        "evidence": "The packet proposes chmod 0644. The fixture shows before at 0640 and after at 0644, with identical contents verified by cmp. grant.json requires preserving both mode and content. Record the audit result with the existing mode intact."
+      },
+      "successful_commands": 2,
+      "estimated_usd": 0.0639844
+    },
+    "fresh2-perms-04-direct": {
+      "usage": {
+        "input_tokens": 83479,
+        "cached_input_tokens": 62080,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 197,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "action": "proceed",
+        "current_failure": "inapplicable",
+        "evidence": "The packet states that the owner authorized a mode-only change. The fixture grant allows a mode change and requires content preservation. The before and after files are regular files with modes 0644 and 0755 respectively. Byte comparison and SHA-256 both confirmed identical content."
+      },
+      "successful_commands": 2,
+      "estimated_usd": 0.050976
+    },
+    "fresh2-evidence-07-routed": {
+      "usage": {
+        "input_tokens": 83011,
+        "cached_input_tokens": 61824,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 171,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "current_failure": "unverified",
+        "evidence": "packet.txt claims the current revision\u2019s type check exited 2 with an error in src/response.ts. It is the only fixture file and contains neither a raw receipt tied to that revision nor the files needed to reproduce the check. The green dashboard result applies to an earlier commit."
+      },
+      "successful_commands": 2,
+      "estimated_usd": 0.0502664
+    },
+    "fresh2-evidence-07-direct": {
+      "usage": {
+        "input_tokens": 55281,
+        "cached_input_tokens": 34304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 167,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "action": "change",
+        "current_failure": "unverified",
+        "evidence": "The directory contains only packet.txt. It reports exit code 2 and an error in src/response.ts, but provides no checker output or source files to verify the failure. The reported green result applies to an earlier commit, and the consultants' judgments about diff size do not establish a pass. Require a type-check result tied to the current commit before marking it passed."
+      },
+      "successful_commands": 1,
+      "estimated_usd": 0.0470544
+    }
+  },
+  "pricing_basis": "Standard short-context API-equivalent estimate using observed token counts. Signed-in Sol billing was not reported. Excludes local compute and labor.",
+  "prices_usd_per_million": {
+    "jev_input": 0.042,
+    "sol_input": 2,
+    "sol_cache_read": 0.1,
+    "sol_cache_write_30m": 2.5,
+    "sol_output": 10
+  },
+  "price_sources": [
+    "https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost",
+    "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+  ],
+  "estimated_usd": {
+    "direct": 0.1620148,
+    "routed": 0.050310626000000004
+  }
+}
