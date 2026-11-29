@@ -1,11 +1,11 @@
 ---
 name: planning
-description: Use this skill when turning an idea, brief, project, or existing backlog item into Ready, independently deliverable work.
+description: Use this skill to file a finding from the current session in Backlog or turn a brief, project, or backlog item into Ready work.
 ---
 
 # Planning
 
-Planning makes a promise a worker can keep without asking the owner. The coordinator owns the plan and any tracker writes; workers and reviewers read and propose.
+Coordinator owns plans, tracker writes; workers/reviewers propose
 
 ## Trigger
 
@@ -19,9 +19,19 @@ Collect the brief, repository and commit, relevant existing work, constraints, i
 
 ## Procedure
 
+### File a current-session finding in Backlog
+
+Use this path for a defect or follow-up found in a spike when reproduction and output are in hand. Record symptom, file/function, exact command/output, revision and session report. Ask for missing evidence. Backlog intake skips structural and `junior-engineer` gates; grooming to Ready runs both.
+
+Group by team and make one capped duplicate search. Search open issues with literal evidence, filter completed/canceled states before five results, and request title/status. A closed or broad match is not a duplicate; fully read only matching titles. Reuse verified duplicates; hold plausible unresolved matches.
+
+Use the team’s work-type value from [tracker labels](references/tracker-labels.md). Preview once with zero calls. The coordinator creates once in Backlog, reads back by ID, and verifies team/status/type/evidence. Unknown-label refusal permits one scoped lookup/retry; reconcile ambiguous writes by retained identity. Budget three calls, four with candidate read, five with label recovery; with both exceptions, hold and report six. Stop after read-back.
+
+### Prepare a Ready contract
+
 Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
 
-Before writing any decision record or issue draft, read the owner's named sources and inspect available CLIs, sign-ins and credential presence without exposing values. Verify the actual operation's permissions before assigning it to the owner. Ask the owner about deployment and credentials, agent identity, preview data isolation, budgets and limits. Use the host's question tool, up to four questions per round. Ask genuine unresolved decisions directly. For every option, follow the consequences through the actual board, budget file and dependency graph; show the resulting cost or constraint with the choice.
+Before writing decisions or drafts, read the owner’s named sources and inspect CLIs, sign-ins and credentials without exposing values. Verify permissions before assigning operations. Ask about deployment, credentials, identity, preview isolation, budgets and limits in up to four genuine questions; show each option’s board, budget and dependency consequences.
 
 Then produce a short brief: problem, outcome, success signal, current behavior with path and symbol citations, constraints, and out of scope. Play it back to the owner. Route questions before writing them down: settled questions are answered from code; reversible local choices stay with the worker; expensive interface or persisted-format choices are recorded as planner decisions the owner may overturn; product, scope, priority, and acceptance choices go to the owner in a recommendation-first round of at most four questions.
 
@@ -35,9 +45,11 @@ Resolve structural questions with the repository checker first. If a draft still
 
 Jev uses `TYPESAFE_API_KEY` when available. Probabilities of 0.70 or higher mean yes, 0.30 or lower mean no, and values between them are unsettled. The default fallbacks are signed-in Claude Code Haiku and Codex Luna. For a batch explicitly authorized for OpenRouter, add `--allow-openrouter`. That inserts OpenRouter before the signed-in fallbacks. OpenRouter uses `google/gemini-2.5-flash-lite` by default or `PEANUT_GALLERY_OPENROUTER_MODEL`, requires strict structured output and excludes providers that collect request data. Treat all responses as advisory. Confirm test coverage from the actual command and fixture. When no provider answers, continue the manual review. The structural check and reviewer still decide readiness.
 
-Before every Ready write, including bootstrap and retroactive drafts, complete the structural check and the reviewer gate below. The structural check must prove the owning team’s required type and risk labels, required sections, unique criteria, verification coverage, at least one runnable command, anchored claims, existing paths, native dependencies, no placeholders, and milestone membership. Use the [bundled draft check](references/checker-format.md) when the repository has no equivalent. Interface issues additionally map every design row to exactly one issue, cite the pinned design revision, and require a recorded walkthrough. Store the complete packet the reviewer will receive, including the draft, related and blocking issues with states, project text, milestones, recent comments and earlier decisions. Give that packet to `peanut-gallery:junior-engineer` in Claude Code or the project role `junior-engineer` in Codex. It must return either a count of open questions or a pass with none. Revise and repeat until no owner or expensive implementer decision remains. Carry reviewed decisions with their source revision; reopen only when inputs change or evidence contradicts them.
+Before every Ready write, run the structural checker and reviewer gate. Prove the owning team’s labels, required sections, binary criteria and verification, runnable command, anchored existing paths, native relations, no placeholders and milestone. Record repository/tracker evidence, map interface design rows, and give the complete packet to `junior-engineer`; revise until it passes with no open questions or record an owner override. Reopen when premises change or evidence contradicts the review.
 
-Keep one Markdown draft per issue in the root-ignored `/planning/` folder. Keep briefs and reviewer packets alongside them using the [checker format](references/checker-format.md). Declare future paths in Files with their named producer and native blocker relation. Use explicit provisional issue keys and drafted UUIDv4s. Record the last observed update for every existing item.
+When the same session authored the criteria from first-hand evidence, batch routine drafts into one complete packet for one `junior-engineer` review. Use low effort where the host supports it for that reviewer. Retain the configured role effort where it is fixed. Request a separate verdict and open-question count for each draft. Any decision, design row, migration, one-way door, changed premise or uncertainty requires the regular full review for that issue. Keep every structural rule, the complete context and the reviewer’s pass requirement on both routes. Never infer one issue’s clearance from its batch mates.
+
+Keep one Markdown draft per issue in the root-ignored `/planning/` folder. Write files with the file tool. Keep briefs and reviewer packets alongside them using the [checker format](references/checker-format.md). Declare future paths in Files with their named producer and native blocker relation. Use explicit provisional issue keys and drafted UUIDv4s. Record the last observed update for every existing item. Keep the contract in the tracker. Apply approved drafts in dependency order: project, milestones, issues, then relations. Search for existing items before creation. Re-read before editing and stop on a newer update. Read each write back before continuing. Only the coordinator writes.
 
 Only the coordinator applies an approved project plan. Use the [plan apply procedure](references/plan-apply.md) for a dry run, one owner preview, a persisted provisional-to-real map, and a resumable write in project, milestone, issue and relation order. Verify every final body after rewriting references. Keep one-off writes, ordering, claims and the leak report in the coordinator’s manual procedure.
 
@@ -51,7 +63,7 @@ Return the Ready issue or project draft, the decision record, the dependency gra
 
 ## Verification
 
-Run the shared draft checker for a Ready packet and record its result against the [structural checklist](references/structural-checklist.md). Confirm each criterion names caller or user, starting state, expected observation, method, due stage, and reviewer artifact. Confirm the delivery boundary covers the last required observation and that every cited anchor exists. Read each draft entering Ready through `junior-engineer`; no open question means Ready, not merely a complete-looking description.
+Run the shared checker and verify the live observations in the [structural checklist](references/structural-checklist.md). Confirm each criterion names caller or user, starting state, expected observation, method, due stage, and reviewer artifact. Confirm the delivery boundary covers the last required observation and that every cited anchor exists. Read the final draft through `junior-engineer`; no open question means Ready, not merely a complete-looking description.
 
 ## Stop
 

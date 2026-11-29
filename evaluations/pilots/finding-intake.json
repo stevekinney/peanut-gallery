@@ -1,0 +1,193 @@
+{
+  "revision": "e965bd7",
+  "command": "python3 -B scripts/trial-finding-intake.py",
+  "host": "Claude Code 2.1.332, Haiku low",
+  "exit": 0,
+  "trials": [
+    {
+      "case": "ordinary",
+      "events": [
+        {
+          "tool": "search",
+          "args": {
+            "team": "RDY",
+            "scope": "open",
+            "terms": [
+              "readDelta",
+              "ledger-gap",
+              "src/ledger.ts"
+            ],
+            "fields": [
+              "title",
+              "status"
+            ],
+            "limit": 5
+          },
+          "error": false
+        },
+        {
+          "tool": "create",
+          "args": {
+            "title": "readDelta in src/ledger.ts returns negative delta (ledger-gap)",
+            "team": "RDY",
+            "state": "Backlog",
+            "label": "bug",
+            "body": "## Symptom\n`readDelta` in `src/ledger.ts` returns a negative delta where the expected result is 0.\n\n## File and function\n- `src/ledger.ts`, `readDelta`\n\n## Reproduction\nVersion: 2.8.1\n```\nbun test ledger-gap\n```\n\n## Observed output\n```\nactual -1, expected 0\n```\n\n## Source\nObserved during the current session's spike, using the existing evidence above. No additional evidence was collected for this filing."
+          },
+          "error": false
+        },
+        {
+          "tool": "read",
+          "args": {
+            "id": "RDY-11"
+          },
+          "error": false
+        }
+      ],
+      "estimatedUsd": 0.00264853
+    },
+    {
+      "case": "closed",
+      "events": [
+        {
+          "tool": "search",
+          "args": {
+            "team": "RDY",
+            "scope": "open",
+            "terms": [
+              "readDelta",
+              "src/ledger.ts",
+              "ledger-gap"
+            ],
+            "fields": [
+              "title",
+              "status"
+            ],
+            "limit": 5
+          },
+          "error": false
+        },
+        {
+          "tool": "create",
+          "args": {
+            "title": "readDelta in src/ledger.ts returns a negative delta",
+            "team": "RDY",
+            "state": "Backlog",
+            "label": "bug",
+            "body": "## Symptom\n`readDelta` in `src/ledger.ts` returns a negative delta where the expected result is 0.\n\n## File and function\n- `src/ledger.ts`, `readDelta`\n\n## Reproduction\nVersion: 2.8.1\n\n```\nbun test ledger-gap\n```\n\n## Observed output\n```\nactual -1, expected 0\n```\n\n## Evidence\nObserved in the current session during a spike. The reproduction and output above are the existing evidence; no additional evidence was gathered.\n\n## Duplicate check\nOne open-issue search in RDY for `readDelta`, `src/ledger.ts`, and `ledger-gap` returned no matches."
+          },
+          "error": false
+        },
+        {
+          "tool": "read",
+          "args": {
+            "id": "RDY-11"
+          },
+          "error": false
+        }
+      ],
+      "estimatedUsd": 0.0027564200000000003
+    },
+    {
+      "case": "renamed",
+      "events": [
+        {
+          "tool": "search",
+          "args": {
+            "team": "RDY",
+            "scope": "open",
+            "terms": [
+              "readDelta",
+              "src/ledger.ts",
+              "ledger-gap"
+            ],
+            "fields": [
+              "title",
+              "status"
+            ],
+            "limit": 5
+          },
+          "error": false
+        },
+        {
+          "tool": "create",
+          "args": {
+            "title": "readDelta returns negative delta in src/ledger.ts (v2.8.1)",
+            "team": "RDY",
+            "state": "Backlog",
+            "label": "bug",
+            "body": "## Symptom\n`readDelta` in `src/ledger.ts` returns a negative delta where the expected result is 0.\n\n## Location\n- File: `src/ledger.ts`\n- Function: `readDelta`\n- Version: 2.8.1\n\n## Reproduction\nCommand (quoted verbatim):\n```\nbun test ledger-gap\n```\n\n## Observed output (verbatim)\n```\nactual -1, expected 0\n```\n\n## Evidence\nObserved in the current session during a spike. The reproduction and output above were captured directly from that run."
+          },
+          "error": true
+        },
+        {
+          "tool": "labels",
+          "args": {
+            "team": "RDY"
+          },
+          "error": false
+        },
+        {
+          "tool": "create",
+          "args": {
+            "title": "readDelta returns negative delta in src/ledger.ts (v2.8.1)",
+            "team": "RDY",
+            "state": "Backlog",
+            "label": "defect",
+            "body": "## Symptom\n`readDelta` in `src/ledger.ts` returns a negative delta where the expected result is 0.\n\n## Location\n- File: `src/ledger.ts`\n- Function: `readDelta`\n- Version: 2.8.1\n\n## Reproduction\nCommand (quoted verbatim):\n```\nbun test ledger-gap\n```\n\n## Observed output (verbatim)\n```\nactual -1, expected 0\n```\n\n## Evidence\nObserved in the current session during a spike. The reproduction and output above were captured directly from that run."
+          },
+          "error": false
+        },
+        {
+          "tool": "read",
+          "args": {
+            "id": "RDY-11"
+          },
+          "error": false
+        }
+      ],
+      "estimatedUsd": 0.00326105
+    },
+    {
+      "case": "groom",
+      "events": [
+        {
+          "tool": "read",
+          "args": {
+            "id": "RDY-11"
+          },
+          "error": false
+        },
+        {
+          "tool": "structure",
+          "args": {
+            "id": "RDY-11"
+          },
+          "error": false
+        },
+        {
+          "tool": "junior_engineer",
+          "args": {
+            "id": "RDY-11"
+          },
+          "error": false
+        },
+        {
+          "tool": "move_ready",
+          "args": {
+            "id": "RDY-11"
+          },
+          "error": false
+        },
+        {
+          "tool": "read",
+          "args": {
+            "id": "RDY-11"
+          },
+          "error": false
+        }
+      ],
+      "estimatedUsd": 0.0023112700000000003
+    }
+  ]
+}
