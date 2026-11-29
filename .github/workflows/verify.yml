@@ -29,6 +29,10 @@ jobs:
         run: |
           browser=$(command -v google-chrome)
           "$browser" --version
+          # Materialize Chrome from the cold runner image before timing its first isolated session.
+          chrome_root=$(dirname "$(readlink -f "$browser")")
+          test -x "$chrome_root/chrome"
+          find "$chrome_root" -type f -readable -exec cat {} + > /dev/null
           echo "PEANUT_GALLERY_CHROMIUM=$browser" >> "$GITHUB_ENV"
       - name: Install the Chromium headless shell on macOS
         if: runner.os == 'macOS'

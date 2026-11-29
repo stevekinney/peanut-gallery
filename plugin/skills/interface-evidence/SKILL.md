@@ -17,6 +17,8 @@ Collect the pinned design revision and row mapping, project ledger, route or ent
 
 ## Procedure
 
+Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+
 Build a state matrix: route, state, fixture, action, expected observable, viewport, and artifact. Exercise the first real caller and the smallest fixture that could fail. Check loading, empty, error, offline, populated, long values, disabled and destructive paths where the contract names them. Record behavior separately from visual observations.
 
 Use an explicit browser measurement to settle a measurable row when its fixture and viewport match. For visual judgment, supply the full candidate and available approved reference. A typed answer about a crop can request closer inspection of that region. If the owner authorized the exact shareable PNGs for an external read, use the [design skill’s optional image review](../design/SKILL.md#verification) to localize a remaining concern. Keep its advisory receipt separate from the required review. Always complete the full-screen review for grouping, hierarchy and collisions, even after a quiet crop or typed result.

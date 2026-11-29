@@ -128,7 +128,7 @@ try {
     assert.deepEqual(selection.eligible, ['base', 'docs']);
     assert.deepEqual(selection.forecast, [['child']]);
     console.log(host + ' selected independent Ready issues and held the dependent issue for a later wave.');
-    execFileSync(process.execPath, ['--test', join(repository, 'tests/behavior-review.test.ts'), join(repository, 'tests/design-image-review.test.ts')], {
+    execFileSync(process.execPath, ['--test', join(repository, 'tests/behavior-review.test.ts'), join(repository, 'tests/design-image-review.test.ts'), join(repository, 'tests/readiness.test.ts'), join(repository, 'tests/push-identity.test.ts'), join(repository, 'tests/plan-apply-cli.test.ts')], {
       cwd: project, env: { ...env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
     });
     execFileSync(process.execPath, ['--test', '--test-name-pattern=Jev-first', join(repository, 'tests/typed-judgments.test.ts')], {

@@ -4,4 +4,4 @@ node_modules/
 /planning/
 __pycache__/
 /evaluations/local-runs/
-/.codex/environments/environment.toml
+/.codex/environments/

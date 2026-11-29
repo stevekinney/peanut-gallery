@@ -17,6 +17,10 @@ Collect the absolute project root, installed skill directory, and any available 
 
 ## Procedure
 
+Ignore `/.codex/environments/` before the first commit. Record the owner’s GitHub login, required bots, branch protection and tracker status automation using the [platform reference](references/platform-and-hosts.md).
+
+Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+
 At repository setup, ask the owner in one round to confirm the runtime, package manager, test runner, source folder name (`src` by default), and full top-level layout, even when a brief specifies them. Keep conventional folder names and obtain approval before creating a top-level folder. Reviewer-only installation in an existing repository uses the existing layout.
 
 For Codex project roles, from the installed setup skill directory run exactly `node scripts/install-reviewers.ts <absolute-project-root>`. When the caller needs a machine-readable receipt, run `node scripts/install-reviewers.ts --json <absolute-project-root>` and retain its stdout and process exit status directly. The JSON contains the numeric `exitCode` and diagnostic `output` on success and refusal. Use those observations for the file installation and verify fresh-session discovery separately. The script copies three project-scoped `.codex/agents` roles and must refuse to overwrite a differing existing file. On Claude, do not run this installer unless Codex project roles were explicitly requested: Claude auto-discovers the native roles. Host names are `peanut-gallery:junior-engineer`, `peanut-gallery:stickler`, and `peanut-gallery:visual-reviewer` on Claude, and unqualified `junior-engineer`, `stickler`, and `visual-reviewer` on Codex.

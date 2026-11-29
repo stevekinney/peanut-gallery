@@ -76,6 +76,12 @@
       "cases": "Design Review Examples and Antipatterns/fresh-review-challenge/row-review-inputs-v2.json",
       "expected": "Design Review Examples and Antipatterns/fresh-review-challenge/row-answer-key-v2.json",
       "count": 36
+    },
+    {
+      "id": "planning-friction",
+      "checkout": true,
+      "cases": "evaluations/planning-friction.json",
+      "count": 24
     }
   ]
 }

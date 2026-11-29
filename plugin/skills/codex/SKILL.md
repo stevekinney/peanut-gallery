@@ -27,6 +27,8 @@ Assemble a self-contained brief: objective, exact candidate revision, repository
 
 ## Procedure
 
+Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+
 For advice, run read-only and ephemeral with a structured output. Ask one concrete question at a time: compare named alternatives, identify a causal hypothesis, or review a criterion against the diff. The primary session checks the response against the code before acting.
 
 For a CLI advice run, use the project root, the selected model and a real JSON Schema file. When the command reads the question on stdin, redirect it from a finite input file as below. When passing the prompt as an argument, use `< /dev/null`. Check the combined instruction size and keep decisive rules within the active `project_doc_max_bytes` limit. The [host checks](../setup/references/platform-and-hosts.md#host-checks) record the observed limit and how to confirm the loaded definition. Check the process exit and validate the resulting JSON against the schema.
