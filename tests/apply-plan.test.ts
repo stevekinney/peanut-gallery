@@ -199,3 +199,12 @@ test('response loss with Linear-normalized storage still produces exactly the un
     assert.deepEqual(tracker.writes, control.writes, 'interruption after write ' + index);
   }
 });
+
+test('rejects a read-back that drops an escape the draft has', async () => {
+  const s = setup(); const tracker = new FakeTracker();
+  const packet = { ...s.packet, issues: s.packet.issues.map(issue => issue.key === 'TEAM-P1' ? { ...issue, description: 'Run `echo` with \\* literally before TEAM-P2.' } : issue) };
+  tracker.wrongRead = (kind, _id, row) => kind === 'issue' && typeof row.description === 'string' ? { ...row, description: row.description.replace('\\*', '*') } : row;
+  try { await assert.rejects(applyPlan(packet, { statePath: s.statePath, packetDirectory: s.directory, transport: tracker }), /Tracker readback differs for Prepare/); }
+  finally { rmSync(s.directory, { recursive: true, force: true }); }
+});
+

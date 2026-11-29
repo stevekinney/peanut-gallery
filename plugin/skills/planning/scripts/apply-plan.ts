@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { relationGraphFindings } from './readiness-rules.ts';
 import { parseMarkdownDraft } from './readiness-markdown.ts';
-import { normalizeLinearMarkdown } from './linear-markdown.ts';
+import { linearMarkdownMatches } from './linear-markdown.ts';
 import { createLinearTransport, type Kind, type Tracker, type Row } from './linear-plan-transport.ts';
 
 type Item = { key: string; id: string; expectedUpdatedAt?: string };
@@ -100,8 +100,8 @@ function matches(row: Row, fields: Row) {
   return Object.entries(fields).every(([k,v]) => Array.isArray(v)
     ? Array.isArray(row[k]) && JSON.stringify([...row[k]].sort()) === JSON.stringify([...v].sort())
     : row[k] === v || ((row[k] === null || row[k] === undefined) && v === '') ||
-      // Linear rewrites Markdown on save; compare bodies after normalizing both sides.
-      (markdownFields.has(k) && typeof v === 'string' && normalizeLinearMarkdown(row[k] ?? '') === normalizeLinearMarkdown(v)));
+      // Linear rewrites Markdown on save; accept the stored body only as the draft plus Linear's own rewrites.
+      (markdownFields.has(k) && typeof v === 'string' && linearMarkdownMatches(row[k] ?? '', v)));
 }
 
 export async function applyPlan(packet: PlanPacket, options: { statePath: string; dryRun?: boolean; transport: Tracker; packetDirectory?: string }): Promise<State> {

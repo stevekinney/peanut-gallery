@@ -1,39 +1,53 @@
 /**
- * Linear rewrites Markdown when it stores an issue or project body, so a read-back is never
- * byte-identical to the drafted text. This reduces both sides to a comparable form.
+ * Linear rewrites Markdown when it stores an issue description or project content, so a
+ * read-back is never byte-identical to the drafted text. `linearMarkdownMatches` decides whether
+ * a stored body is the drafted body plus only the rewrites Linear makes.
  *
  * Observed in real read-backs on 2026-11-29:
  * - `-` bullets become `*` bullets;
  * - blank lines appear after headings and around lists;
  * - a bare domain becomes `[domain](<http://domain>)`;
  * - a link target is wrapped in angle brackets, `[text](<https://...>)`.
+ * Also tolerated, though not observed in that run: `+` bullets stored as `*`, `https:` and
+ * `mailto:` auto-links, and backslash-escaped ASCII punctuation.
  *
- * Also tolerated, as forms Linear may produce but that were not observed in that run: `+`
- * bullets, `mailto:` and `https:` auto-links, and backslash-escaped ASCII punctuation.
+ * Code is compared exactly. Fenced blocks, indented code blocks and inline code spans are held
+ * aside, and both bodies must hold the same code in the same order. The rest is prose.
  *
- * Fenced blocks and inline code spans are compared exactly, because Linear leaves them alone.
- * Substantive text differences still compare unequal.
+ * Prose is compared in two ways. Blank lines, trailing whitespace, line endings, auto-links and
+ * angle brackets around link targets are ignored on both sides. The two rewrites that erase a
+ * distinction are allowed in one direction only: the stored body may add a backslash before
+ * ASCII punctuation, and may show a `*` bullet where the draft has `-` or `+`. A stored body that
+ * drops a drafted backslash, or turns a drafted `*` bullet into `-`, does not match. So text the
+ * detection misses as code can only pass with a change identical to one Linear itself makes.
  */
 // A fence may open after indentation or list-item markers, such as "- ```sh" or "1. ~~~".
 const fenceOpen = /^(\s*(?:(?:[*+-]|\d+[.)])\s+)*)(`{3,}|~{3,})/u;
+const indentedCode = /^( {4,}|\t)/u;
+const listItem = /^\s*(?:[*+-]|\d+[.)])\s/u;
 const autoLink = /\[([^\]\n]+)\]\(<?([^()<>\s]+)>?\)/gu;
 const angleLink = /<((?:https?|mailto):[^<>\s]+)>/gu;
 // Linear wraps any link destination in angle brackets, whatever its scheme.
 const bracketedTarget = /\]\(<([^<>\n]*)>\)/gu;
 const escaped = /\\([!-/:-@[-`{-~])/gu;
-const bulletMarker = /^(\s*)[*+-] /u;
-// Code spans are swapped for these placeholders while prose rules run, then restored.
-const placeholder = /\u0000(\d+)\u0000/gu;
+const punctuation = /^[!-/:-@[-`{-~]$/u;
+const storedBullet = /^(\s*)\* /u;
+const draftedBullet = /^(\s*)[*+-] /u;
 
-function prose(segment: string): string {
-  return segment
+/** A body split into prose lines, with each code region replaced by a numbered placeholder. */
+type Masked = { prose: string[]; code: string[] };
+
+const hold = (code: string[], text: string) => `\u0000${code.push(text) - 1}\u0000`;
+
+/** Symmetric prose rewrites: link forms Linear produces, compared as their plain form. */
+function links(line: string): string {
+  return line
     .replace(bracketedTarget, ']($1)')
     .replace(autoLink, (link, text: string, target: string) => {
       const plain = text.replace(escaped, '$1');
       return [plain, `http://${plain}`, `https://${plain}`, `mailto:${plain}`].includes(target) ? plain : link;
     })
-    .replace(angleLink, '$1')
-    .replace(escaped, '$1');
+    .replace(angleLink, '$1');
 }
 
 /** Length of the backtick run starting at `index`. */
@@ -44,13 +58,12 @@ function run(text: string, index: number): number {
 }
 
 /**
- * Normalize one paragraph, a run of non-blank lines outside fences. A code span opens on a
- * backtick run and closes on the next run of exactly the same length in the same paragraph, so
- * a shorter run inside it, or a line break, stays code. An unmatched run is literal text, and a
- * backslash-escaped backtick opens nothing.
+ * Mask the code spans of one paragraph, a run of non-blank lines outside fences. A span opens on
+ * a backtick run and closes on the next run of exactly the same length in the same paragraph,
+ * so a shorter run inside it, or a line break, stays code. An unmatched run is literal text, and
+ * a backslash-escaped backtick opens nothing.
  */
-function paragraph(text: string): string {
-  const spans: string[] = [];
+function paragraph(text: string, code: string[]): string[] {
   let masked = '';
   let proseStart = 0;
   let index = 0;
@@ -61,30 +74,24 @@ function paragraph(text: string): string {
     let close = index + length;
     while (close < text.length && (text[close] !== '`' || run(text, close) !== length)) close += text[close] === '`' ? run(text, close) : 1;
     if (close >= text.length) { index += length; continue; }
-    masked += text.slice(proseStart, index) + `\u0000${spans.push(text.slice(index, close + length)) - 1}\u0000`;
+    masked += text.slice(proseStart, index) + hold(code, text.slice(index, close + length));
     index = proseStart = close + length;
   }
   masked += text.slice(proseStart);
-  return masked
-    .split('\n')
-    .map(line => prose(line.trimEnd().replace(bulletMarker, '$1- ')))
-    .join('\n')
-    .replace(placeholder, (match, n: string) => spans[Number(n)] ?? match);
+  return masked.split('\n').map(line => links(line.trimEnd()));
 }
 
-const indentedCode = /^( {4,}|\t)/u;
-const listItem = /^\s*(?:[*+-]|\d+[.)])\s/u;
-
-export function normalizeLinearMarkdown(text: string): string {
+function mask(text: string): Masked {
   const source = text.replace(/\r\n?/gu, '\n').split('\n');
-  const blocks: string[] = [];
+  const prose: string[] = [];
+  const code: string[] = [];
   let lines: string[] = [];
   // Whether the previous line can be followed by an indented code block: the start, a blank
   // line, a heading, or the end of a fence. A paragraph line cannot be interrupted by one.
   let blockBoundary = true;
   // Whether recent prose belongs to a list, whose indented lines are list content, not code.
   let inList = false;
-  const flush = () => { if (lines.length) blocks.push(paragraph(lines.join('\n'))); lines = []; };
+  const flush = () => { if (lines.length) prose.push(...paragraph(lines.join('\n'), code)); lines = []; };
   for (let index = 0; index < source.length; index++) {
     const raw = source[index]!;
     const found = fenceOpen.exec(raw);
@@ -94,21 +101,23 @@ export function normalizeLinearMarkdown(text: string): string {
       flush();
       const marker = open[2]!;
       const closing = new RegExp(`^\\s*${marker[0] === '`' ? '`' : '~'}{${marker.length},}\\s*$`, 'u');
-      blocks.push(open[1]!.replace(/[*+-](?=\s)/gu, '-') + raw.slice(open[1]!.length).trimEnd());
+      const block = [raw.slice(open[1]!.length).trimEnd()];
       // A fence closes only on the same marker character, at least as long, with nothing after it.
-      while (++index < source.length && !closing.test(source[index]!)) blocks.push(source[index]!);
-      if (index < source.length) blocks.push(source[index]!.trimEnd());
+      while (++index < source.length && !closing.test(source[index]!)) block.push(source[index]!);
+      if (index < source.length) block.push(source[index]!.trimEnd());
+      // The list markers before the fence are prose; the fence itself is code.
+      prose.push(open[1]!.trimEnd() ? `${open[1]!}${hold(code, block.join('\n'))}` : hold(code, block.join('\n')));
       blockBoundary = true; inList = false;
     } else if (!raw.trim()) {
       flush();
       blockBoundary = true;
     } else if (blockBoundary && !inList && indentedCode.test(raw)) {
-      // An indented code block runs through indented and blank lines; it is compared exactly.
+      // An indented code block runs through indented and blank lines.
       flush();
       let end = index;
       for (let next = index; next < source.length && (indentedCode.test(source[next]!) || !source[next]!.trim()); next++)
         if (source[next]!.trim()) end = next;
-      blocks.push(...source.slice(index, end + 1));
+      prose.push(hold(code, source.slice(index, end + 1).join('\n')));
       index = end;
       blockBoundary = false;
     } else {
@@ -121,5 +130,40 @@ export function normalizeLinearMarkdown(text: string): string {
     }
   }
   flush();
-  return blocks.join('\n').trim();
+  return { prose: prose.filter(line => line.trim()), code };
+}
+
+/**
+ * Whether `stored` is `drafted` with backslashes added before ASCII punctuation. Every step
+ * consumes one drafted character: either the same character, or a stored backslash followed by
+ * that punctuation character. Tracking every reachable stored position keeps it exact.
+ */
+function escapedFrom(stored: string, drafted: string): boolean {
+  let positions = new Set([0]);
+  for (const character of drafted) {
+    const next = new Set<number>();
+    for (const at of positions) {
+      if (stored[at] === character) next.add(at + 1);
+      if (stored[at] === '\\' && stored[at + 1] === character && punctuation.test(character)) next.add(at + 2);
+    }
+    if (!next.size) return false;
+    positions = next;
+  }
+  return positions.has(stored.length);
+}
+
+function lineMatches(stored: string, drafted: string): boolean {
+  const bullet = storedBullet.exec(stored);
+  const draft = draftedBullet.exec(drafted);
+  if (bullet && draft && bullet[1] === draft[1])
+    return escapedFrom(stored.slice(bullet[0].length), drafted.slice(draft[0].length));
+  return escapedFrom(stored, drafted);
+}
+
+/** Whether a stored Linear body is the drafted body with only Linear's own rewrites. */
+export function linearMarkdownMatches(stored: string, drafted: string): boolean {
+  const a = mask(stored);
+  const b = mask(drafted);
+  return a.code.length === b.code.length && a.code.every((code, index) => code === b.code[index]) &&
+    a.prose.length === b.prose.length && a.prose.every((line, index) => lineMatches(line, b.prose[index]!));
 }
