@@ -22,7 +22,7 @@ export type BatchPlan = {
   blocked: Record<string, string[]>;
 };
 
-const closed = new Set(['Done', 'Canceled']);
+const closed = new Set(['Done', 'Canceled', 'Duplicate']);
 const completed = (issue: Issue | undefined) => issue?.state === 'Done';
 
 function normalizePath(path: string): string {
