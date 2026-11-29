@@ -17,6 +17,8 @@ Collect the absolute project root, installed skill directory, and any available 
 
 ## Procedure
 
+Ignore `/.codex/environments/` before the first commit. Record the owner’s GitHub login, required bots, branch protection and tracker status automation using the [platform reference](references/platform-and-hosts.md).
+
 Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
 
 At repository setup, ask the owner in one round to confirm the runtime, package manager, test runner, source folder name (`src` by default), and full top-level layout, even when a brief specifies them. Keep conventional folder names and obtain approval before creating a top-level folder. Reviewer-only installation in an existing repository uses the existing layout.

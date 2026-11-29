@@ -19,6 +19,10 @@ Take the Ready issue, current base commit, native blockers and their states, wor
 
 For implementation, start a cheap native worker only when the contract and an independent executable oracle are explicit. The coordinator reruns the complete oracle after the worker handoff. Permit one bounded repair from concrete oracle findings, then regrade every case; escalate to the strong coordinator when the repair fails or discovering the relevant caller, lifecycle or environment boundary is itself the work. A partial green witness never clears the delivery boundary.
 
+## Push identity
+
+Before creating a remote claim, pushing a branch or opening a pull request, run `node <installed-delivery-skill-directory>/scripts/check-push-identity.ts owner/repository` from the checkout in the same credential context used for the write. Setup supplies the approved repository and the owner's own GitHub login. Require exit zero and use that exact HTTPS `origin` and environment for the write. Pin GitHub CLI writes to `github.com` and the same owner/repository. Hold on a missing policy, unverifiable credential, SSH remote or different actor. Commit authorship alone cannot establish who pushes.
+
 ## Procedure
 
 Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
