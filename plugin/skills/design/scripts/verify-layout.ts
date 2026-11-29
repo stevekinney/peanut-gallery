@@ -103,8 +103,20 @@ async function run() {
   const executable = chromium();
   const profile = mkdtempSync(join(tmpdir(), 'peanut-gallery-layout-'));
   const browser = spawn(executable, ['--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking', '--password-store=basic', '--use-mock-keychain',
-    '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+    '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'], { detached: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   const closed = new Promise<void>(resolve => browser.once('close', () => resolve()));
+  const signalBrowser = (signal: NodeJS.Signals) => {
+    if (browser.pid === undefined) return;
+    try { process.kill(-browser.pid, signal); }
+    catch { browser.kill(signal); }
+  };
+  async function stopBrowser() {
+    if (browser.exitCode === null) signalBrowser('SIGTERM');
+    const grace = new Promise<void>(resolve => setTimeout(resolve, 250));
+    await Promise.race([closed, grace]);
+    if (browser.exitCode === null) signalBrowser('SIGKILL');
+    await closed;
+  }
   const stopped = new AbortController();
   browser.once('error', error => stopped.abort(error));
   browser.once('exit', () => stopped.abort(new Error('Chromium stopped before returning a measurement.')));
@@ -178,8 +190,7 @@ async function run() {
     throw stopped.signal.aborted ? stopped.signal.reason : error;
   } finally {
     clearTimeout(deadline);
-    browser.kill();
-    await closed;
+    await stopBrowser();
     rmSync(profile, { recursive: true, force: true });
   }
 }
