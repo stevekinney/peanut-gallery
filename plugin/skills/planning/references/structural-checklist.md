@@ -1,14 +1,6 @@
 # Structural readiness checklist
 
-Apply this checklist when preparing or grooming a Ready contract. A finding filed straight to Backlog from current-session evidence enters this check during grooming. Each issue in a batch receives the complete check and its own reviewer verdict before its Ready write.
-
-Use the checklist below when a repository has no structural checker. Record `pass`, `fail`, or `not applicable` with the observed source and revision. Do not turn an unresolved owner choice into a ticket.
-
-From the installed planning skill directory run `node scripts/check-drafts.ts <draft-folder> --repository <checkout> --main-reference <base-sha>`. Use the fetched target commit. Exit 0 means the structural rules passed, 1 reports findings by file, 2 indicates incorrect usage, and 3 indicates missing inputs. Record the base and result. CI and both hosts use the same library. Verify live tracker state, command behavior and owner choices separately.
-
-Give each issue a Markdown file. Use `project.md` for the project record when applicable. Issue front matter uses plain scalar values, inline lists and one level of nested fields. Use a random UUIDv4 for `id`, a stable issue key for `identifier`, plus `title`, `team`, `labels` and `relations`. For new issues the key is local to the draft graph. Create by UUID, read back the actual tracker identifier and resolve relations to those returned objects. Declare the three relation lists explicitly (`blockedBy`, `blocks`, `related`). Project issues also name their `project` and `milestone`. Project front matter contains `id`, `name`, `team` and `milestones`. Use `external` to list referenced issues outside the draft set. Verify those issues through the connector.
-
-In the body use level-two headings. Start Current behavior with `Anchor: <commit>` and list each premise as a bullet containing the path and symbol in separate code spans plus `(verified)` or `(assumed)`. Under Acceptance criteria use `- AC-1: …` and under Verification add a corresponding `### AC-1` heading with bullet fields `Observation`, `Method`, `Due` and `Artifact`. Put executable commands in backticks in a `Command` field. State `Boundary: merge`, `publication`, `deployment` or `observation` under Delivery boundary.
+Use the [bundled draft checker](checker-format.md) or an equivalent repository checker and review the observations below. Record `pass`, `fail`, or `not applicable` with the observed source and revision. Do not turn an unresolved owner choice into a ticket.
 
 - Apply the owning team’s label contract. Readyset requires one Type and one Risk. Interborough requires one Work Type.
 - Brief, Current behavior, Acceptance criteria, Verification, and Delivery boundary exist and are non-empty.
