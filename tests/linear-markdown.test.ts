@@ -82,3 +82,19 @@ test('a code span closes only on a backtick run of the same length', () => {
   assert.equal(normalize('`a` then \\_ then ``b ` c``'), '`a` then _ then ``b ` c``');
 });
 
+test('a code span that continues onto the next line stays exact', () => {
+  assert.notEqual(normalize('Run `a\\_b\nc` now.'), normalize('Run `a_b\nc` now.'));
+  assert.equal(normalize('Run `a\\_b\nc` now \\_ here.'), 'Run `a\\_b\nc` now _ here.');
+  // A blank line ends the paragraph, so a backtick before it cannot pair with one after it.
+  assert.equal(normalize('one ` two\\_a\n\nthree\\_b ` four'), 'one ` two_a\nthree_b ` four');
+});
+
+test('a fence opened on a list-item line is tracked and its marker normalized', () => {
+  const body = (bullet: string) => [`${bullet} \`\`\`sh`, '  * literal', '  ```', `${bullet} after`].join('\n');
+  assert.equal(normalize(body('*')), normalize(body('-')));
+  assert.equal(normalize(body('*')), ['- ```sh', '  * literal', '  ```', '- after'].join('\n'));
+  assert.notEqual(normalize(body('*')), normalize(body('*').replace('  * literal', '  - literal')));
+  const numbered = ['1. ```', '* literal', '   ```', '* after'].join('\n');
+  assert.equal(normalize(numbered), ['1. ```', '* literal', '   ```', '- after'].join('\n'));
+});
+
