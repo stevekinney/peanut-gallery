@@ -47,3 +47,5 @@ python3 -B scripts/study-action-evidence.py score fresh evaluations/pilots/actio
 ```
 
 The scorer validates receipt counts, identity, prompt hashes, model, and expected answers, and recomputes local decisions by writing and reading the fixtures. The control prompt and OpenRouter client came from Peanut Gallery commit `fcf6529`. The only changed input between the two paid arms was the question.
+
+The [Jev local verification receipt](pilots/jev-local-verification.json) records the direct checks and routed Jev/Sol evidence for three fresh holdouts.
