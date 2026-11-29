@@ -30,6 +30,8 @@ class FakeTracker implements Tracker {
   readonly writes: { kind: Kind; id: string; input: Row; update: boolean }[] = [];
   failAfter = 0;
   wrongRead?: (kind: Kind, id: string, row: Row) => Row;
+  /** Store Markdown the way Linear does instead of byte for byte. */
+  linearMarkdown = false;
   private sequence = 0;
   async verify(workspaceId: string, teamId: string, backlogId: string, readyId: string) {
     assert.deepEqual([workspaceId, teamId, backlogId, readyId], [ids.workspace, ids.team, ids.backlog, ids.ready]);
@@ -46,11 +48,33 @@ class FakeTracker implements Tracker {
     }).map(row => row.id as string);
   }
   async write(kind: Kind, id: string, input: Record<string, unknown>, update: boolean) {
+    if (this.linearMarkdown && kind === 'project' && typeof input.description === 'string' && input.description.length > 255)
+      throw new Error('Linear GraphQL error: Argument Validation Error');
     const key = `${kind}:${id}`; const existing = this.rows.get(key); const row: Row = { kind, id, ...existing, ...input, updatedAt: String(++this.sequence) };
+    if (this.linearMarkdown) for (const field of kind === 'project' ? ['content'] : kind === 'issue' ? ['description'] : []) if (typeof input[field] === 'string') row[field] = linearRewrite(input[field] as string);
     if (kind === 'issue' && !row.identifier) row.identifier = `TEAM-${this.sequence}`;
     this.rows.set(key, row); this.writes.push({ kind, id, input: { ...input }, update });
     if (this.writes.length === this.failAfter) throw new Error(`response lost after ${kind} write`);
   }
+}
+
+// Mirrors what Linear did to issue descriptions and project content on save on 2026-11-29: `*` bullets,
+// blank lines after headings and around lists, and auto-linked bare domains. The `\\_` escape is a
+// tolerated form, not an observed rewrite. Linear returned the short project description unchanged.
+function linearRewrite(text: string) {
+  const lines: string[] = [];
+  for (const line of text.split('\n')) {
+    const bullet = /^(\s*)- /.test(line);
+    const previous = lines.at(-1);
+    if (previous !== undefined && previous !== '' && (previous.startsWith('#') || (bullet && !/^\s*\* /.test(previous)))) lines.push('');
+    lines.push(line.replace(/^(\s*)- /, '$1* ').replace(/(?<![\w`.\/-])((?:[a-z0-9-]+\.)+(?:com|org|net))(?![\w`])/g, '[$1](<http://$1>)').replace(/_/g, '\\_'));
+  }
+  return lines.join('\n') + '\n';
+}
+
+function linearShaped(s: ReturnType<typeof setup>) {
+  const body = ['## Brief', 'Prepare example.com before TEAM-P2.', '## Acceptance criteria', '- AC-1: The snake_case flag is set.', '- AC-2: `node --test` exits zero.'].join('\n');
+  return { ...s.packet, issues: s.packet.issues.map(issue => issue.key === 'TEAM-P1' ? { ...issue, description: body } : issue) };
 }
 
 function setup() {
@@ -117,3 +141,70 @@ test('response loss after each create, rewrite, or promotion produces exactly th
     assert.deepEqual(tracker.writes,control.writes);
   }
 });
+
+test('accepts Linear-normalized Markdown read-backs and resumes without rewriting them', async () => {
+  const s = setup(); const tracker = new FakeTracker(); tracker.linearMarkdown = true; const packet = linearShaped(s);
+  try { const result = await applyPlan(packet, { statePath: s.statePath, packetDirectory: s.directory, transport: tracker });
+    assert.equal(result.phase, 'complete');
+    const stored = tracker.rows.get(`issue:${ids.prepare}`)?.description as string;
+    assert.match(stored, /^\* AC-1: The snake\\_case flag/m); assert.match(stored, /\[example\.com\]\(<http:\/\/example\.com>\)/); assert.match(stored, new RegExp(`before ${result.map['TEAM-P2']}\\.`));
+    const writes = tracker.writes.length;
+    await applyPlan(packet, { statePath: s.statePath, packetDirectory: s.directory, transport: tracker });
+    assert.equal(tracker.writes.length, writes, 'a normalized match is adopted, not rewritten');
+  } finally { rmSync(s.directory, { recursive: true, force: true }); }
+});
+
+test('still rejects a read-back whose Markdown differs in substance', async () => {
+  const s = setup(); const tracker = new FakeTracker(); tracker.linearMarkdown = true;
+  tracker.wrongRead = (kind, _id, row) => kind === 'issue' && typeof row.description === 'string' ? { ...row, description: row.description.replace('AC-1', 'AC-9') } : row;
+  try { await assert.rejects(applyPlan(linearShaped(s), { statePath: s.statePath, packetDirectory: s.directory, transport: tracker }), /Tracker readback differs for Prepare/); }
+  finally { rmSync(s.directory, { recursive: true, force: true }); }
+});
+
+test('rejects a project description over 255 characters before any tracker call and points to content', async () => {
+  const s = setup(); const tracker = new FakeTracker(); tracker.linearMarkdown = true;
+  const long = { ...s.packet, project: { ...s.packet.project, description: 'x'.repeat(256) } };
+  try { await assert.rejects(applyPlan(long, { statePath: s.statePath, packetDirectory: s.directory, dryRun: true, transport: tracker }), /Project description is 256 characters; Linear accepts at most 255\. Put longer project text in content/);
+    await assert.rejects(applyPlan(long, { statePath: s.statePath, packetDirectory: s.directory, transport: tracker }), /at most 255/);
+    assert.equal(tracker.writes.length, 0);
+  } finally { rmSync(s.directory, { recursive: true, force: true }); }
+});
+
+test('writes long project text to content, rewrites its references, and verifies it after normalization', async () => {
+  const s = setup(); const tracker = new FakeTracker(); tracker.linearMarkdown = true;
+  const content = ['## Scope', ...Array.from({ length: 12 }, (_, n) => `- Outcome ${n} for example.com, delivered by TEAM-P1.`)].join('\n');
+  const packet = { ...s.packet, project: { ...s.packet.project, description: 'Short summary.', content } };
+  try { const result = await applyPlan(packet, { statePath: s.statePath, packetDirectory: s.directory, transport: tracker });
+    const project = tracker.rows.get(`project:${ids.project}`)!;
+    assert.ok(content.length > 255); assert.equal(project.description, 'Short summary.');
+    assert.match(project.content, new RegExp(`^\\* Outcome 0 for \\[example\\.com\\]\\(<http://example\\.com>\\), delivered by ${result.map['TEAM-P1']}\\.$`, 'm'));
+    assert.doesNotMatch(project.content, /TEAM-P1/);
+    const projectWrites = tracker.writes.filter(write => write.kind === 'project');
+    assert.equal(projectWrites.length, 2); assert.ok(Object.hasOwn(projectWrites[0].input, 'content')); assert.deepEqual(Object.keys(projectWrites[1].input), ['content']);
+  } finally { rmSync(s.directory, { recursive: true, force: true }); }
+});
+
+test('response loss with Linear-normalized storage still produces exactly the uninterrupted writes', async t => {
+  const fixture = setup(); const packet = linearShaped(fixture);
+  t.after(() => rmSync(fixture.directory, { recursive: true, force: true }));
+  const control = new FakeTracker(); control.linearMarkdown = true;
+  const reference = await applyPlan(packet, { ...fixture, transport: control });
+  for (let index = 1; index <= control.writes.length; index++) {
+    const tracker = new FakeTracker(); tracker.linearMarkdown = true; tracker.failAfter = index;
+    const options = { statePath: join(fixture.directory, 'linear-' + index + '.json'), transport: tracker };
+    await assert.rejects(applyPlan(packet, options), /response lost/);
+    tracker.failAfter = 0;
+    const result = await applyPlan(packet, options);
+    assert.deepEqual(result.map, reference.map);
+    assert.deepEqual(tracker.writes, control.writes, 'interruption after write ' + index);
+  }
+});
+
+test('rejects a read-back that drops an escape the draft has', async () => {
+  const s = setup(); const tracker = new FakeTracker();
+  const packet = { ...s.packet, issues: s.packet.issues.map(issue => issue.key === 'TEAM-P1' ? { ...issue, description: 'Run `echo` with \\* literally before TEAM-P2.' } : issue) };
+  tracker.wrongRead = (kind, _id, row) => kind === 'issue' && typeof row.description === 'string' ? { ...row, description: row.description.replace('\\*', '*') } : row;
+  try { await assert.rejects(applyPlan(packet, { statePath: s.statePath, packetDirectory: s.directory, transport: tracker }), /Tracker readback differs for Prepare/); }
+  finally { rmSync(s.directory, { recursive: true, force: true }); }
+});
+

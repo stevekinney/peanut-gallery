@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { relationGraphFindings } from './readiness-rules.ts';
 import { parseMarkdownDraft } from './readiness-markdown.ts';
+import { linearMarkdownMatches } from './linear-markdown.ts';
 import { createLinearTransport, type Kind, type Tracker, type Row } from './linear-plan-transport.ts';
 
 type Item = { key: string; id: string; expectedUpdatedAt?: string };
@@ -16,7 +17,7 @@ type Issue = Item & {
 type Relation = { id: string; type: 'blocks' | 'related' | 'duplicate'; issue: string; relatedIssue: string };
 export type PlanPacket = {
   version: 1; revision: string; workspaceId: string; teamId: string;
-  states: { backlogId: string; readyId: string }; project: Named;
+  states: { backlogId: string; readyId: string }; project: Named & { content?: string };
   milestones: (Named & { project?: string })[]; issues: Issue[]; relations: Relation[];
 };
 type Write = { step: string; kind: Kind; id: string; input: Row };
@@ -28,6 +29,15 @@ type State = {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const provisional = /(?<![\w-])[A-Z][A-Z0-9]*-P\d+(?![\w-])/g;
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
+/** Linear refuses a longer project description with `Argument Validation Error`. */
+export const projectDescriptionLimit = 255;
+/** Fields Linear stores as Markdown and rewrites on save. */
+const markdownFields = new Set(['description','content']);
+
+function checkProjectDescription(description: string | undefined) {
+  if (description !== undefined && description.length > projectDescriptionLimit)
+    throw Error(`Project description is ${description.length} characters; Linear accepts at most ${projectDescriptionLimit}. Put longer project text in content.`);
+}
 
 function relationsFor(key: string, relations: Relation[]) {
   const blockedBy: string[] = [], blocks: string[] = [], related: string[] = [];
@@ -53,9 +63,11 @@ function validate(packet: PlanPacket, directory: string) {
   if (!packet.project.name?.trim() || packet.milestones.some(m => !m.name?.trim() || (m.project !== undefined && m.project !== packet.project.key))) throw Error('Invalid project or milestone');
   const titles = [...packet.milestones.map(m => 'milestone:'+m.name), ...packet.issues.map(i => 'issue:'+i.title)];
   if (new Set(titles).size !== titles.length) throw Error('Duplicate drafted title in scope');
-  for (const item of items) {
-    if (item.description !== undefined && typeof item.description !== 'string') throw Error('Invalid body');
-    for (const key of item.description?.match(provisional) ?? []) if (!keys.has(key)) throw Error('Unknown provisional reference '+key);
+  if (packet.project.content !== undefined && typeof packet.project.content !== 'string') throw Error('Invalid project content');
+  checkProjectDescription(packet.project.description);
+  for (const text of [...items.map(item => item.description), packet.project.content]) {
+    if (text !== undefined && typeof text !== 'string') throw Error('Invalid body');
+    for (const key of text?.match(provisional) ?? []) if (!keys.has(key)) throw Error('Unknown provisional reference '+key);
   }
   for (const issue of packet.issues) {
     if (!/^[A-Z][A-Z0-9]*-P\d+$/.test(issue.key) || !issue.title?.trim() || !issue.description?.trim() ||
@@ -87,7 +99,9 @@ function validate(packet: PlanPacket, directory: string) {
 function matches(row: Row, fields: Row) {
   return Object.entries(fields).every(([k,v]) => Array.isArray(v)
     ? Array.isArray(row[k]) && JSON.stringify([...row[k]].sort()) === JSON.stringify([...v].sort())
-    : row[k] === v || ((row[k] === null || row[k] === undefined) && v === ''));
+    : row[k] === v || ((row[k] === null || row[k] === undefined) && v === '') ||
+      // Linear rewrites Markdown on save; accept the stored body only as the draft plus Linear's own rewrites.
+      (markdownFields.has(k) && typeof v === 'string' && linearMarkdownMatches(row[k] ?? '', v)));
 }
 
 export async function applyPlan(packet: PlanPacket, options: { statePath: string; dryRun?: boolean; transport: Tracker; packetDirectory?: string }): Promise<State> {
@@ -131,6 +145,7 @@ export async function applyPlan(packet: PlanPacket, options: { statePath: string
       if (!row && expected) throw Error('Previously observed item disappeared: '+title);
       state.checkpoints[step] = { before: row?.updatedAt ?? null }; save();
       if (!same) {
+        if (kind === 'project') checkProjectDescription(fields.description);
         // Never transfer an existing object between owners or projects.
         if (row && !matches(row,scopeForIdentity(kind,fields))) throw Error('Existing item belongs to another scope: '+title);
         const changes = Object.fromEntries(Object.entries(fields).filter(([k,v]) => !row || !matches(row,{[k]:v})));
@@ -147,7 +162,7 @@ export async function applyPlan(packet: PlanPacket, options: { statePath: string
       expectedTimes.set(item.id,checked.updatedAt); save();
     };
     const p = packet.project;
-    const projectFields = {teamIds:[packet.teamId],name:p.name,description:p.description ?? ''};
+    const projectFields = {teamIds:[packet.teamId],name:p.name,description:p.description ?? '',...(p.content !== undefined ? {content:p.content} : {})};
     await apply('project',p,'project',projectFields,{teamId:packet.teamId},p.name,true);
     const milestoneFields = (m: Named) => ({projectId:p.id,name:m.name,description:m.description ?? ''});
     for (const m of packet.milestones) await apply('milestone',m,'milestone',milestoneFields(m),{projectId:p.id},m.name,true);
@@ -167,8 +182,8 @@ export async function applyPlan(packet: PlanPacket, options: { statePath: string
       return state.map[k];
     });
     const finish = async (kind: Kind, item: Item, fields: Row, title: string) => {
-      const body = rewrite(fields.description);
-      if (body !== fields.description) await apply(kind,item,'rewrite',{...fields,description:body},{},title,false);
+      const bodies = Object.fromEntries([...markdownFields].filter(k => typeof fields[k] === 'string').map(k => [k,rewrite(fields[k])]));
+      if (Object.entries(bodies).some(([k,body]) => body !== fields[k])) await apply(kind,item,'rewrite',{...fields,...bodies},{},title,false);
     };
     await finish('project',p,projectFields,p.name);
     for (const m of packet.milestones) await finish('milestone',m,milestoneFields(m),m.name);

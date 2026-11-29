@@ -11,7 +11,7 @@ test('Linear transport uses filtered reads, paginated searches, flattened rows a
     const query = request.query;
     if (query.includes('VerifyWorkspace')) return Response.json({ data: { viewer: { organization: { id: 'workspace' } } } });
     if (query.includes('VerifyTeam')) return Response.json({ data: { team: { id: 'team', states: { nodes: [{ id: 'backlog', name: 'Backlog' }, { id: 'ready', name: 'Ready' }] } } } });
-    if (query.includes('ReadProject')) return Response.json({ data: { projects: { nodes: [{ id: request.variables.id, updatedAt: '1', name: 'Project', description: 'Text', teams: { nodes: [{ id: 'team' }] } }] } } });
+    if (query.includes('ReadProject')) return Response.json({ data: { projects: { nodes: [{ id: request.variables.id, updatedAt: '1', name: 'Project', description: 'Text', content: '## Scope', teams: { nodes: [{ id: 'team' }] } }] } } });
     if (query.includes('ReadRelation')) return Response.json({ data: { issueRelation: { id: request.variables.id, updatedAt: '1', type: 'blocks', issue: { id: 'a' }, relatedIssue: { id: 'b' } } } });
     if (query.includes('SearchProjects')) {
       assert.equal(request.variables.teamId, 'team');
@@ -25,11 +25,12 @@ test('Linear transport uses filtered reads, paginated searches, flattened rows a
   try {
     const tracker = createLinearTransport('test-key', 'https://linear.test/graphql');
     await tracker.verify('workspace', 'team', 'backlog', 'ready');
-    assert.deepEqual(await tracker.read('project', 'project-id'), { id: 'project-id', updatedAt: '1', teamIds: ['team'], name: 'Project', description: 'Text' });
+    assert.deepEqual(await tracker.read('project', 'project-id'), { id: 'project-id', updatedAt: '1', teamIds: ['team'], name: 'Project', description: 'Text', content: '## Scope' });
     assert.deepEqual(await tracker.read('relation', 'relation-id'), { id: 'relation-id', updatedAt: '1', type: 'blocks', issueId: 'a', relatedIssueId: 'b' });
     assert.deepEqual(await tracker.search('project', { teamId: 'team' }, 'Project'), ['p1', 'p2']);
     await tracker.write('project', 'project-id', { name: 'Project' }, false);
-    await tracker.write('project', 'project-id', { description: 'Changed' }, true);
+    await tracker.write('project', 'project-id', { description: 'Changed', content: '## Scope' }, true);
+    assert.equal((requests.find(request => request.query.includes('UpdateProject'))?.variables.input as Record<string, unknown>).content, '## Scope');
     assert.equal((requests.find(request => request.query.includes('CreateProject'))?.variables.input as Record<string, unknown>).id, 'project-id');
     assert.equal((requests.find(request => request.query.includes('UpdateProject'))?.variables.input as Record<string, unknown>).id, undefined);
   } finally { globalThis.fetch = originalFetch; }
