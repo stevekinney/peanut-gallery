@@ -45,6 +45,8 @@ Record model, effort, sandbox, folder, revision, prompt identity, commands, exit
 
 Check the proposed worker action against its charter. Return an out-of-scope write to the coordinator. A bounded read-only request can proceed after failed repairs. For an ambiguous narrative, use the [optional next-action screen](../planning/SKILL.md#next-action-screen).
 
+When a delegated change touches identity, persistence or bounded lookup work, choose the applicable [delivery controls](../delivery/references/worker-charter.md#controls-for-delegated-changes) for the worker charter and independent replay.
+
 ## Output
 
 Return an advisory verdict or local commit plus evidence packet, clearly labelled second-model input, answer, uncertainty, and primary verification. Include the exact question and what decision remains with the coordinator or owner.

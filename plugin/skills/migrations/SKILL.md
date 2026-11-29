@@ -29,6 +29,8 @@ Return the migration packet: inventory, staged issues, SQL or format change, fix
 
 ## Verification
 
+Use the [delivery controls](../delivery/references/worker-charter.md#controls-for-delegated-changes) for identities transformed by a migration, values that must survive an upgrade, and point operations with an explicit work bound.
+
 For a repeatable backfill, insert a row through the old writer between executions and read its derived value after the second run. For a transactional table rebuild, interrupt the sequence on a disposable copy at the destructive boundary, reopen it and query the old caller. Record the actual rows and the transaction boundary.
 
 Run syntax and schema checks, representative old/new reader and writer tests, empty/small/large fixtures, idempotent retry, interrupted backfill, constraint/index behavior, and restore or recovery rehearsal where promised. Verify applied migrations are immutable, destructive statements carry the required marker, and deployment order works against the exact candidate. Record exit codes, timing and row counts without claiming production success from a local rehearsal.
