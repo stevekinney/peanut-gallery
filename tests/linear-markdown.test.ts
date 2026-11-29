@@ -109,3 +109,17 @@ test('an indented code block stays exact, but list continuations do not', () => 
   assert.equal(normalize('- item\n\n    * nested\\_one'), normalize('* item\n    - nested_one'));
 });
 
+test('angle brackets around any link target are dropped', () => {
+  assert.equal(normalize('See [contract](<docs/contract.md>).'), normalize('See [contract](docs/contract.md).'));
+  assert.equal(normalize('See [below](<#acceptance-criteria>).'), normalize('See [below](#acceptance-criteria).'));
+  assert.notEqual(normalize('See [contract](<docs/other.md>).'), normalize('See [contract](docs/contract.md).'));
+});
+
+test('a backtick run with backticks later on the line is a code span, not a fence', () => {
+  const body = (bullet: string) => ['```echo```', '', `${bullet} after`].join('\n');
+  assert.equal(normalize(body('*')), normalize(body('-')));
+  assert.equal(normalize(body('*')), '```echo```\n- after');
+  // A tilde fence may carry backticks in its info string.
+  assert.equal(normalize(['~~~ `sh`', '* literal', '~~~'].join('\n')), ['~~~ `sh`', '* literal', '~~~'].join('\n'));
+});
+

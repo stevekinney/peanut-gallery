@@ -18,6 +18,8 @@
 const fenceOpen = /^(\s*(?:(?:[*+-]|\d+[.)])\s+)*)(`{3,}|~{3,})/u;
 const autoLink = /\[([^\]\n]+)\]\(<?([^()<>\s]+)>?\)/gu;
 const angleLink = /<((?:https?|mailto):[^<>\s]+)>/gu;
+// Linear wraps any link destination in angle brackets, whatever its scheme.
+const bracketedTarget = /\]\(<([^<>\n]*)>\)/gu;
 const escaped = /\\([!-/:-@[-`{-~])/gu;
 const bulletMarker = /^(\s*)[*+-] /u;
 // Code spans are swapped for these placeholders while prose rules run, then restored.
@@ -25,6 +27,7 @@ const placeholder = /\u0000(\d+)\u0000/gu;
 
 function prose(segment: string): string {
   return segment
+    .replace(bracketedTarget, ']($1)')
     .replace(autoLink, (link, text: string, target: string) => {
       const plain = text.replace(escaped, '$1');
       return [plain, `http://${plain}`, `https://${plain}`, `mailto:${plain}`].includes(target) ? plain : link;
@@ -84,7 +87,9 @@ export function normalizeLinearMarkdown(text: string): string {
   const flush = () => { if (lines.length) blocks.push(paragraph(lines.join('\n'))); lines = []; };
   for (let index = 0; index < source.length; index++) {
     const raw = source[index]!;
-    const open = fenceOpen.exec(raw);
+    const found = fenceOpen.exec(raw);
+    // A backtick fence's info string cannot contain backticks; such a line holds a code span.
+    const open = found && !(found[2]![0] === '`' && raw.slice(found[0].length).includes('`')) ? found : null;
     if (open) {
       flush();
       const marker = open[2]!;
