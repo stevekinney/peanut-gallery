@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import threading
+import tempfile
 import unittest
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,6 +31,23 @@ def verify(url, viewport, theme, expected, *options):
 
 
 class LayoutVerifierTest(unittest.TestCase):
+    def test_cleanup_failure_emits_one_unavailable_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            preload = Path(folder) / "cleanup-failure.cjs"
+            preload.write_text("""
+const fs = require('node:fs');
+const remove = fs.rmSync;
+fs.rmSync = (path, options) => {
+  remove(path, options);
+  if (String(path).includes('peanut-gallery-layout-')) throw Error('profile cleanup failed');
+};
+require('node:module').syncBuiltinESMExports();
+""")
+            run = subprocess.run(["node", "--require", str(preload), str(SCRIPT), FIXTURE.as_uri() + "?mode=good",
+                                  "--viewport", "768x1024", "--theme", "light"], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(json.loads(run.stdout), {"verdict": "unavailable", "error": "profile cleanup failed"})
+
     def test_squeezed_copyable_value_and_select(self):
         for theme in ["light", "dark"]:
             for viewport, query in [("768x1024", ""), ("1280x1024", "container=embedded")]:

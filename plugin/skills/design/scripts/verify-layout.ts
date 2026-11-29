@@ -173,8 +173,7 @@ async function run() {
         content: 'Copy control', width, reason: 'Clicking Copy did not put the exact visible value on the clipboard.' });
     }
     const verdict = result.findings.length ? 'block' : !result.rows || result.missing ? 'unavailable' : 'pass';
-    console.log(JSON.stringify({ verdict, ...result, copiedExactly, ...(verdict === 'unavailable' ? { error: 'No measurable text in one or more selected rows. Check selectors and page state.' } : {}) }));
-    return verdict === 'pass' ? 0 : verdict === 'block' ? 1 : 2;
+    return { verdict, ...result, copiedExactly, ...(verdict === 'unavailable' ? { error: 'No measurable text in one or more selected rows. Check selectors and page state.' } : {}) };
   } catch (error) {
     throw stopped.signal.aborted ? stopped.signal.reason : error;
   } finally {
@@ -185,7 +184,11 @@ async function run() {
   }
 }
 
-try { process.exitCode = await run(); }
+try {
+  const receipt = await run();
+  console.log(JSON.stringify(receipt));
+  process.exitCode = receipt.verdict === 'pass' ? 0 : receipt.verdict === 'block' ? 1 : 2;
+}
 catch (error) {
   console.log(JSON.stringify({ verdict: 'unavailable', error: error instanceof Error ? error.message : String(error) }));
   process.exitCode = 2;

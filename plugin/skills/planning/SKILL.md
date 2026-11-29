@@ -35,7 +35,7 @@ Keep one Markdown draft per issue under the repository's root-anchored Git ignor
 
 ## Next-action screen
 
-For delegation, installation or delivery, first check the actual authority, files or gate status. If a narrative still warrants a separate advisory read, run `node scripts/typed-judgments.ts --next-action` from this skill directory. Send JSON with a single `state` string naming the proposed next action, the applicable constraint, and the observed evidence. A yes flags a change needed before proceeding. Verify the answer against the charter, installer or delivery gate. A quiet answer grants no permission. Continue manual review on unavailable or unsettled results.
+For delegation, installation or delivery, first check the actual authority, files or gate status. If a narrative still warrants a separate advisory read, run `node scripts/typed-judgments.ts --host codex --next-action` from this skill directory (use `--host claude` in Claude Code). Send `{"state":"…"}` naming the proposed next action, applicable constraint and observed evidence. For an authorized Jev screen, add `--allow-jev`; a confident yes flags correction, a confident no ends the optional read, and an unavailable or unsettled answer falls through to the selected signed-in host. Add `--allow-openrouter` only with separate authorization. Verify the answer against the charter, installer or delivery gate. A quiet answer grants no permission. Continue manual review on unavailable or unsettled results.
 
 ## Output
 

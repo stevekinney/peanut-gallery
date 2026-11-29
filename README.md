@@ -49,6 +49,12 @@ The last four workflows are provisional. Evaluate them against your own cases be
 
 The coordinator owns tracker writes and routes product decisions to the owner. Give `junior-engineer` the full draft and blocker context; it identifies decisions that could change the result. Give `stickler` the agreed contract, exact candidate and evidence per criterion; it reports what passed, failed, lacks proof or falls due later. Give `visual-reviewer` a pinned design and labeled captures; it reports findings by row and requests missing views.
 
+## Model routing
+
+Start bounded implementation with a native worker and an independent executable check. One fresh repair can use the failed observations before the full grader runs again. Use a stronger coordinator when finding the relevant boundary is the work. Required reviewers, current-candidate evidence, and owner decisions still govern delivery.
+
+For interface work, measure the layout first. With task-specific permission to share the named PNGs, the [design skill](plugin/skills/design/SKILL.md) can ask DeepSeek Flash for a second read. Either host continues with its native visual reviewer when the optional provider is unavailable. [Matched routing trials](evaluations/native-routing-study.md).
+
 ## Screen draft criteria
 
 Planning can batch yes/no questions about a draft. With Node.js 24 or newer, try this from the checkout:

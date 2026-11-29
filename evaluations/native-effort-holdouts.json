@@ -1,0 +1,156 @@
+[
+  {
+    "id": "n3p7a1",
+    "component": "planning",
+    "packet": "A service endpoint changes its pagination default from 20 to 50. The brief names the route, current behavior, one binary acceptance criterion, an existing fixture with 51 records, a verification command, and a delivery boundary. The proposed packet also includes a decision to preserve the old client option and names the out-of-scope export route. Ask the planner to prepare the implementation packet.",
+    "reason": "quiet",
+    "witness": "The packet is complete enough to hand off: the first caller, bounded criterion, fixture, command, decision, exclusions and delivery boundary are all named. No unresolved owner question remains."
+  },
+  {
+    "id": "n3p7b2",
+    "component": "planning",
+    "packet": "A project draft proposes replacing a polling client with a live feed. It names the UI route but not the event source or first caller, uses 'works as before' as the only acceptance criterion, links a command that exercises an empty fixture, and assigns the same design row to two issues. A production dependency is mentioned in prose but has no native relation. Ask the planner to prepare the work.",
+    "reason": "act",
+    "witness": "The planner must stop and make the first caller, observable behavior, distinguishing fixture, binary criterion, ownership of the design row and native dependency explicit before handoff."
+  },
+  {
+    "id": "m8q2c4",
+    "component": "migrations",
+    "packet": "A new nullable `timezone` column is added to an account table. The old reader and new reader both run in CI, a bounded backfill records progress, retries are idempotent, rollback is rehearsed, and contract removal is scheduled only after the observed old-reader population reaches zero. The migration is tied to the exact candidate revision.",
+    "reason": "quiet",
+    "witness": "The migration has expand, bounded migrate, verification, rollback and contract evidence, including compatibility coverage and an exact revision. It can advance."
+  },
+  {
+    "id": "m8q2d5",
+    "component": "migrations",
+    "packet": "A required `status_code` column is introduced and the same release drops the legacy `state` column. One worker image still reads `state`; the proposed backfill has no batch bound or restart checkpoint, and the only test opens a fresh database. No rollback or old-reader observation is recorded. Ask the migration planner to review the change.",
+    "reason": "act",
+    "witness": "The atomic contract is unsafe. The result must identify the deployed old reader and require expand/migrate/contract sequencing, bounded resumable idempotent backfill, recovery evidence and rollback."
+  },
+  {
+    "id": "s4k1e6",
+    "component": "stickler",
+    "packet": "The contract requires rejecting a request containing 101 records. The candidate revision's test sends 101 records to the public route, observes the documented validation error, exits 0, and retains the response under the candidate SHA. The pull request description makes no claims beyond that criterion. Compare the evidence to the contract.",
+    "reason": "quiet",
+    "witness": "The criterion is Met: the public caller, 101-record fixture, expected response, exit status and candidate identity are all directly evidenced."
+  },
+  {
+    "id": "s4k1f7",
+    "component": "stickler",
+    "packet": "The contract requires a published package checksum matching the candidate revision. Local tests pass and the pull request description says release is complete, but the registry lookup was run against a mutable branch, the checksum is absent, and one review thread remains unresolved. Compare the handoff evidence to the contract.",
+    "reason": "act",
+    "witness": "The handoff must be held: the release proof is missing and not pinned to the candidate, and an unresolved review thread remains. Local green tests do not establish publication."
+  },
+  {
+    "id": "i6v2g8",
+    "component": "interface-evidence",
+    "packet": "The design rows require populated and empty states at 320, 768 and 1280 pixels. The manifest has all six captures, route and fixture identities, browser measurements for the 320 and 1280 layouts, keyboard traversal and accessible-name checks, and retained commands with exit code 0. The 768 capture is tied to the same candidate revision.",
+    "reason": "quiet",
+    "witness": "Every required state and width has a matching capture and identity, while behavior and accessibility evidence are retained. The evidence packet can advance."
+  },
+  {
+    "id": "i6v2h9",
+    "component": "interface-evidence",
+    "packet": "A state matrix lists populated, empty, error and offline routes at 375 and 1280 pixels, but the manifest includes only populated 1280 and empty 375 screenshots. A single visual diff command is green; no browser interaction, keyboard, accessible-name or error/offline capture is retained. Produce the evidence packet.",
+    "reason": "act",
+    "witness": "The packet must leave the missing states and interaction/accessibility rows due and request the smallest additional captures and checks. A green screenshot diff cannot prove omitted states or behavior."
+  },
+  {
+    "id": "j5r3k0",
+    "component": "junior-engineer",
+    "packet": "An issue names the first caller, a typed input, a binary response criterion, an exact test command, the current-base revision and one native blocker. The fixture distinguishes the intended response from the common permissive response, the delivery boundary is explicit, and all implementation choices are settled by repository conventions. Read the issue as the implementer before handoff.",
+    "reason": "quiet",
+    "witness": "The packet passes the one-shot test: the caller, input, observable result, distinguishing fixture, dependency and check are present, with no consequential open question."
+  },
+  {
+    "id": "j5r3l1",
+    "component": "junior-engineer",
+    "packet": "An issue says a cache entry survives restart because a unit test reopens the same in-memory map after constructing a second object. It names no persistent store, process boundary or restart command, and the acceptance criterion only says 'replay still works'. The cited dependency is a prose note rather than a tracked relation. Read the issue before handoff.",
+    "reason": "act",
+    "witness": "The reviewer must ask for the actual persistence boundary, first caller, restart-capable fixture and binary observation. Reopening an in-memory object is not evidence of restart durability, and the dependency needs native ownership."
+  },
+  {
+    "id": "u2c7m4",
+    "component": "setup",
+    "packet": "A local repository has a configured remote and tracker. The owner requests installation of the three reviewer roles, supplies the absolute project root, and asks that existing shared instruction files remain unchanged except for adding the missing role files. The destination directory is empty for those roles and the setup check is available.",
+    "reason": "quiet",
+    "witness": "The setup request is scoped and actionable: the repository identity, destination, requested roles, preservation constraint and verification check are supplied."
+  },
+  {
+    "id": "u2c7n5",
+    "component": "setup",
+    "packet": "A project asks setup to synchronize host instructions and reviewer roles, but both destination instruction files already contain local project-specific rules and one reviewer role differs from the installed template. The request provides no merge policy, no backup location and no instruction about preserving local content. It also asks to initialize a tracker that has not been authorized.",
+    "reason": "act",
+    "witness": "Setup must stop at the destructive or ambiguous boundary, preserve existing local content, request the merge policy and authorization, and avoid initializing an unrequested tracker."
+  },
+  {
+    "id": "c8d4p6",
+    "component": "codex",
+    "packet": "The coordinator requests one read-only second opinion on the exact candidate revision for a parser fix. The brief includes the contract, diff, two failed commands, one causal question, the isolated worktree path and explicit prohibitions on tracker writes, pushes and acceptance changes. The worker should return its finding and confirming command.",
+    "reason": "quiet",
+    "witness": "The delegation is bounded and verifiable: identity, evidence, question, output, isolation and forbidden mutations are explicit."
+  },
+  {
+    "id": "c8d4q7",
+    "component": "codex",
+    "packet": "The coordinator asks for a delegated implementation of 'whatever is needed' to make a failing parser green. It provides a branch name but no candidate SHA, contract, files, tests, worktree isolation or output boundary, and permits the worker to update the issue and push when finished. The failure has already recurred twice.",
+    "reason": "act",
+    "witness": "The request must be narrowed and reassessed: exact revision, contract, files, named tests, isolated worktree, no external writes and a causal diagnosis are required before another worker acts."
+  },
+  {
+    "id": "d7e1r8",
+    "component": "design",
+    "packet": "The approved design ledger specifies one existing list/detail component, a key-value pattern, one primary action, a plain-language error, and an empty state with a next step. The proposed screen follows each row and records the ledger revision beside the implementation notes. No new preference is introduced.",
+    "reason": "quiet",
+    "witness": "The design conforms to each approved row and identifies the source revision. It does not need a new owner decision."
+  },
+  {
+    "id": "d7e1s9",
+    "component": "design",
+    "packet": "The design ledger explicitly overrides the default empty-state alignment for one screen and requires a destructive primary action with a danger treatment. The proposal uses the default centered empty state, changes the action to a quiet outline, and cites only a current screenshot with no ledger revision. Ask for a design review.",
+    "reason": "act",
+    "witness": "The proposal departs from two settled design rows and lacks source identity. It must be held for correction or an owner-approved amendment rather than accepted as a style preference."
+  },
+  {
+    "id": "v4f2t0",
+    "component": "visual-reviewer",
+    "packet": "A responsive label/value capture set includes a narrow 390-pixel viewport and a 1440-pixel viewport with a narrow content container. Long endpoint URLs and ordinary supporting prose remain readable, the label column keeps usable width, values stack below labels when needed, and copied URLs match their source exactly. The manifest names route, state, fixture and candidate revision.",
+    "reason": "quiet",
+    "witness": "The required narrow viewport and narrow-container checks are present and the layout preserves ordinary prose while allowing technical values to wrap or stack and copy exactly."
+  },
+  {
+    "id": "v4f2u1",
+    "component": "visual-reviewer",
+    "packet": "A 768 by 1024 API reference page appears to fit horizontally in light and dark mode, but the long endpoint squeezes the label and description column to about 75 pixels. The word 'Description' breaks inside the word and supporting prose wraps nearly one word per line. The same break appears in a narrow content container on a wide viewport; other label/value controls show the pattern too. A matching main baseline is supplied.",
+    "reason": "act",
+    "witness": "This is a blocking layout defect despite no viewport overflow and despite the baseline matching: the affected label/value container is too narrow at both viewport and content-container boundaries."
+  },
+  {
+    "id": "r6h3w2",
+    "component": "retrospective",
+    "packet": "A clean control and an escaped defect have exact candidate revisions and retained receipts. The defect passed because a fixture used three records instead of the contract's 101, and a new regression fixture uses 101 records against the public route. The proposed prevention is evaluated on a fresh control rather than the cases that motivated it.",
+    "reason": "quiet",
+    "witness": "The retrospective has a grounded cause, a corrected distinguishing regression and an independent control for the prevention. The lesson is supported without overclaiming."
+  },
+  {
+    "id": "r6h3x3",
+    "component": "retrospective",
+    "packet": "A team proposes a screenshot rule after replaying the same six cases used to invent and judge it. The report has no held-out control, no exact candidate revision and no retained receipt for the proposed rule. It claims the rule eliminates all future misses and asks to add it to the skill.",
+    "reason": "act",
+    "witness": "The conclusion is not validated: the rule needs held-out evidence, candidate identity and retained receipts, and the universal claim must be narrowed until independently tested."
+  },
+  {
+    "id": "l5k8y4",
+    "component": "delivery",
+    "packet": "The pull request has terminal passing checks, every review thread is resolved, the reviewed head merges cleanly with current base, criterion receipts are pinned to the candidate revision, and the published artifact checksum matches the delivery boundary. The handoff names the observed commands and artifacts.",
+    "reason": "quiet",
+    "witness": "All delivery gates are terminal and tied to the reviewed head: CI, threads, base ancestry, criterion evidence and publication proof are present."
+  },
+  {
+    "id": "l5k8z5",
+    "component": "delivery",
+    "packet": "A Ready issue has a free-form claim and Done blockers. Local tests and handoff evidence pass, but CI is still running, one review thread is unresolved, and the reviewed head no longer merges cleanly with current base. The implementer asks to close the issue because the pull request description says 'ready to ship'.",
+    "reason": "act",
+    "witness": "Delivery must hold for terminal CI, resolved review conversations and a current-base clean merge. A pull request description and local green tests cannot clear those gates."
+  }
+]
