@@ -9,13 +9,13 @@ Delivery is a sequence of evidence gates, not a confidence report. The implement
 
 ## Trigger
 
-Use when a Ready issue becomes eligible, when a candidate is ready for handoff, when review finds a correction, or when a pull request is open. Recheck all gates after a contract, base, dependency, or candidate change.
+Use when a Ready issue becomes eligible, when a candidate is ready for handoff, when review finds a correction, or when a pull request is open. Reassess gate applicability after a contract, base, dependency, or candidate change. Repeat checks when relevant inputs change, equivalence is uncertain, or the gate requires the new head.
 
-For a project, a list of issues, or a request to take the next Ready task, follow the [project loop](references/project-loop.md). It covers Linear reads, batch selection, fresh worker contexts, CI reuse and recovery. Use the current host’s native models unless the owner explicitly opts this run into OpenRouter.
+For projects and issue queues, follow the [project loop](references/project-loop.md). Use native models unless the owner opts into OpenRouter.
 
 ## Inputs
 
-Take the Ready issue, current base commit, native blockers and their states, worker charter, repository instructions, required commands, design revision and ledger where relevant, and any prior evidence with revision identity. Never treat a branch name as the base identity.
+Take the Ready issue, pinned base commit, blockers and states, worker charter, repo rules, required checks, applicable design ledger and revision-bound evidence.
 
 Give a bounded issue with a clear executable acceptance check directly to one native implementer. The coordinator reruns the complete oracle after the worker handoff. Permit one bounded repair from concrete oracle findings, then regrade every case; escalate to the strong coordinator when the repair fails or discovering the relevant caller, lifecycle or environment boundary is itself the work. A partial green witness never clears the delivery boundary.
 
@@ -25,11 +25,11 @@ Before creating a remote claim, pushing a branch or opening a pull request, run 
 
 ## Procedure
 
-Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+Use file tools for reads and writes. For shell listings, use `command ls`.
 
 Select only Ready issues whose native blockers are Done and whose claim is free. Order by owner priority, longest chain of unfinished dependents, earlier milestone, one-way-door risk and time spent Ready. Skip file overlaps with active workers. Use the project's atomic claim mechanism before editing. When using Git claims, atomically create `refs/claims/<issue>` at the base commit through the create-reference API. On GitHub, confirm an existing ref after HTTP 422 and leave its claim with the holder. The coordinator records the holder, revision and lease in the tracker. A worker returns its checkpoint to the coordinator. Recheck premises at claim: unchanged cited symbols retain evidence; changed symbols require path/symbol and test checks, and changed behavior claims require a focused reading. On failure release the claim, identify the breaking commit, and return the issue to Backlog.
 
-Fetch the remote base before creating an isolated branch or worktree. Stage explicit paths only. Inspect the staged diff and keep repository-owned paths relative and sources cited by title. Preserve the contract; record reversible implementation choices in the checkpoint. Run local checks before discretionary CI and before opening the pull request. Capture required walkthroughs locally. The checkpoint records candidate revision, commands, exit codes, fixtures, observations, and unresolved questions—never rewrite approved expectations with actual results.
+Fetch the remote base and start each delivery candidate from the pinned revision. Check that the candidate contains any shared prerequisite absent from that base, or land the prerequisite first. Stage explicit paths only. Inspect the staged diff and keep repository-owned paths relative and sources cited by title. Preserve the contract; record reversible implementation choices in the checkpoint. Run local checks before discretionary CI and before opening the pull request. Capture required walkthroughs locally. The checkpoint records candidate revision, commands, exit codes, fixtures, observations, and unresolved questions—never rewrite approved expectations with actual results.
 
 At handoff, compare candidate IDs, required counts, receipt presence, command exits and the due stage directly. Give mixed packets and raw logs to the existing reviewer in one read. For an isolated narrative observation that would otherwise require its own extra read, the coordinator may use the [typed judgment script](../planning/scripts/typed-judgments.ts) to ask one fixed question about the stated observation. In a project loop use the [host-restricted invocation](references/project-loop.md#model-policy), including for nested skills. For a standalone handoff follow the [planning skill’s provider and advisory rules](../planning/SKILL.md). A signal can direct the next check. Only the actual artifact or named approver can satisfy the criterion.
 
