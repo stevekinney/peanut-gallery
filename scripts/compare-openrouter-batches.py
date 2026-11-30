@@ -11,7 +11,7 @@ import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-HELPER = ROOT / "plugin/skills/planning/scripts/openrouter.ts"
+HELPER = ROOT / "scripts/openrouter-study-client.ts"
 # Explicit upper limits in USD/million input and output tokens; fixed request charges must be zero.
 PRICES = {
     "upstage/solar-mini-4-5": (.03, .09), "qwen/qwen3.5-9b": (.10, .20),

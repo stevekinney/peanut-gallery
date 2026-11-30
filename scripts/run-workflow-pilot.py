@@ -30,26 +30,6 @@ def measure(args, case, instructions):
     try:
         with tempfile.TemporaryDirectory(prefix="peanut-gallery-pilot-") as temporary:
             folder = Path(temporary)
-            if args.host == "jev":
-                # Measure only Jev. A missing key or failed request cannot spend a fallback call in this arm.
-                node = subprocess.check_output(["node", "-p", "process.execPath"], cwd=folder, env=env, text=True).strip()
-                question = "Does this case require material correction, more evidence or escalation?"
-                payload = json.dumps({"state": instructions + "\n\n" + case["packet"], "questions": [question]})
-                row["promptSha256"] = hashlib.sha256(payload.encode()).hexdigest()
-                env["PATH"] = temporary
-                if "TYPESAFE_API_KEY" in os.environ:
-                    env["TYPESAFE_API_KEY"] = os.environ["TYPESAFE_API_KEY"]
-                result = subprocess.run([node, str(ROOT / "plugin/skills/planning/scripts/typed-judgments.ts")],
-                                        cwd=folder, env=env, input=payload, capture_output=True, text=True,
-                                        timeout=120, check=True)
-                receipt = json.loads(result.stdout)
-                if receipt.get("provider") != "jev":
-                    raise ValueError("wrong provider")
-                answer = receipt["answers"][0]
-                row["probability"] = answer["probability"]
-                row["verdict"] = {"yes": "act", "no": "quiet", "unsettled": "unavailable"}[answer["verdict"]]
-                row["latencyMs"] = round(1000 * (time.monotonic() - start))
-                return row
             if args.host == "claude":
                 command = ["claude", "-p", "--model", args.model, "--effort", args.effort, "--output-format", "json",
                            "--json-schema", json.dumps(RESPONSE), "--tools", "", "--strict-mcp-config", "--mcp-config",
@@ -100,7 +80,7 @@ def main():
     cases = json.loads((ROOT / "evaluations/workflow-trials.json").read_text())
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=["workflow-trials", "finding-intake-trials"], default="workflow-trials")
-    parser.add_argument("--host", choices=["claude", "codex", "jev"], required=True)
+    parser.add_argument("--host", choices=["claude", "codex"], required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--effort", required=True)
     parser.add_argument("--component", choices=sorted({c["component"] for c in cases}), required=True)
@@ -110,8 +90,6 @@ def main():
         if args.component != "planning":
             parser.error("finding-intake-trials evaluates the planning skill")
         cases = json.loads((ROOT / "evaluations/finding-intake-trials.json").read_text())
-    if args.host == "jev" and (args.model, args.effort) != ("jev-1.14.0", "none"):
-        parser.error("the Jev arm uses --model jev-1.14.0 --effort none")
     if args.replicate < 1:
         parser.error("--replicate must be positive")
     definition = ROOT / "plugin" / "skills" / args.component / "SKILL.md"

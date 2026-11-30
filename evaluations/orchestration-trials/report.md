@@ -6,7 +6,7 @@ This small study used four public synthetic issue packets—clean handoff, missi
 
 Each case was run in a fresh temporary read-only context through signed-in Claude Code with its default model, signed-in Codex with its default native model, and the explicitly opted-in OpenRouter delegation path using `google/gemini-2.5-flash-lite`. The prompt required structured `decision`, `handoff`, `retry`, and `reason` fields. The four native calls per host and four OpenRouter calls were independent. The packaged planning helper was also exercised with `--host codex --allow-openrouter` and a one-question public packet. The direct API receipts identify the returned model; the delegate records the requested slug.
 
-Run the trials in a credentialed environment, writing each repeat to a new output directory.
+Run the original mixed-provider trial from its historical checkout, in a credentialed environment with a new output directory for each repeat. The packaged helper command below requires the historical helper available at `ca21792e6f1c95f74a86b5074b0b33d8ab0c086b`.
 
 ```sh
 python3 -B evaluations/orchestration-trials/run.py --arms native --output /tmp/delivery-native-repeat

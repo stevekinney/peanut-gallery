@@ -122,7 +122,10 @@ try {
   for (const [host, installed] of [['Claude Code', claude.installPath], ['Codex', codex.installedPath]]) {
     const status = JSON.parse(run(process.execPath, join(installed, 'skills/setup/scripts/status.ts')));
     assert.deepEqual(status, {
-      providers: { jev: false, openRouter: false },
+      boundedModels: {
+        claude: { provider: 'haiku', model: 'claude-haiku-5-5', effort: 'low' },
+        codex: { provider: 'luna', model: 'gpt-6-luna', effort: 'low' },
+      },
       merge: { state: 'no-github-repository-specified' },
     });
     const example = (id: string, blockers: string[]) => ({ id, blockers, paths: [id], state: 'Ready', claimed: false, priority: 2 });
@@ -135,10 +138,10 @@ try {
     assert.deepEqual(selection.forecast, [['child']]);
     assert.deepEqual(selection.blocked.waiting, ['blocker-not-done:duplicate']);
     console.log(host + ' selected independent Ready issues and held the dependent issue for a later wave.');
-    execFileSync(process.execPath, ['--test', join(repository, 'tests/behavior-review.test.ts'), join(repository, 'tests/design-image-review.test.ts'), join(repository, 'tests/readiness.test.ts'), join(repository, 'tests/merge-guard.test.ts'), join(repository, 'tests/push-identity.test.ts'), join(repository, 'tests/plan-apply-cli.test.ts')], {
+    execFileSync(process.execPath, ['--test', join(repository, 'tests/readiness.test.ts'), join(repository, 'tests/merge-guard.test.ts'), join(repository, 'tests/push-identity.test.ts'), join(repository, 'tests/plan-apply-cli.test.ts')], {
       cwd: project, env: { ...env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
     });
-    execFileSync(process.execPath, ['--test', '--test-name-pattern=Jev-first', join(repository, 'tests/typed-judgments.test.ts')], {
+    execFileSync(process.execPath, ['--test', join(repository, 'tests/typed-judgments.test.ts')], {
       cwd: project, env: { ...env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
     });
     execFileSync('python3', ['-B', join(repository, 'tests/test_layout_verifier.py')], {

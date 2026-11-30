@@ -11,7 +11,7 @@ Delivery is a sequence of evidence gates, not a confidence report. The implement
 
 Use when a Ready issue becomes eligible, when a candidate is ready for handoff, when review finds a correction, or when a pull request is open. Reassess gate applicability after a contract, base, dependency, or candidate change. Repeat checks when relevant inputs change, equivalence is uncertain, or the gate requires the new head.
 
-For projects and issue queues, follow the [project loop](references/project-loop.md). Use native models unless the owner opts into OpenRouter.
+For projects and issue queues, follow the [project loop](references/project-loop.md). Use the signed-in host for bounded work.
 
 ## Inputs
 
@@ -31,7 +31,7 @@ Select only Ready issues whose native blockers are Done and whose claim is free.
 
 Fetch the remote base and start each delivery candidate from the pinned revision. Check that the candidate contains any shared prerequisite absent from that base, or land the prerequisite first. Stage explicit paths only. Inspect the staged diff and keep repository-owned paths relative and sources cited by title. Preserve the contract; record reversible implementation choices in the checkpoint. Run local checks before discretionary CI and before opening the pull request. Capture required walkthroughs locally. The checkpoint records candidate revision, commands, exit codes, fixtures, observations, and unresolved questions—never rewrite approved expectations with actual results.
 
-At handoff, compare candidate IDs, required counts, receipt presence, command exits and the due stage directly. Give mixed packets and raw logs to the existing reviewer in one read. For an isolated narrative observation that would otherwise require its own extra read, the coordinator may use the [typed judgment script](../planning/scripts/typed-judgments.ts) to ask one fixed question about the stated observation. In a project loop use the [host-restricted invocation](references/project-loop.md#model-policy), including for nested skills. For a standalone handoff follow the [planning skill’s provider and advisory rules](../planning/SKILL.md). A signal can direct the next check. Only the actual artifact or named approver can satisfy the criterion.
+At handoff, compare candidate IDs, required counts, receipt presence, command exits and the due stage directly. Give mixed packets and raw logs to the existing reviewer in one read. For an isolated narrative observation that would otherwise require its own extra read, the coordinator may use the [typed judgment script](../planning/scripts/typed-judgments.ts) to ask one fixed question about the stated observation. In a project loop use the [host-restricted invocation](references/project-loop.md#model-policy), including for nested skills. For a standalone handoff follow the [planning skill’s advisory rules](../planning/SKILL.md). A signal can direct the next check. Only the actual artifact or named approver can satisfy the criterion.
 
 For a refactor or another claim that public behavior is preserved, run the [behavior review](#behavior-review) before handing the evidence to the reviewer.
 
@@ -45,13 +45,9 @@ After every push to an open pull request, explicitly re-request each review bot 
 
 ## Behavior review
 
-In a native-only project loop, perform the check in the current host as described below. For an authorized external review, from the candidate checkout pipe the minimum authorized review packet to `node <delivery-skill-directory>/scripts/review-behavior.ts first --allow-openrouter`. Include the exact base and head commits, the public entry point, the preservation contract, relevant paths and available comparison commands. Use OpenRouter only for a checkout authorized for the external worker to read. Without the opt-in flag the helper returns control to the current host even when a key is present. This route uses the Codex CLI for read-only shell access from either host.
+Run a direct comparison first in the current host. Pin the base and candidate, public entry point, preservation contract, and relevant paths and commands. If there is a separate bounded search for evidence, give a read-only native worker those inputs and ask for a contract-valid counterexample or an exhaustive finite-domain comparison.
 
-GLM proposes a distinguishing input or checks the entire finite domain. On `verify-evidence`, independently replay the evidence at the named revisions. Block on a contract-valid input with a reproducible, contract-breaking difference, including a changed exception. Clear the preservation claim when the contract defines a finite domain and the comparison covers every distinct valid input, with the expected count and matching public outcomes. Record both outcomes or the enumeration receipt. A passing sample, model verdict, or count without coverage leaves the claim open.
-
-Only when replay rejects a `verify-evidence` receipt from GLM, save that receipt and run `node <delivery-skill-directory>/scripts/review-behavior.ts inconclusive <first-receipt.json> --allow-openrouter` with the original packet on stdin. The helper automatically tries Sonnet when GLM cannot run, returns incomplete evidence, or reports an unbounded domain without a counterexample. Use the explicit second stage when independent replay rejects a seemingly decisive GLM result. On `finish-in-current-host`, the provider sequence is complete. Replay Sonnet’s evidence using the same checks. Bring any argument for unbounded equivalence to the required reviewer with its assumptions. Never repeat the Sonnet stage for a Sonnet result.
-
-On `review-in-current-host` (missing key, unavailable CLI, or failed providers), continue directly in the current signed-in Claude Code or Codex session. Trace the caller, run the differential check or finite enumeration locally, and retain the same receipts. If evidence remains insufficient, mark the criterion Unverifiable and hold handoff. The required stickler review still runs for a completed packet.
+Replay a reported counterexample against both revisions, including changed exceptions. A reproducible contract-breaking difference blocks the handoff. Clear a finite-domain preservation claim only when the comparison covers every distinct valid input and records the expected count and matching public outcomes. Escalate an unbounded or ambiguous boundary to the coordinator and required reviewer with the observed results and assumptions. A model verdict or green sample alone leaves the claim unverified.
 
 For identity, preservation and bounded lookup work, use the [worker charter controls](references/worker-charter.md#controls-for-delegated-changes).
 

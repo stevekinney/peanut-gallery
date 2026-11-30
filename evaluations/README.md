@@ -36,7 +36,7 @@ python3 scripts/run-workflow-pilot.py --component junior-engineer --host claude 
 node scripts/compare-workflow-runs.ts --baseline "$results/baseline.jsonl" --candidate "$results/candidate.jsonl"
 ```
 
-Use `--host codex --model gpt-6-luna --effort low` for a signed-in Codex arm. Use `--host jev --model jev-1.14.0 --effort none` with the TypeSafe credential available to measure Jev alone. Jev supplies a direction and probability. An unsettled response counts against decision coverage. The pilot writes one JSON line per case, including failures, and exits 1 if an arm cannot decide every case. Ordinary plugin use still follows the signed-in fallback chain.
+Use `--host codex --model gpt-6-luna --effort low` for a signed-in Codex arm. The earlier Jev-only arm runs from its historical checkout at `ca21792e6f1c95f74a86b5074b0b33d8ab0c086b`.
 
 ## Private research replay
 
@@ -66,13 +66,13 @@ The [whole-flow study](whole-flow-study.md) compares the cost and outcome of sig
 
 ## OpenRouter model comparison study
 
-The [next-action experiment](workflow-screen-study.md) replays Gemini’s four missed decisions and compares prompts and conditional confirmation on fresh holdouts. The [OpenRouter study](openrouter-study.md) records model selection, matched costs and held-out results. The production-helper runner supports the existing `development`/`holdout` studies plus `workflow` (all 22 public workflow trials with current component instructions) and `transfer` (six fresh blinded positive/negative holdouts). Dry-run is zero-network:
+The [next-action experiment](workflow-screen-study.md) replays Gemini’s four missed decisions and compares prompts and conditional confirmation on fresh holdouts. The [OpenRouter study](openrouter-study.md) records model selection, matched costs and held-out results. The standalone research runner supports the existing `development`/`holdout` studies plus `workflow` (all 22 public workflow trials with current component instructions) and `transfer` (six fresh blinded positive/negative holdouts). Dry-run is zero-network:
 
 ```sh
 python3 scripts/compare-openrouter-batches.py --output /tmp/peanut-gallery-study --usd-ceiling 2 --models google/gemini-2.5-flash-lite openai/gpt-4.1-nano deepseek/deepseek-v3.2 --split transfer --dry-run
 ```
 
-Live calls use the isolated planning OpenRouter helper, enforce provider `max_price`, reserve a locked budget before dispatch, and retain reservations when a charge is missing. Provide `OPENROUTER_API_KEY`; reuse the same output directory for every split sharing a spend ceiling and never pass private corpus paths or answer keys:
+Live calls use the research-only OpenRouter client, enforce provider `max_price`, reserve a locked budget before dispatch, and retain reservations when a charge is missing. Provide `OPENROUTER_API_KEY`; reuse the same output directory for every split sharing a spend ceiling and never pass private corpus paths or answer keys:
 
 ```sh
 python3 scripts/compare-openrouter-batches.py --output /tmp/peanut-gallery-workflow --usd-ceiling 2 --models google/gemini-2.5-flash-lite openai/gpt-4.1-nano deepseek/deepseek-v3.2 --split workflow --mode single --replicate 1

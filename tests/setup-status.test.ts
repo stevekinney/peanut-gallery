@@ -12,7 +12,7 @@ const base = 'a'.repeat(40);
 const directory = 'b'.repeat(40);
 const blob = 'c'.repeat(40);
 
-test('setup status reports only provider presence and reads merge policy at the observed base', t => {
+test('setup status reports bounded native models and reads merge policy at the observed base', t => {
   const folder = mkdtempSync(join(tmpdir(), 'peanut-gallery-status-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const log = join(folder, 'requests.jsonl');
@@ -55,7 +55,10 @@ console.log(JSON.stringify(responses[route]));
   }
 
   assert.deepEqual(run(), {
-    providers: { jev: true, openRouter: false },
+    boundedModels: {
+        claude: { provider: 'haiku', model: 'claude-haiku-5-5', effort: 'low' },
+        codex: { provider: 'luna', model: 'gpt-6-luna', effort: 'low' },
+      },
     merge: { state: 'no-github-repository-specified' },
   });
   const { merge } = run('owner/project');

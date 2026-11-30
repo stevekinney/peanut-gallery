@@ -56,6 +56,6 @@ Across these probes the available OpenRouter charges total $0.0010629. The two n
 ## Implementation and verification files
 
 - [Planning entry point](../plugin/skills/planning/SKILL.md), [delivery entry point](../plugin/skills/delivery/SKILL.md), [coordinator procedure](../plugin/skills/delivery/references/project-loop.md) and [user-facing overview](../README.md).
-- [Batch selector](../plugin/skills/delivery/scripts/plan-batch.ts), [host-restricted advisory helper](../plugin/skills/planning/scripts/typed-judgments.ts) and [explicit opt-in for external behavior review](../plugin/skills/delivery/scripts/review-behavior.ts).
+- [Batch selector](../plugin/skills/delivery/scripts/plan-batch.ts), [host-restricted advisory helper](../plugin/skills/planning/scripts/typed-judgments.ts) and [native behavior review procedure](../plugin/skills/delivery/SKILL.md#behavior-review).
 - [Scheduler regressions](../tests/plan-batch.test.ts), [provider isolation tests](../tests/typed-judgments.test.ts), [behavior routing tests](../tests/behavior-review.test.ts) and [installed-host checks](../scripts/verify-hosts.ts).
 - [Scheduling oracle](../scripts/study-delivery-scheduling.ts), [CI grouping trial](../scripts/study-delivery-ci.py), [worker trial](../scripts/study-delivery-workers.py), [worker receipts](pilots/delivery-workers.json), [advisory trial files](orchestration-trials) and the [evaluation index](README.md).

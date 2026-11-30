@@ -17,7 +17,7 @@ Collect the absolute project root, installed skill directory, and any available 
 
 ## Status
 
-Use the current project and host. Follow the [read-only status procedure](references/platform-and-hosts.md#read-only-status) and report reviewers, optional providers and merge requirements. Leave files, plugin installation, GitHub, tracker and provider settings untouched.
+Use the current project and host. Follow the [read-only status procedure](references/platform-and-hosts.md#read-only-status) and report reviewers, the native model route and merge requirements. Leave files, plugin installation, GitHub, tracker and provider settings untouched.
 
 ## Procedure
 

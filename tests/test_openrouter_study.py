@@ -78,7 +78,7 @@ class OpenRouterStudyTests(unittest.TestCase):
             self.assertFalse((output / "budget.lock").exists())
 
     def test_provider_helper_has_price_guard_and_no_fallback(self):
-        helper = (ROOT / "plugin/skills/planning/scripts/openrouter.ts").read_text()
+        helper = (ROOT / "scripts/openrouter-study-client.ts").read_text()
         self.assertIn("provider.max_price", helper)
         self.assertIn("missing OpenRouter key", helper)
 

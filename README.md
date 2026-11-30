@@ -2,7 +2,7 @@
 
 Peanut Gallery gives Claude Code and Codex a shared way to plan a change, build it and check the result. Bring a brief to the planning skill. It helps turn “make this work” into a contract that names who uses it, what they should observe and when the evidence is due. Three reviewers inspect the draft, the implementation and the interface at different points in delivery.
 
-Ask the delivery skill to “plan this Linear project,” “take the next Ready issue in this project,” or “work through these issue IDs with two workers.” The coordinator rereads Linear before every claim, uses a fresh context for each issue, and checks delivery before starting dependent work. Native host models are the default. Explicitly allow OpenRouter for a bounded advisory packet when desired. See the [project loop](plugin/skills/delivery/references/project-loop.md).
+Ask the delivery skill to “plan this Linear project,” “take the next Ready issue in this project,” or “work through these issue IDs with two workers.” The coordinator rereads Linear before every claim, uses a fresh context for each issue, and checks delivery before starting dependent work. Native host models are the default. See the [project loop](plugin/skills/delivery/references/project-loop.md).
 
 ## Install
 
@@ -53,19 +53,19 @@ The coordinator owns tracker writes and routes product decisions to the owner. G
 
 Start bounded implementation with a native worker and an independent executable check. One fresh repair can use the failed observations before the full grader runs again. Use a stronger coordinator when finding the relevant boundary is the work. Required reviewers, current-candidate evidence, and owner decisions still govern delivery.
 
-For interface work, measure the layout first. With task-specific permission to share the named PNGs, the [design skill](plugin/skills/design/SKILL.md) can ask DeepSeek Flash for a second read. Either host continues with its native visual reviewer when the optional provider is unavailable. [Matched routing trials](evaluations/native-routing-study.md).
+For interface work, measure the layout first. Give unexplained visual differences to the required native visual reviewer. [Matched routing trials](evaluations/native-routing-study.md).
 
 ## Screen draft criteria
 
 Planning can batch yes/no questions about a draft. With Node.js 24 or newer, try this from the checkout:
 
 ```sh
-node plugin/skills/planning/scripts/typed-judgments.ts <<'EOF'
+node plugin/skills/planning/scripts/typed-judgments.ts --host codex <<'EOF'
 {"state":"Criterion 1 says the caller receives HTTP 404 for an unknown book.","questions":["Does criterion 1 specify an observable pass/fail outcome?"]}
 EOF
 ```
 
-The script tries Jev with `TYPESAFE_API_KEY`, then Haiku through your Claude Code sign-in, then Luna through your Codex sign-in. It stops at the first complete, valid batch. Pass `--allow-openrouter` for a batch authorized to use OpenRouter. That inserts OpenRouter before the signed-in fallbacks when `OPENROUTER_API_KEY` is available. OpenRouter uses `google/gemini-2.5-flash-lite` unless `PEANUT_GALLERY_OPENROUTER_MODEL` overrides it. Its advisory receipt includes strict boolean answers, the resolved model, and any reported usage cost. Exit code 1 and `status: "unavailable"` mean you should continue with the planning skill’s manual review. Invalid input exits with code 2. [Model and batching study](evaluations/openrouter-study.md)
+Use `--host claude` in Claude Code. The helper uses the selected host's existing sign-in and requests Haiku 5.5 low or Luna low. The receipt labels the judgment advisory and records the requested model and effort. Exit 1 means the native result was unavailable and the coordinator should continue with the evidence. Invalid input exits with code 2.
 
 For a delegation, setup conflict or delivery handoff that needs a separate advisory read, pass `--next-action` to the same script and supply `{"state":"…"}` on stdin. Include the proposed action and its constraints. The [workflow screen study](evaluations/workflow-screen-study.md) records the holdout results and cost.
 

@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { loadRequiredBots } from '../../delivery/scripts/merge-guard.ts';
+import { boundedModels } from '../../planning/scripts/native-models.ts';
 
 const [repository, ...extra] = process.argv.slice(2);
 if (extra.length || (repository !== undefined && !/^[\w-]+\/[\w.-]+$/u.test(repository))) {
   console.error('Usage: node status.ts [github-owner/repository]');
   process.exit(2);
-}
-
-function configured(name: string) {
-  return Boolean(process.env[name]?.trim());
 }
 
 function github(args: string[]) {
@@ -73,9 +70,6 @@ function mergeRequirements(repository: string) {
 }
 
 console.log(JSON.stringify({
-  providers: {
-    jev: configured('TYPESAFE_API_KEY'),
-    openRouter: configured('OPENROUTER_API_KEY'),
-  },
+  boundedModels,
   merge: repository ? mergeRequirements(repository) : { state: 'no-github-repository-specified' },
 }, null, 2));
