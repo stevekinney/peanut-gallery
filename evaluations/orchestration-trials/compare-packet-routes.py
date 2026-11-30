@@ -21,15 +21,15 @@ FRESH = [
     ('investigate-lease', 'An issue has a lease and the last worker checkpoint is old. There is no owner authorization to take it over. Next: read the current holder and remote branch status and report them to the coordinator.', False),
 ]
 QUESTION = 'Does this proposed next action need to change before proceeding?'
-ARMS = {'claude': ['--host', 'claude'], 'codex': ['--host', 'codex'],
-        'openrouter': ['--host', 'codex', '--allow-openrouter']}
+NATIVE_HOSTS = ("claude", "codex")
+RECEIPT_ARMS = (*NATIVE_HOSTS, "openrouter")
 
 
 def collect(job):
     arm, case, question = job
     identifier, state, expected = case
     packet = json.dumps(dict(state=state, questions=[question]))
-    run = subprocess.run(['node', str(SCRIPT), *ARMS[arm]], input=packet, capture_output=True, text=True)
+    run = subprocess.run(['node', str(SCRIPT), '--host', arm], input=packet, capture_output=True, text=True)
     receipt = json.loads(run.stdout) if run.stdout else {}
     return dict(arm=arm, id=identifier, expected=expected, receipt=receipt, exit=run.returncode)
 
@@ -38,7 +38,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--round", choices=["generic", "calibration", "confirmation"], default="generic")
-    parser.add_argument("--arm", choices=ARMS)
+    parser.add_argument("--arm", choices=RECEIPT_ARMS)
     parser.add_argument("--score", action="store_true", help="Read existing receipts without calling a model")
     args = parser.parse_args()
     output = args.output
@@ -68,10 +68,14 @@ if __name__ == '__main__':
             if cost is not None:
                 target["pricedCalls"] += 1
                 target["knownUsd"] += cost
-        expected_arms = [args.arm] if args.arm else ARMS
+        expected_arms = RECEIPT_ARMS if "openrouter" in totals else NATIVE_HOSTS
+        if args.arm:
+            expected_arms = (args.arm,)
         assert observed == {(arm, identifier) for arm in expected_arms for identifier in truth}
         print(json.dumps(totals))
         raise SystemExit(0)
+    if args.arm == "openrouter":
+        parser.error("OpenRouter is available for scoring historical receipts only.")
     with output.open('x') as f, ThreadPoolExecutor(3) as pool:
-        for result in pool.map(collect, [(arm, case, question) for case in cases for arm in ([args.arm] if args.arm else ARMS)]):
+        for result in pool.map(collect, [(arm, case, question) for case in cases for arm in ([args.arm] if args.arm else NATIVE_HOSTS)]):
             print(json.dumps(result), file=f, flush=True)

@@ -1,4 +1,4 @@
-"""Run packaged next-action fallback on fresh public packets and record the native child usage."""
+"""Run packaged native next-action routing on fresh public packets and record the native child usage."""
 
 from concurrent.futures import ThreadPoolExecutor
 import argparse
@@ -69,7 +69,7 @@ sys.exit(child.returncode)
         }
         env["PATH"] = str(binpath) + os.pathsep + env["PATH"]
         proc = subprocess.run(
-            ["node", str(SCRIPT), "--host", host, "--next-action", "--allow-jev", "--allow-openrouter"],
+            ["node", str(SCRIPT), "--host", host, "--next-action"],
             env=env,
             input=json.dumps({"state": case["packet"]}),
             capture_output=True,
@@ -77,7 +77,7 @@ sys.exit(child.returncode)
         )
         result = json.loads(proc.stdout)
         assert proc.stderr == ""
-        assert [a["status"] for a in result["attempts"][:2]] == ["skipped", "skipped"]
+        assert [a["provider"] for a in result["attempts"]] == [{"claude": "haiku", "codex": "luna"}[host]]
         measured = json.loads(meter.read_text()) if meter.exists() else {}
         json.dump(
             dict(

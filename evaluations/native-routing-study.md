@@ -1,5 +1,7 @@
 # Native model effort and coordinator routing
 
+This report records the experimental package. The current plugin source uses the signed-in host for bounded work. The external-provider rows remain as comparison evidence.
+
 ## Questions and decision rules
 
 Which model and effort can answer an optional review question, which can locate an actual visual defect, and which team can deliver an independently verified artifact? Measure each outcome separately. The owner authorized up to $30 in Claude-reported estimates, 250 Codex calls and $2 in external API charges for this run. A signed-in Codex call yields token usage but no account-level dollar charge. Record unknown cost as unknown. Every live input is public or synthetic.
