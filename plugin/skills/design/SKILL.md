@@ -45,6 +45,12 @@ For label/value layouts, measure the rendered rows at the narrow viewport and in
 
 [Preflight the visual reviewer](../setup/SKILL.md#reviewer-preflight) when the contract requires one. If the bundled browser verifier is unavailable, use the [capability fallback](../setup/references/platform-and-hosts.md#capability-fallbacks) and preserve the same required observations. After the geometry check, give unresolved visual questions to the required native visual reviewer at its configured effort. Supply the exact candidate, approved design rows, labeled captures and measurements. Ask the reviewer to localize any defect against that evidence. Keep measured failures blocking and move unresolved interaction or accessibility claims to their executable checks.
 
+### Workshop counterexample replay
+
+In a Claude Code or Codex session, open this installed skill and run `python3 -B scripts/workshop-replay.py good` from its directory with Chromium available. Repeat with `bad`. Set `PEANUT_GALLERY_CHROMIUM` to the browser executable if needed. Each run serves the bundled synthetic fixtures on loopback. The good control exits 0 with a pass, the seeded examples exit 1 with blocking findings, and a browser or fixture failure exits 2. Compare the JSON observations by rule and viewport.
+
+Review the [craft fixture](fixtures/workshop-design-craft.html) and its `?bad` variant visually at 390 CSS pixels. Compare booking state and outcome, the order of decision and background copy, missing dates, time zones and count grammar, the roster's group boundaries, and placement of destructive actions. The replay measures the bundled examples. Review the real candidate separately against its approved design rows.
+
 ## Stop
 
 Stop for an unresolved owner choice, missing state, conflicting ledger entries, a row with no check, an unpinned revision, or a visual difference that the supplied evidence cannot explain. Do not invent a component or mark taste as a defect.

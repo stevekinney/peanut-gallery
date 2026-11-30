@@ -7,7 +7,7 @@ This seed preserves one row for each house pattern row, in source order. `confir
 - `EDGE-01` `proposed` · Start item text, detail headers, and status words on shared leading edges and top lines.
 - `EDGE-02` `confirmed` · Align a page title with the content below it; title and content share the same left edge.
 - `EDGE-03` `proposed` · Keep page-edge text on the page edge; only text inside a surface takes that surface's inset.
-- `EDGE-04` `confirmed` · Do not nest boxes; at phone width a list does not sit inside a second bordered frame.
+- `EDGE-04` `confirmed` · At phone width, give a stacked list one surface. Separate its groups with labels, spacing or light row rules. Check both populated and empty groups for redundant panel frames.
 - `EDGE-05` `confirmed` · Align callouts and alerts with the heading and table edges around them.
 - `EDGE-06` `confirmed` · Put an empty state on the page's left edge as a framed empty list with a next step, and align its action with its text.
 - `EDGE-07` `confirmed` · Center glyphs and chevrons on their row and on the text they follow, including two-line rows.
@@ -30,7 +30,7 @@ This seed preserves one row for each house pattern row, in source order. `confir
 
 - `SIZE-01` `proposed` · Give sibling controls in a row one height; segmented controls do not stretch to their container or wrap.
 - `SIZE-02` `proposed` · Size short table columns to content and give prose the remaining width; do not wrap or truncate while another column has room.
-- `SIZE-03` `proposed` · Keep a label and value on one line when they fit; labels do not wrap.
+- `SIZE-03` `proposed` · Keep a label and value on one line when they fit. Let short status badges size to their text when the row has room. Compare the longest ordinary status at phone and desktop widths before constraining badge width.
 - `SIZE-04` `proposed` · Keep related items together at narrow widths: badges with titles and banner actions beside their text.
 - `SIZE-05` `proposed` · Use one type scale by role—body, message, metadata, and heading—not ad hoc sizes.
 - `SIZE-06` `proposed` · Keep prose at a readable measure of about 60–90 characters.
@@ -39,12 +39,12 @@ This seed preserves one row for each house pattern row, in source order. `confir
 
 ## Hierarchy and actions
 
-- `ACTION-01` `proposed` · Use one primary action per region; the risky path never looks as recommended as the safe path.
+- `ACTION-01` `proposed` · Use one primary action per region and give the safe path more emphasis than the risky one. Put the facts needed for an action and its current outcome before long background copy. Keep destructive management actions after the ordinary work, in a named group beside their consequence text.
 - `ACTION-02` `confirmed` · Make the primary the heaviest control; use a solid danger face for destructive primaries and mark irreversible actions as dangerous.
 - `ACTION-03` `proposed` · End trailing action rows with the primary; put the primary first in a vertical stack.
 - `ACTION-04` `proposed` · Keep action rows to actions; field badges and captions stay with their field, not beside submit.
 - `ACTION-05` `proposed` · Put a callout action beside the text it affects, not at a distant edge.
-- `ACTION-06` `proposed` · Keep a page's primary filter open on the page, not behind disclosure.
+- `ACTION-06` `proposed` · Keep primary filters visible. Align Apply with the inputs when they fit, or put it in an attached action row. Group Reset with those controls when filters are applied. Give the empty result one clear reset action and check the default, applied, and empty states at phone width.
 - `ACTION-07` `proposed` · Make secondary actions icon-only with an accessible name and tooltip; close panels with an X; drop meaningless icons.
 - `ACTION-08` `proposed` · Make a title outrank its body copy.
 - `ACTION-09` `proposed` · Keep chrome quiet and remove headers, side panels, cards, and intro prose that do not earn their space.
@@ -56,7 +56,7 @@ This seed preserves one row for each house pattern row, in source order. `confir
 - `NAV-03` `confirmed` · Show a hover state for a row with a hover tooltip and anchor the tooltip beside that row.
 - `NAV-04` `confirmed` · Keep dropdowns free of reserved check gutters and item dividers, with a plainly visible hover fill.
 - `NAV-05` `confirmed` · Use compact scope controls rather than labeled form fields; show a caret on a segment that opens a menu.
-- `NAV-06` `proposed` · Make a control look like what it does; related-looking controls are related, and a button beside a field acts on that field.
+- `NAV-06` `proposed` · Make a control look like what it does and keep it next to what it affects. At phone width, compare guest and signed-in headers with the longest role label. Keep destinations together and give account actions a stable slot so they do not fall onto a row alone. Give paired session controls matching typography, dimensions, and emphasis while preserving native link and form semantics. Separate related rows with spacing and reserve dividers for meaningful boundaries.
 - `NAV-07` `proposed` · Keep content that fits inline inline; do not move it to a modal, tab, or separate page.
 - `NAV-08` `proposed` · Keep disabled controls legible: at least 4.5:1 text contrast and 3:1 non-text contrast without opacity fade.
 
@@ -71,18 +71,18 @@ This seed preserves one row for each house pattern row, in source order. `confir
 ## Loading, empty, and failing
 
 - `STATE-01` `confirmed` · Shape loading placeholders like the content coming; never use a bare text line.
-- `STATE-02` `confirmed` · Keep existing content from moving when data arrives.
-- `STATE-03` `confirmed` · Design loading, empty, error, and offline states; an empty state teaches the next step.
+- `STATE-02` `confirmed` · Keep existing content in place as data arrives. Hold a real request when verifying a pending state. Name the operation, make its control visibly busy and unavailable, and keep its bounds stable. Qualify or replace any status that the request is rechecking.
+- `STATE-03` `confirmed` · Design loading, empty, error, and offline states and give each empty state a next step. Distinguish a person's existing outcome from general availability. Lead with the state that governs their next action and give them a management or recovery link when one exists.
 - `STATE-04` `proposed` · Lead an error with plain words; keep any status code quiet and secondary.
 
 ## Identifiers and copy
 
 - `COPY-01` `proposed` · Give a standalone identifier its kind and make a back item say where it goes.
-- `COPY-02` `confirmed` · Show a name when one exists; otherwise use a monospace identifier that breaks at separators, and never show raw machine values where a name will do.
+- `COPY-02` `confirmed` · Show a name when one exists and use monospace with separator breaks when a raw identifier is necessary. Represent missing data explicitly. Check unset dates so an epoch or placeholder does not appear as a real appointment.
 - `COPY-03` `proposed` · Put a file path on its own monospace line and shorten the home directory to `~`.
 - `COPY-04` `proposed` · Write titles as plain sentences.
 - `COPY-05` `proposed` · Say a shared caveat once instead of repeating it for every item.
-- `COPY-06` `proposed` · Use the local time format without a time-zone suffix.
-- `COPY-07` `proposed` · Keep labels short and plain, with one term and casing per concept, no internal vocabulary, and no middle-dot separators.
+- `COPY-06` `proposed` · Use local time formatting. When the zone affects an appointment or deadline, make it explicit in plain language, once per group when possible. Keep the same zone wording in the view, editor, and activity history.
+- `COPY-07` `proposed` · Use short, plain labels and one term and casing per concept. Avoid internal vocabulary and middle-dot separators. Use normal singular and plural forms for counts. Read representative zero, one and many values at phone width.
 
 An image cannot establish accessible names, action semantics, focus order, other states, or sample-data correctness; assign those to browser or accessibility evidence.

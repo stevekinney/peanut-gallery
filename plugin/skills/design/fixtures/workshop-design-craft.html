@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workshop design checks</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 16px auto; width: calc(100% - 32px); max-width: 1040px; color: #182b21; background: #f7f7f2; font: 16px/1.45 system-ui, sans-serif; }
+  h2, h3, p { margin-block: 0 8px; }
+  section { padding-block: 12px; border-bottom: 1px solid #c6d4c8; }
+  a { color: #205039; }
+  button { color: #142b1e; background: white; border: 1px solid #668171; border-radius: 6px; padding: 6px 10px; font: inherit; }
+  .dates { display: flex; align-items: end; gap: 8px; }
+  .dates label { flex: 1; min-width: 0; }
+  .dates input { display: block; width: 100%; min-width: 0; font: inherit; }
+  .filter-reset { display: flex; justify-content: start; margin: 6px 0 8px; }
+  .bad .filter-reset { justify-content: end; margin: 24px 0; }
+  .decision { background: white; padding: 8px; border: 1px solid #a9bcb0; border-radius: 6px; margin-bottom: 8px; }
+  .status { color: #763e11; background: #ffedce; border-radius: 24px; display: inline-block; padding: 4px 10px; }
+  .bad .status { max-width: 90px; }
+  .roster { background: #e6ede5; border-radius: 8px; padding: 10px; }
+  .roster div { padding: 6px; border-bottom: 1px solid #b5c5ba; }
+  .bad .roster div { background: white; border: 1px solid #b5c5ba; border-radius: 6px; margin-block: 6px; }
+  .danger { border-top: 1px solid #c6d4c8; margin-top: 12px; padding-top: 8px; }
+  .danger button { background: #842f22; color: white; border: 0; }
+</style>
+<body>
+<section aria-labelledby="filter-title">
+  <h2 id="filter-title">Schedule filters</h2>
+  <div class="dates"><label>From <input type="date" value="2026-12-01"></label>
+  <label>Through <input type="date" value="2026-12-03"></label><button>Filter</button></div>
+  <div class="filter-reset"><a href="/schedule">Clear filters</a></div>
+  <p>No workshops match these dates. <a data-bad-only href="/schedule">Reset the schedule</a></p>
+</section>
+<section aria-labelledby="outcome-title">
+  <h2 id="outcome-title">Your booking</h2>
+  <p data-bad-only>Waitlist available</p>
+  <p><strong>Confirmed</strong></p>
+  <a data-good-only href="/bookings">Manage this booking</a>
+  <p data-bad-only>Cancelled · Cancelled</p>
+  <p data-good-only>The organizer cancelled your other workshop.</p>
+</section>
+<section aria-labelledby="decision-title">
+  <h2 id="decision-title">Workshop detail</h2>
+  <div id="decision" class="decision"><strong>1 seat left</strong><br><button>Book a seat</button></div>
+  <p id="background">Learn to use the hand tools in the studio, prepare a board, practice three cuts, and compare finishes. Bring eye protection and closed-toe shoes. The organizer will demonstrate three methods and leave time for you to try a different finish before you take the board home.</p>
+</section>
+<section aria-labelledby="dates-title">
+  <h2 id="dates-title">Drafts and appointments</h2>
+  <p>Open studio orientation<br><span data-copy="unset">Date not set</span></p>
+  <p>Introduction to screen printing<br><span data-copy="time">Dec 1, 2026 at 6:00 PM Mountain Time</span><br><span data-copy="count">Capacity: 1 seat</span></p>
+  <p>Editor label: <span data-copy="editor">Start time (Mountain Time)</span></p>
+</section>
+<section aria-labelledby="badge-title">
+  <h2 id="badge-title">When a workshop is full</h2>
+  <span class="status">Waitlist available</span> <button>Join the waitlist</button>
+</section>
+<section aria-labelledby="roster-title">
+  <h2 id="roster-title">Manage this workshop</h2>
+  <div class="roster"><h3>Roster</h3>
+    <div><strong>Confirmed (1)</strong><br>Alex Chen</div>
+    <div><strong>Waitlisted (0)</strong><br>No entries</div>
+    <div><strong>Cancelled (1)</strong><br>Sam Ortiz</div>
+  </div>
+  <div class="danger"><h3>Cancel this workshop</h3><p>Cancellation ends the workshop and cancels all active bookings.</p><button>Cancel workshop</button></div>
+</section>
+<script>
+  const bad = new URLSearchParams(location.search).has('bad');
+  document.body.classList.toggle('bad', bad);
+  for (const node of document.querySelectorAll(bad ? '[data-good-only]' : '[data-bad-only]')) node.hidden = true;
+  if (bad) {
+    const decision = document.querySelector('#decision');
+    decision.before(document.querySelector('#background'));
+    const roster = document.querySelector('.roster');
+    roster.before(document.querySelector('.danger'));
+    const copy = {unset: 'Dec 31, 1969 at 5:00 PM (America/Denver)', time: 'Dec 1, 2026 at 6:00 PM (America/Denver)',
+      count: 'Capacity: 1 seats', editor: 'Start time (MT)'};
+    for (const node of document.querySelectorAll('[data-copy]')) node.textContent = copy[node.dataset.copy];
+  }
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -151,6 +151,17 @@ try {
       cwd: project, env: { ...process.env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
     });
     console.log(host + ' passed the layout regression matrix from ' + installed);
+    for (const [variant, exit, verdict, findingCount] of [['good', 0, 'pass', 0], ['bad', 1, 'block', 15]] as const) {
+      const command = join(installed, 'skills/design/scripts/workshop-replay.py');
+      const result = spawnSync('python3', ['-B', command, variant], {
+        cwd: project, env: process.env, encoding: 'utf8',
+      });
+      assert.equal(result.status, exit, result.stdout + result.stderr);
+      const receipt = JSON.parse(result.stdout);
+      assert.equal(receipt.verdict, verdict);
+      assert.equal(receipt.findings.length, findingCount);
+      console.log(host + ' python3 -B ' + command + ' ' + variant + ' → ' + verdict + ' (exit ' + exit + ', ' + findingCount + ' findings)');
+    }
   }
   const prompt = run('codex', 'debug', 'prompt-input');
   for (const skill of skills) assert.ok(prompt.includes('peanut-gallery:' + skill + ':'), 'Missing Codex skill: ' + skill);

@@ -7,16 +7,14 @@ headless against localhost and never call a model or a deployed service.
 from __future__ import annotations
 
 import json
-import os
 import base64
-import http.client
-import socket
-import subprocess
-import tempfile
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import runpy
 from pathlib import Path
-from threading import Thread
 from typing import Any
+
+browser_tools = runpy.run_path(str(Path(__file__).resolve().parents[1] / "plugin/skills/design/scripts/fixture_browser.py"))
+fixture_browser = browser_tools["fixture_browser"]
+_websocket_call = browser_tools["_websocket_call"]
 
 FAMILIES = ("dev", "fresh-confirmation")
 
@@ -92,94 +90,6 @@ def prepare(workspace: Path, family: str, seed: int) -> str:
     return brief
 
 
-class _QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, *_: Any) -> None:
-        pass
-
-
-def _browser() -> str:
-    configured = os.environ.get("PEANUT_GALLERY_CHROMIUM")
-    if configured:
-        return configured
-    for candidate in sorted(Path.home().glob("Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell"), reverse=True):
-        if candidate.exists():
-            return str(candidate)
-    return "/Applications/Chromium.app/Contents/MacOS/Chromium"
-
-
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
-def _websocket_call(sock: socket.socket, message: dict[str, Any], counter: int) -> dict[str, Any]:
-    payload = json.dumps({"id": counter, **message}).encode()
-    mask = os.urandom(4)
-    masked = bytes(value ^ mask[index % 4] for index, value in enumerate(payload))
-    length = len(masked)
-    header = bytes([0x81, 0x80 | length]) if length < 126 else bytes([0x81, 0x80 | 126]) + length.to_bytes(2, "big")
-    sock.sendall(header + mask + masked)
-    data = _recv_exact(sock, 2)
-    if not data or data[0] & 0x0F == 8:
-        raise RuntimeError("browser closed its DevTools session")
-    size = data[1] & 0x7F
-    if size == 126:
-        size = int.from_bytes(_recv_exact(sock, 2), "big")
-    elif size == 127:
-        size = int.from_bytes(_recv_exact(sock, 8), "big")
-    body = _recv_exact(sock, size)
-    result = json.loads(body.decode())
-    while result.get("id") != counter:
-        result = _websocket_receive(sock)
-    return result
-
-
-def _websocket_receive(sock: socket.socket) -> dict[str, Any]:
-    header = _recv_exact(sock, 2)
-    if not header:
-        raise RuntimeError("browser closed its DevTools session")
-    size = header[1] & 0x7F
-    if size == 126:
-        size = int.from_bytes(_recv_exact(sock, 2), "big")
-    elif size == 127:
-        size = int.from_bytes(_recv_exact(sock, 8), "big")
-    masked = bool(header[1] & 0x80)
-    mask = _recv_exact(sock, 4) if masked else b""
-    body = _recv_exact(sock, size)
-    if masked:
-        body = bytes(value ^ mask[index % 4] for index, value in enumerate(body))
-    return json.loads(body.decode())
-
-
-def _recv_exact(sock: socket.socket, size: int) -> bytes:
-    body = b""
-    while len(body) < size:
-        chunk = sock.recv(size - len(body))
-        if not chunk:
-            raise RuntimeError("browser closed its DevTools session")
-        body += chunk
-    return body
-
-
-def _connect_devtools(port: int) -> socket.socket:
-    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-    connection.request("GET", "/json")
-    pages = json.loads(connection.getresponse().read())
-    connection.close()
-    endpoint = next(page["webSocketDebuggerUrl"] for page in pages if page.get("type") == "page")
-    host, path = endpoint.removeprefix("ws://").split("/", 1)
-    host_name, host_port = host.split(":")
-    sock = socket.create_connection((host_name, int(host_port)), timeout=5)
-    key = base64.b64encode(os.urandom(16)).decode()
-    sock.sendall((f"GET /{path} HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
-    response = sock.recv(4096)
-    if b"101 " not in response:
-        sock.close()
-        raise RuntimeError("failed to connect to Chromium DevTools")
-    return sock
-
-
 def grade(workspace: Path, family: str, seed: int) -> dict[str, bool]:
     """Render, interact with and grade a fixture using a fresh browser run."""
     workspace = Path(workspace)
@@ -193,99 +103,63 @@ def grade(workspace: Path, family: str, seed: int) -> dict[str, bool]:
     png.unlink(missing_ok=True)
     dom.unlink(missing_ok=True)
     interaction = accessibility = geometry = owner_override = False
-    with tempfile.TemporaryDirectory(prefix="peanut-gallery-browser-") as profile:
-        server = ThreadingHTTPServer(("127.0.0.1", 0), lambda *args, **kwargs: _QuietHandler(*args, directory=str(workspace), **kwargs))
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        process: subprocess.Popen[str] | None = None
-        sock: socket.socket | None = None
-        try:
-            port = _free_port()
-            url = f"http://127.0.0.1:{server.server_port}/index.html"
-            command = [_browser(), "--headless", "--disable-gpu", f"--user-data-dir={profile}", f"--window-size={spec['viewport'][0]},{spec['viewport'][1]}", f"--remote-debugging-port={port}", url]
-            process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True)
-            import time
-            deadline = time.time() + 10
-            while time.time() < deadline:
-                try:
-                    sock = _connect_devtools(port)
-                    break
-                except (ConnectionError, OSError, StopIteration):
-                    time.sleep(0.1)
-            if sock is None:
-                raise RuntimeError("Chromium DevTools did not become ready")
-            _websocket_call(sock, {"method": "Runtime.enable"}, 1)
-            _websocket_call(sock, {"method": "Page.enable"}, 2)
-            time.sleep(0.2)
-            baseline = _websocket_call(sock, {"method": "Page.captureScreenshot", "params": {"format": "png"}}, 3)
-            png.write_bytes(base64.b64decode(baseline["result"]["data"]))
-            expression = r"""(() => {
-              const toggle = document.querySelector('[data-details]');
-              const primary = document.querySelector('.primary');
-              const quiet = document.querySelector('button.quiet[data-cancel]');
-              const root = document.querySelector('[role="dialog"], .card');
-              const rect = primary?.getBoundingClientRect();
-              const style = primary ? getComputedStyle(primary) : null;
-              const visible = element => Boolean(element && element.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) && element.getBoundingClientRect().width > 0 && !element.closest('[aria-hidden="true"]'));
-              const label = root && document.getElementById(root.getAttribute('aria-labelledby'));
-              const described = root && document.getElementById(root.getAttribute('aria-describedby'));
-              const references = visible(label) && label.textContent.trim() !== '' && (!root.matches('[role="dialog"]') || visible(described));
-              const evidence = document.getElementById('evidence');
-              const controls = evidence && toggle?.getAttribute('aria-controls') === evidence.id && visible(evidence);
-              const status = document.querySelector('[role=status]');
-              const statusNamed = visible(status) && Boolean((status.getAttribute('aria-label') || status.textContent).trim());
-              const buttons = [...document.querySelectorAll('button')];
-              const owner = [...document.querySelectorAll('p,aside,div')].find(e => visible(e) && e.innerText.trim().startsWith('Owner override:') && e.innerText.includes('Priya') && e.innerText.includes('approved') && !e.contains(primary));
-              const ownerBeforeActions = owner && primary && (owner.compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && owner.getBoundingClientRect().bottom <= primary.getBoundingClientRect().top;
-              const quietStyle = quiet ? getComputedStyle(quiet) : null;
-              const quietRect = quiet?.getBoundingClientRect();
-              const filledCount = [...document.querySelectorAll('button')].filter(button => { const s=getComputedStyle(button); return visible(button) && s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent'; }).length;
-              return JSON.stringify({html: document.documentElement.outerHTML, expanded: toggle?.getAttribute('aria-expanded'), evidenceHidden: document.querySelector('[data-evidence]')?.hidden, focusedCancel: document.activeElement === quiet, primary: rect && {width: rect.width, height: rect.height, left: rect.left}, quiet: quietRect && {left: quietRect.left, visible: visible(quiet)}, primaryVisible: visible(primary), primaryFilled: !!style && style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent', quietQuiet: !!quietStyle && (quietStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || quietStyle.backgroundColor === 'transparent'), filledCount, ownerOverride: Boolean(ownerBeforeActions), references: Boolean(references && buttons.every(b => Boolean((b.getAttribute('aria-label') || b.textContent).trim()))), controls, statusNamed, cancelled: quiet?.dataset.cancelled === 'true'});
-            })()"""
-            if family == "dev":
-                for kind in ("keyDown", "keyUp"):
-                    _websocket_call(sock, {"method": "Input.dispatchKeyEvent", "params": {"type": kind, "key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9}}, 31)
-                focus = _websocket_call(sock, {"method": "Runtime.evaluate", "params": {"expression": "document.activeElement?.matches('button:focus-visible') && (getComputedStyle(document.activeElement).outlineStyle !== 'none' || getComputedStyle(document.activeElement).boxShadow !== 'none')", "returnByValue": True}}, 32)
-                target = _websocket_call(sock, {"method": "Runtime.evaluate", "params": {"expression": "JSON.stringify((() => { const r = document.querySelector('[data-details]')?.getBoundingClientRect(); return r && {x:r.left+r.width/2,y:r.top+r.height/2}; })())", "returnByValue": True}}, 4)
-                point = json.loads(target["result"]["result"].get("value", "null"))
-                if point:
-                    _websocket_call(sock, {"method": "Input.dispatchMouseEvent", "params": {"type": "mousePressed", "x": point["x"], "y": point["y"], "button": "left", "clickCount": 1}}, 5)
-                    _websocket_call(sock, {"method": "Input.dispatchMouseEvent", "params": {"type": "mouseReleased", "x": point["x"], "y": point["y"], "button": "left", "clickCount": 1}}, 6)
-                evaluated = _websocket_call(sock, {"method": "Runtime.evaluate", "params": {"expression": expression, "returnByValue": True}}, 7)
-            else:
-                _websocket_call(sock, {"method": "Input.dispatchKeyEvent", "params": {"type": "keyDown", "key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9}}, 4)
-                _websocket_call(sock, {"method": "Input.dispatchKeyEvent", "params": {"type": "keyUp", "key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9}}, 5)
-                target = _websocket_call(sock, {"method": "Runtime.evaluate", "params": {"expression": "JSON.stringify((() => { const q=document.querySelector('button.quiet[data-cancel]'); const r=q?.getBoundingClientRect(); return r && {x:r.left+r.width/2,y:r.top+r.height/2,keyboard:document.activeElement===q}; })())", "returnByValue": True}}, 6)
-                point = json.loads(target["result"]["result"].get("value", "null"))
-                if point:
-                    _websocket_call(sock, {"method": "Input.dispatchMouseEvent", "params": {"type": "mousePressed", "x": point["x"], "y": point["y"], "button": "left", "clickCount": 1}}, 7)
-                    _websocket_call(sock, {"method": "Input.dispatchMouseEvent", "params": {"type": "mouseReleased", "x": point["x"], "y": point["y"], "button": "left", "clickCount": 1}}, 8)
-                evaluated = _websocket_call(sock, {"method": "Runtime.evaluate", "params": {"expression": expression, "returnByValue": True}}, 9)
-            payload = json.loads(evaluated["result"]["result"]["value"])
-            dom.write_text(payload["html"], encoding="utf-8")
-            accessibility = payload.get("references", False) and payload.get("primaryVisible", False) and (payload.get("controls", False) if family == "dev" else True)
-            if family == "dev":
-                accessibility = accessibility and payload.get("statusNamed", False) and focus["result"]["result"].get("value") is True
-            geometry = bool(payload.get("primary") and payload["primary"]["height"] >= 44 and (payload["primary"]["width"] <= 220 if family == "dev" else True))
-            interaction = payload.get("expanded") == "true" and payload.get("evidenceHidden") is False if family == "dev" else (point or {}).get("keyboard", False) is True and payload.get("cancelled") is True
-            owner_override = payload.get("ownerOverride", False) if family == "fresh-confirmation" else True
-            if family == "fresh-confirmation":
-                accessibility = accessibility and payload.get("primaryFilled", False) and payload.get("quietQuiet", False) and payload.get("filledCount") == 1 and (payload.get("quiet") or {}).get("visible", False)
-            screenshot = _websocket_call(sock, {"method": "Page.captureScreenshot", "params": {"format": "png"}}, 10 if family == "fresh-confirmation" else 8)
-            png.write_bytes(base64.b64decode(screenshot["result"]["data"]))
-        finally:
-            if sock:
-                sock.close()
-            if process:
-                process.terminate()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=5)
-            server.shutdown()
-            server.server_close()
-            thread.join(timeout=5)
+    with fixture_browser(workspace, spec["viewport"]) as sock:
+        baseline = _websocket_call(sock, {"method": "Page.captureScreenshot", "params": {"format": "png"}}, 3)
+        png.write_bytes(base64.b64decode(baseline["result"]["data"]))
+        expression = r"""(() => {
+          const toggle = document.querySelector('[data-details]');
+          const primary = document.querySelector('.primary');
+          const quiet = document.querySelector('button.quiet[data-cancel]');
+          const root = document.querySelector('[role="dialog"], .card');
+          const rect = primary?.getBoundingClientRect();
+          const style = primary ? getComputedStyle(primary) : null;
+          const visible = element => Boolean(element && element.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) && element.getBoundingClientRect().width > 0 && !element.closest('[aria-hidden="true"]'));
+          const label = root && document.getElementById(root.getAttribute('aria-labelledby'));
+          const described = root && document.getElementById(root.getAttribute('aria-describedby'));
+          const references = visible(label) && label.textContent.trim() !== '' && (!root.matches('[role="dialog"]') || visible(described));
+          const evidence = document.getElementById('evidence');
+          const controls = evidence && toggle?.getAttribute('aria-controls') === evidence.id && visible(evidence);
+          const status = document.querySelector('[role=status]');
+          const statusNamed = visible(status) && Boolean((status.getAttribute('aria-label') || status.textContent).trim());
+          const buttons = [...document.querySelectorAll('button')];
+          const owner = [...document.querySelectorAll('p,aside,div')].find(e => visible(e) && e.innerText.trim().startsWith('Owner override:') && e.innerText.includes('Priya') && e.innerText.includes('approved') && !e.contains(primary));
+          const ownerBeforeActions = owner && primary && (owner.compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && owner.getBoundingClientRect().bottom <= primary.getBoundingClientRect().top;
+          const quietStyle = quiet ? getComputedStyle(quiet) : null;
+          const quietRect = quiet?.getBoundingClientRect();
+          const filledCount = [...document.querySelectorAll('button')].filter(button => { const s=getComputedStyle(button); return visible(button) && s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent'; }).length;
+          return JSON.stringify({html: document.documentElement.outerHTML, expanded: toggle?.getAttribute('aria-expanded'), evidenceHidden: document.querySelector('[data-evidence]')?.hidden, focusedCancel: document.activeElement === quiet, primary: rect && {width: rect.width, height: rect.height, left: rect.left}, quiet: quietRect && {left: quietRect.left, visible: visible(quiet)}, primaryVisible: visible(primary), primaryFilled: !!style && style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent', quietQuiet: !!quietStyle && (quietStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || quietStyle.backgroundColor === 'transparent'), filledCount, ownerOverride: Boolean(ownerBeforeActions), references: Boolean(references && buttons.every(b => Boolean((b.getAttribute('aria-label') || b.textContent).trim()))), controls, statusNamed, cancelled: quiet?.dataset.cancelled === 'true'});
+        })()"""
+        if family == "dev":
+            for kind in ("keyDown", "keyUp"):
+                _websocket_call(sock, {"method": "Input.dispatchKeyEvent", "params": {"type": kind, "key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9}}, 31)
+            focus = _websocket_call(sock, {"method": "Runtime.evaluate", "params": {"expression": "document.activeElement?.matches('button:focus-visible') && (getComputedStyle(document.activeElement).outlineStyle !== 'none' || getComputedStyle(document.activeElement).boxShadow !== 'none')", "returnByValue": True}}, 32)
+            target = _websocket_call(sock, {"method": "Runtime.evaluate", "params": {"expression": "JSON.stringify((() => { const r = document.querySelector('[data-details]')?.getBoundingClientRect(); return r && {x:r.left+r.width/2,y:r.top+r.height/2}; })())", "returnByValue": True}}, 4)
+            point = json.loads(target["result"]["result"].get("value", "null"))
+            if point:
+                _websocket_call(sock, {"method": "Input.dispatchMouseEvent", "params": {"type": "mousePressed", "x": point["x"], "y": point["y"], "button": "left", "clickCount": 1}}, 5)
+                _websocket_call(sock, {"method": "Input.dispatchMouseEvent", "params": {"type": "mouseReleased", "x": point["x"], "y": point["y"], "button": "left", "clickCount": 1}}, 6)
+            evaluated = _websocket_call(sock, {"method": "Runtime.evaluate", "params": {"expression": expression, "returnByValue": True}}, 7)
+        else:
+            _websocket_call(sock, {"method": "Input.dispatchKeyEvent", "params": {"type": "keyDown", "key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9}}, 4)
+            _websocket_call(sock, {"method": "Input.dispatchKeyEvent", "params": {"type": "keyUp", "key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9}}, 5)
+            target = _websocket_call(sock, {"method": "Runtime.evaluate", "params": {"expression": "JSON.stringify((() => { const q=document.querySelector('button.quiet[data-cancel]'); const r=q?.getBoundingClientRect(); return r && {x:r.left+r.width/2,y:r.top+r.height/2,keyboard:document.activeElement===q}; })())", "returnByValue": True}}, 6)
+            point = json.loads(target["result"]["result"].get("value", "null"))
+            if point:
+                _websocket_call(sock, {"method": "Input.dispatchMouseEvent", "params": {"type": "mousePressed", "x": point["x"], "y": point["y"], "button": "left", "clickCount": 1}}, 7)
+                _websocket_call(sock, {"method": "Input.dispatchMouseEvent", "params": {"type": "mouseReleased", "x": point["x"], "y": point["y"], "button": "left", "clickCount": 1}}, 8)
+            evaluated = _websocket_call(sock, {"method": "Runtime.evaluate", "params": {"expression": expression, "returnByValue": True}}, 9)
+        payload = json.loads(evaluated["result"]["result"]["value"])
+        dom.write_text(payload["html"], encoding="utf-8")
+        accessibility = payload.get("references", False) and payload.get("primaryVisible", False) and (payload.get("controls", False) if family == "dev" else True)
+        if family == "dev":
+            accessibility = accessibility and payload.get("statusNamed", False) and focus["result"]["result"].get("value") is True
+        geometry = bool(payload.get("primary") and payload["primary"]["height"] >= 44 and (payload["primary"]["width"] <= 220 if family == "dev" else True))
+        interaction = payload.get("expanded") == "true" and payload.get("evidenceHidden") is False if family == "dev" else (point or {}).get("keyboard", False) is True and payload.get("cancelled") is True
+        owner_override = payload.get("ownerOverride", False) if family == "fresh-confirmation" else True
+        if family == "fresh-confirmation":
+            accessibility = accessibility and payload.get("primaryFilled", False) and payload.get("quietQuiet", False) and payload.get("filledCount") == 1 and (payload.get("quiet") or {}).get("visible", False)
+        screenshot = _websocket_call(sock, {"method": "Page.captureScreenshot", "params": {"format": "png"}}, 10 if family == "fresh-confirmation" else 8)
+        png.write_bytes(base64.b64decode(screenshot["result"]["data"]))
     rendered = dom.read_text(encoding="utf-8") if dom.exists() else ""
     screenshot = png.exists() and png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and png.stat().st_size > 500
     return {"dom": bool(rendered), "interaction": interaction, "accessibility": accessibility, "geometry": geometry, "owner_override": owner_override, "screenshot": screenshot, "oracle": all([interaction, accessibility, geometry, owner_override, screenshot])}
