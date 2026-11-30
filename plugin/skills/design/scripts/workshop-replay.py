@@ -121,7 +121,9 @@ def review_workshop(bad):
     }
 
     require(all(header["native"] for header in headers), "Session controls lack native semantics")
-    require(all(header["navWidth"] <= header["headerWidth"] for header in headers), "Fixture navigation overflows")
+    overflow = [(header["role"], header["navWidth"], header["headerWidth"])
+                for header in headers if header["navWidth"] > header["headerWidth"]]
+    require(not overflow, f"Fixture navigation overflows (role, navigation width, header width): {overflow}")
     require(default_filter["result"] == "All workshops" and not default_filter["resetVisible"],
             "Missing default filter state")
     require(applied_filter["result"] == "Showing workshops in the selected dates" and applied_filter["resetVisible"],
