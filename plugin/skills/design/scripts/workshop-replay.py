@@ -1,10 +1,11 @@
 """Measure the bundled workshop design controls in a real Chromium session."""
 import argparse
 import json
+import time
 from pathlib import Path
 from threading import Event
 
-from fixture_browser import _QuietHandler, _websocket_call, fixture_browser
+from fixture_browser import _QuietHandler, _websocket_call, fixture_browser, wait_for_page_value
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -43,7 +44,7 @@ def review_workshop(bad):
             return result["result"].get("value")
 
         call("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=1, mobile=False)
-        require(evaluate("innerWidth") == 390, "Wrong workshop viewport")
+        wait_for_page_value(socket, "innerWidth === 390 && innerHeight === 844", time.monotonic() + 5)
         headers = evaluate("""[...document.querySelectorAll('header')].map(header => {
             const title = header.querySelector('strong').getBoundingClientRect();
             const destinations = header.querySelector('nav');
@@ -138,6 +139,7 @@ def review_craft(bad):
             viewport = _websocket_call(socket, {"method": "Emulation.setDeviceMetricsOverride",
                 "params": {"width": width, "height": 844, "deviceScaleFactor": 1, "mobile": False}}, 41)
             require("error" not in viewport, str(viewport))
+            wait_for_page_value(socket, f"innerWidth === {width} && innerHeight === 844", time.monotonic() + 5)
             result = _websocket_call(socket, {"method": "Runtime.evaluate", "params": {
                 "returnByValue": True,
                 "expression": """(() => {

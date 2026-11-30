@@ -8,6 +8,7 @@ import os
 import socket
 import subprocess
 import tempfile
+import time
 from contextlib import contextmanager
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -117,9 +118,8 @@ def fixture_browser(workspace, viewport, page="index.html", handler=_QuietHandle
             url = f"http://127.0.0.1:{server.server_port}/{page}"
             command = [_browser(), "--headless", "--disable-gpu", f"--user-data-dir={profile}", f"--window-size={viewport[0]},{viewport[1]}", f"--remote-debugging-port={port}", url]
             process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True)
-            import time
-            deadline = time.time() + 10
-            while time.time() < deadline:
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
                 try:
                     sock = _connect_devtools(port)
                     break
@@ -129,7 +129,7 @@ def fixture_browser(workspace, viewport, page="index.html", handler=_QuietHandle
                 raise RuntimeError("Chromium DevTools did not become ready")
             _websocket_call(sock, {"method": "Runtime.enable"}, 1)
             _websocket_call(sock, {"method": "Page.enable"}, 2)
-            time.sleep(0.2)
+            wait_for_page_value(sock, f"location.href === {json.dumps(url)} && document.readyState === 'complete'", deadline)
             yield sock
         finally:
             if sock:
@@ -144,3 +144,15 @@ def fixture_browser(workspace, viewport, page="index.html", handler=_QuietHandle
             server.shutdown()
             server.server_close()
             thread.join(timeout=5)
+
+
+def wait_for_page_value(sock, expression, deadline):
+    while time.monotonic() < deadline:
+        result = _websocket_call(sock, {
+            "method": "Runtime.evaluate",
+            "params": {"expression": expression, "returnByValue": True},
+        }, 90)
+        if result.get("result", {}).get("result", {}).get("value") is True:
+            return
+        time.sleep(0.05)
+    raise RuntimeError(f"Chromium did not reach the expected page state: {expression}")
