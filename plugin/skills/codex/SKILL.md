@@ -5,7 +5,7 @@ description: Use this skill when a second-model read or delegated implementation
 
 # Codex
 
-The full consultation workflow is proposed and untested end to end. A second model supplies an independent opinion. The coordinator and primary reviewer still verify the code and own the tracker.
+Use the host running this skill. Claude Code can run the consultation and bounded implementation through its own native route. A second model supplies an independent opinion. Broader consultation workflows remain proposed and untested end to end. The coordinator and primary reviewer still verify the code and own the tracker.
 
 ## Trigger
 
@@ -25,17 +25,27 @@ Assemble a self-contained brief: objective, exact candidate revision, repository
 
 Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
 
-For advice, run read-only and ephemeral with a structured output. Ask one concrete question at a time: compare named alternatives, identify a causal hypothesis, or review a criterion against the diff. The primary session checks the response against the code before acting. If the selected host CLI is missing or the native launch fails, use the [capability fallbacks](../setup/references/platform-and-hosts.md#capability-fallbacks). In Claude Code continue with Claude's native route. Optional advice unavailable leaves the actual decision with the coordinator.
+For advice, run read-only and ephemeral with a structured output. Ask one concrete question at a time: compare named alternatives, identify a causal hypothesis, or review a criterion against the diff. The primary session checks the response against the code before acting. If the current host supports a read-only subagent with the required model and effort, use it. Otherwise use the CLI for that host. If neither route is available, follow the [capability fallbacks](../setup/references/platform-and-hosts.md#capability-fallbacks) and return the decision to the coordinator.
 
-For bounded CLI advice, use the project root, the current host's pinned native route and a real JSON Schema file. When the command reads the question on stdin, redirect it from a finite input file as below. When passing the prompt as an argument, use `< /dev/null`. Check the combined instruction size and keep decisive rules within the active `project_doc_max_bytes` limit. The [host checks](../setup/references/platform-and-hosts.md#host-checks) record the observed limit and how to confirm the loaded definition. Check the process exit and validate the resulting JSON against the schema.
+For bounded CLI advice, supply a JSON Schema and a finite brief. In Claude Code, put the relevant revision, contract, and evidence excerpts into the brief first. Run the fresh Haiku consultation with tools, hooks, and MCP disabled:
+
+```sh
+CLAUDE_CODE_EFFORT_LEVEL=low CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1 claude -p --model claude-haiku-5-5 --effort low --output-format json --json-schema "$(cat "$schema_file")" --tools '' --strict-mcp-config --mcp-config '{"mcpServers":{}}' --setting-sources '' --settings '{"disableAllHooks":true}' --disable-slash-commands --no-session-persistence < "$brief_file"
+```
+
+Use Claude's `structured_output` from a successful result. If the question needs repository exploration, use a read-only native subagent with the same authority or gather the missing evidence for a new brief. The tool-free consultation can assess only the evidence in its packet.
+
+In Codex, run the read-only native consultation from the project root. Keep decisive rules within `project_doc_max_bytes`; see the [host checks](../setup/references/platform-and-hosts.md#host-checks).
 
 ```sh
 codex exec --cd "$project_root" --model gpt-6-luna -c 'model_reasoning_effort="low"' -c 'model_provider="openai"' --sandbox read-only --ignore-user-config --ephemeral --output-schema "$schema_file" - < "$brief_file"
 ```
 
+Check the process exit and validate the output against the schema. Record the actual model when the host reports it. Treat an unexpected model or missing result as unavailable.
+
 Use a shell environment without project credentials. The CLI can still use its sign-in even with user configuration ignored. Filesystem sandboxing alone does not establish a network restriction.
 
-For delegation, give the native worker an isolated worktree and the self-contained charter. It may edit, test, and commit locally, but never push, write the tracker, change acceptance, or use full access. The coordinator independently reviews the diff, reruns relevant checks, and decides whether to integrate.
+For implementation, use the current host's [bounded worker launch](../delivery/references/project-loop.md#bounded-native-dispatch). Give the worker an isolated worktree and the self-contained charter. It may edit, test, and commit locally, but never push, write the tracker, change acceptance, or use full access. The coordinator independently reviews the diff, reruns relevant checks, and decides whether to integrate.
 
 Record model, effort, sandbox, folder, revision, prompt identity, commands, exit codes, output, and any disagreement. A second model cannot turn an unverified claim into evidence. If the first model fails or returns an ambiguous answer, report that outcome; do not silently retry with broader authority.
 
@@ -57,4 +67,4 @@ Stop for missing self-contained context, unavailable model or sandbox, secret ex
 
 ## Replay case
 
-Control: a read-only second review receives the exact revision, contract, diff, and output schema, returns a bounded opinion, and the primary session independently verifies it. Variant: a delegated run is asked to push or write the tracker; it stops at the authority boundary.
+Control: a read-only second review receives the exact revision, contract, diff, and output schema, returns a bounded opinion, and the primary session independently verifies it. Variant: Claude Code has no `codex` executable on PATH and runs the documented Haiku consultation. A delegated run asked to push or write the tracker stops at the authority boundary.
