@@ -65,7 +65,8 @@ function askSignedIn(host: Host, batch: Batch, keys: string[]) {
         '--json-schema', schema, '--tools', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}',
         '--no-session-persistence', '--disable-slash-commands', '--setting-sources', '',
         '--settings', '{"disableAllHooks":true}'], options);
-      if (result.status !== 0 || result.error) throw new Error('command failed');
+      if (result.error) throw result.error;
+      if (result.status !== 0) throw new Error('command failed');
       const payload: unknown = JSON.parse(result.stdout);
       if (!record(payload) || payload.type !== 'result' || payload.subtype !== 'success' ||
           payload.is_error !== false) throw new Error('no result');
@@ -83,7 +84,8 @@ function askSignedIn(host: Host, batch: Batch, keys: string[]) {
         '-c', 'web_search="disabled"', '--disable', 'shell_tool', '--disable', 'hooks', '--disable', 'plugins',
         '--disable', 'multi_agent', '--sandbox', 'read-only', '--ephemeral', '--ignore-user-config',
         '--skip-git-repo-check', '--output-schema', schemaFile, '--output-last-message', outputFile, '-'], options);
-      if (result.status !== 0 || result.error) throw new Error('command failed');
+      if (result.error) throw result.error;
+      if (result.status !== 0) throw new Error('command failed');
       resolvedModel = /^model: (\S+)$/mu.exec(result.stderr)?.[1];
       if (resolvedModel && resolvedModel !== model) throw new Error('unexpected model');
       answers = JSON.parse(readFileSync(outputFile, 'utf8'));
@@ -138,9 +140,12 @@ function main(): number {
     console.log(JSON.stringify({ status: 'answered', provider, requested, advisory: true, ...result,
       attempts: [{ provider, status: 'answered' }] }));
     return 0;
-  } catch {
+  } catch (error) {
+    const reason = record(error) && error.code === 'ENOENT'
+      ? `${host} CLI not found in PATH`
+      : 'native host unavailable or invalid response';
     console.log(JSON.stringify({ status: 'unavailable', provider, requested, advisory: true, answers: [],
-      attempts: [{ provider, status: 'failed', reason: 'native host unavailable or invalid response' }] }));
+      attempts: [{ provider, status: 'failed', reason }] }));
     return 1;
   }
 }

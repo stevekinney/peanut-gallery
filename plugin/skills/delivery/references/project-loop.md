@@ -47,7 +47,7 @@ For a separate advisory yes/no judgment, run `node ../planning/scripts/typed-jud
 
 ### Bounded native dispatch
 
-Use the current host's low-effort model for each bounded task with a named boundary and an independent executable check. Pin `gpt-6-luna` at `low` in Codex or `claude-haiku-5-5` at `low` in Claude Code. Use an explicit native subagent selection only when the host exposes both settings and the chosen role does not override them. Start the worker fresh in its assigned isolated worktree. If the host cannot pin both values in a subagent, use its signed-in CLI with the same scope and privileges.
+Use the current host's low-effort model for each bounded task with a named boundary and an independent executable check. Pin `gpt-6-luna` at `low` in Codex or `claude-haiku-5-5` at `low` in Claude Code. Use an explicit native subagent selection only when the host exposes both settings and the chosen role does not override them. Start the worker fresh in its assigned isolated worktree. If the host cannot pin both values in a subagent, use its signed-in CLI with the same scope and privileges. If that CLI is unavailable, follow the [capability fallbacks](../../setup/references/platform-and-hosts.md#capability-fallbacks).
 
 On Codex, the bounded implementation launch is:
 

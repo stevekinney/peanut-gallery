@@ -12,12 +12,13 @@ const script = process.env.PEANUT_GALLERY_PLUGIN_ROOT
 const batch = { state: 'The basket contains one apple.', questions: ['Is there an apple?', 'Is there a pear?'] };
 const secret = 'synthetic-test-credential';
 
-function run(args: string[], input: unknown = batch, answers: unknown = { q1: true, q2: false }, failedHost?: string, changedModel?: string) {
+function run(args: string[], input: unknown = batch, answers: unknown = { q1: true, q2: false }, failedHost?: string, changedModel?: string, missingHost?: string) {
   const folder = mkdtempSync(join(tmpdir(), 'peanut-gallery-native-'));
   try {
     const calls = join(folder, 'calls.jsonl');
     writeFileSync(calls, '');
     for (const host of ['claude', 'codex']) {
+      if (host === missingHost) continue;
       writeFileSync(join(folder, host), `#!${process.execPath}
 const fs = require('node:fs');
 const args = process.argv.slice(2);
@@ -104,6 +105,22 @@ test('a reported model substitution cannot supply an advisory verdict', () => {
     assert.deepEqual(result.receipt.answers, []);
     assert.equal(result.calls.length, 1);
   }
+});
+
+test('a missing host executable reports unavailable and never calls the other host', () => {
+  for (const host of ['claude', 'codex']) {
+    const result = run(['--host', host], batch, {}, undefined, undefined, host);
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr, '');
+    assert.equal(result.receipt.status, 'unavailable');
+    assert.deepEqual(result.receipt.answers, []);
+    assert.equal(result.receipt.attempts[0].reason, host + ' CLI not found in PATH');
+    assert.deepEqual(result.calls, []);
+  }
+
+  const claudeOnly = run(['--host', 'claude'], batch, { q1: true, q2: false }, undefined, undefined, 'codex');
+  assert.equal(claudeOnly.status, 0);
+  assert.deepEqual(claudeOnly.calls.map(call => call.host), ['claude']);
 });
 
 test('invalid input and removed routing flags dispatch nothing', () => {

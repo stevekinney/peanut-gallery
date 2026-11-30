@@ -17,7 +17,11 @@ Collect the absolute project root, installed skill directory, and any available 
 
 ## Status
 
-Use the current project and host. Follow the [read-only status procedure](references/platform-and-hosts.md#read-only-status) and report reviewers, the native model route and merge requirements. Leave files, plugin installation, GitHub, tracker and provider settings untouched.
+Use the current project and host. Follow the [read-only status procedure](references/platform-and-hosts.md#read-only-status) and report reviewers, the native model route and merge requirements. Leave files, plugin installation, GitHub, tracker and provider settings untouched. Apply the [capability fallbacks](references/platform-and-hosts.md#capability-fallbacks) when an observation cannot be collected.
+
+## Reviewer preflight
+
+When a workflow needs a required reviewer, follow the [reviewer preflight](references/platform-and-hosts.md#reviewer-preflight). In Codex, offer the bundled installer for missing project definitions. Proceed with the actual gate after the required role is verified in a fresh trusted session. Use the [capability fallbacks](references/platform-and-hosts.md#capability-fallbacks) to keep optional work moving when a tool is missing.
 
 ## Procedure
 
@@ -51,4 +55,4 @@ Stop on a missing script, unsupported flag, non-absolute root, differing destina
 
 ## Replay case
 
-Control: a Claude-only reviewer install with a local repository and no remote or tracker installs the native roles, makes no Codex project files, and reports the skipped integrations. Pass requires the exact role inventory and zero platform mutations; fail if it requires credentials or invents settings. Variant: explicit Codex roles requested runs the relative installer and refuses a differing destination file.
+Control: a Claude-only reviewer install with a local repository and no remote or tracker installs the native roles, makes no Codex project files, and reports the skipped integrations. Pass requires the exact role inventory and zero platform mutations. The Codex preflight variant has a missing role and an existing project override. Offer installation and keep the gate pending. After approval, add the missing files, preserve the override and verify the required roles in a fresh trusted session before dispatching review.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
@@ -46,7 +46,7 @@ function components(inventory: string, label: string) {
 }
 
 // Ask the host to assemble a real request. A loopback fixture observes its tool schema and ends the turn.
-async function advertisedReviewers(expected: boolean) {
+async function advertisedReviewers(expected: readonly string[], overrides: Readonly<Record<string, string>> = {}) {
   let catalog: string | undefined;
   const server = createServer(async (request, response) => {
     if (!request.url?.endsWith('/responses')) {
@@ -86,7 +86,8 @@ async function advertisedReviewers(expected: boolean) {
       const definition = readFileSync(join(plugin, 'agents', name + '.md'), 'utf8');
       const description = /^description: (.+)$/m.exec(definition)?.[1];
       assert.ok(description);
-      assert.equal(catalog.includes(description), expected, 'Codex reviewer registration: ' + name);
+      assert.equal(catalog.includes(overrides[name] ?? description), expected.includes(name), 'Codex reviewer registration: ' + name);
+      if (overrides[name]) assert.ok(!catalog.includes(description), 'Unexpected bundled reviewer instead of project override: ' + name);
     }
   } finally {
     server.closeAllConnections();
@@ -151,10 +152,22 @@ try {
   }
   const prompt = run('codex', 'debug', 'prompt-input');
   for (const skill of skills) assert.ok(prompt.includes('peanut-gallery:' + skill + ':'), 'Missing Codex skill: ' + skill);
-  await advertisedReviewers(false);
-  run(process.execPath, join(codex.installedPath, 'skills/setup/scripts/install-reviewers.ts'), project);
-  await advertisedReviewers(true);
-  console.log('Codex installed ' + version + ', advertised eight skills and loaded the three project roles only after setup.');
+  await advertisedReviewers([]);
+  const agents = join(project, '.codex', 'agents');
+  mkdirSync(agents, { recursive: true });
+  const overrideDescription = 'Probe project override for stickler review.';
+  const override = readFileSync(join(codex.installedPath, 'skills/setup/reviewers/stickler.toml'), 'utf8')
+    .replace(/^description = .+$/mu, 'description = ' + JSON.stringify(overrideDescription));
+  const configuration = join(agents, 'stickler.toml');
+  writeFileSync(configuration, override);
+  const overrides = { stickler: overrideDescription };
+  await advertisedReviewers(['stickler'], overrides);
+  const installation = JSON.parse(run(process.execPath, join(codex.installedPath, 'skills/setup/scripts/install-reviewers.ts'), '--json', '--missing-only', project));
+  assert.equal(installation.exitCode, 0);
+  assert.match(installation.output, /Preserved project overrides: .*stickler\.toml/u);
+  assert.equal(readFileSync(configuration, 'utf8'), override);
+  await advertisedReviewers(reviewers, overrides);
+  console.log('Codex installed ' + version + ', discovered missing reviewers in a fresh trusted session after setup, and loaded the preserved project override.');
   if (process.argv[2]) {
     const sibling = 'historian@lostgradient';
     run('claude', 'plugin', 'install', sibling, '--scope', 'project');

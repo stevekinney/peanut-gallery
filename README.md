@@ -26,7 +26,7 @@ codex plugin add peanut-gallery@lostgradient
 
 Start a fresh chat in the project to use the eight skills. If the project already has the three Codex reviewer definitions in `.codex/agents/`, Codex loads them in a trusted session. Otherwise, ask Peanut Gallery’s setup skill to “install the three Codex reviewers in this project.” This step requires Git and Node.js 24 or newer. The skill copies the definitions into the worktree’s `.codex/agents/` folder. Inspect the changes and start a fresh trusted project session. Commit the files if the rest of your team should receive them.
 
-Running setup again accepts identical files. If a file differs, setup prints its path and stops so you can compare the local and bundled definitions. When upgrading the plugin, review that diff before replacing a project-owned reviewer.
+The skills preflight required reviewers before dispatching them. In Codex, if reviewer definitions are missing, Peanut Gallery offers to install the missing files, preserves project overrides and checks discovery in a fresh trusted session. Running explicit setup again accepts identical files. If a file differs, setup prints its path and stops so you can compare the local and bundled definitions. When upgrading the plugin, review that diff before replacing a project-owned reviewer.
 
 ## Upgrading from 0.1.0
 
