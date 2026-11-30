@@ -28,6 +28,8 @@ Start a fresh chat in the project to use the eight skills. If the project alread
 
 The skills preflight required reviewers before dispatching them. In Codex, if reviewer definitions are missing, Peanut Gallery offers to install the missing files, preserves project overrides and checks discovery in a fresh trusted session. Running explicit setup again accepts identical files. If a file differs, setup prints its path and stops so you can compare the local and bundled definitions. When upgrading the plugin, review that diff before replacing a project-owned reviewer.
 
+Run Codex reviewers from a read-only session so they inherit its sandbox. If your coordinator needs write access, use a separate read-only review session and return its verdict to the coordinator.
+
 ## Upgrading from 0.1.0
 
 The original release used `peanut-gallery-plugins`. After the shared install succeeds, remove the old plugin with `claude plugin uninstall peanut-gallery@peanut-gallery-plugins --scope project` or `codex plugin remove peanut-gallery@peanut-gallery-plugins`. Existing project reviewer files continue to work.

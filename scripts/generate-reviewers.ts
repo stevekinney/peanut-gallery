@@ -30,8 +30,8 @@ for (const [name, [model, effort]] of Object.entries(models)) {
   }));
   if (fields.name !== name || !fields.description) throw new Error('Invalid identity: ' + name);
   const lines = Object.entries({
-    name, description: fields.description, model, model_reasoning_effort: effort,
-    sandbox_mode: 'read-only', developer_instructions: parts[2].trim(),
+    name, description: fields.description + ' Launch from a read-only Codex session so the reviewer inherits that sandbox.',
+    model, model_reasoning_effort: effort, developer_instructions: parts[2].trim(),
   }).map(([key, value]) => key + ' = ' + JSON.stringify(value));
   const content = lines.join('\n') + '\n';
   const file = new URL(name + '.toml', destination);

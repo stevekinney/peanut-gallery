@@ -83,9 +83,11 @@ async function advertisedReviewers(expected: readonly string[], overrides: Reado
     assert.equal(status, 0, errorText);
     assert.ok(catalog, 'Codex did not supply a tool catalog to the local fixture');
     for (const name of reviewers) {
-      const definition = readFileSync(join(plugin, 'agents', name + '.md'), 'utf8');
-      const description = /^description: (.+)$/m.exec(definition)?.[1];
+      const definition = readFileSync(join(plugin, 'skills/setup/reviewers', name + '.toml'), 'utf8');
+      const description = /^description = "(.*)"$/m.exec(definition)?.[1];
       assert.ok(description);
+      assert.match(description, /Launch from a read-only Codex session/);
+      assert.doesNotMatch(definition, /^sandbox_mode\s*=/m);
       assert.equal(catalog.includes(overrides[name] ?? description), expected.includes(name), 'Codex reviewer registration: ' + name);
       if (overrides[name]) assert.ok(!catalog.includes(description), 'Unexpected bundled reviewer instead of project override: ' + name);
     }
