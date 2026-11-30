@@ -120,6 +120,11 @@ try {
   assert.equal(codex.version, version);
   compareInstalled(codex.installedPath);
   for (const [host, installed] of [['Claude Code', claude.installPath], ['Codex', codex.installedPath]]) {
+    const status = JSON.parse(run(process.execPath, join(installed, 'skills/setup/scripts/status.ts')));
+    assert.deepEqual(status, {
+      providers: { jev: false, openRouter: false, raindrop: false },
+      merge: { state: 'no-github-repository-specified' },
+    });
     const example = (id: string, blockers: string[]) => ({ id, blockers, paths: [id], state: 'Ready', claimed: false, priority: 2 });
     const snapshot = { capacity: 2, issues: [example('child', ['base']), example('base', []), example('docs', []),
       { ...example('duplicate', []), state: 'Duplicate', claimed: true }, example('waiting', ['duplicate'])] };

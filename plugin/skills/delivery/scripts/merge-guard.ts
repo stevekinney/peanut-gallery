@@ -54,7 +54,7 @@ function api(runner: Runner, argumentsList: string[]): unknown {
   return JSON.parse(result.stdout);
 }
 
-function loadRequiredBots(runner: Runner, repository: string, base: string): readonly RequiredBot[] {
+export function loadRequiredBots(runner: Runner, repository: string, base: string): readonly RequiredBot[] {
   function findEntry(treeReference: string, name: string) {
     const tree = object(api(runner, ['api', `repos/${repository}/git/trees/${treeReference}`]));
     assert.equal(tree.truncated, false, 'GitHub returned an incomplete base tree');
@@ -80,6 +80,7 @@ function loadRequiredBots(runner: Runner, repository: string, base: string): rea
   }
   const value = object(parsed);
   const bots = array(value.requiredBots).map(object) as RequiredBot[];
+  validateRoster(bots);
   return bots;
 }
 
@@ -217,7 +218,6 @@ export function runMergeGuard(argumentsList: readonly string[], runner: Runner, 
   try {
     const { pull, head, base } = snapshot();
     const roster = loadRequiredBots(runner, repository, base);
-    validateRoster(roster);
     const { behind_by: behind } = object(api(runner, ['api', `repos/${repository}/compare/${base}...${head}`]));
     assert.ok(typeof behind === 'number' && Number.isSafeInteger(behind) && behind >= 0, 'Invalid behind_by');
     const threads = allNodes(read, 'reviewThreads', 'isResolved');

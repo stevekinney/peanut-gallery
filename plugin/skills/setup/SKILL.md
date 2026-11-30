@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Use this skill when installing the project-scoped review agents and configuring a repository's delivery and tracking guardrails.
+description: Use this skill to check Peanut Gallery setup status, install project reviewers, or configure delivery and tracking guardrails.
 ---
 
 # Setup
@@ -9,11 +9,15 @@ Platform and tracker configuration remain proposed and untested. The reviewer in
 
 ## Trigger
 
-Use for a new repository, a new delivery platform, or an explicit request to reconcile repository, tracker, and review configuration.
+For a read-only status request, use [Status](#status) and stop there. Use setup for a new repository, a new delivery platform, or an explicit request to reconcile repository, tracker, and review configuration.
 
 ## Inputs
 
 Collect the absolute project root, installed skill directory, and any available repository host, tracker, required checks, protected-branch policy, merge strategy, agent installation targets, and owner-approved settings. Repository and tracker inputs are conditional: reviewer-only setup must work with neither a remote nor a tracker, and Claude-only setup does not need the Codex file installer unless project-scoped Codex roles were explicitly requested. For Codex role installation, resolve the script against this installed skill's directory.
+
+## Status
+
+Use the current project and host. Follow the [read-only status procedure](references/platform-and-hosts.md#read-only-status) and report reviewers, optional providers and merge requirements. Leave files, plugin installation, GitHub, tracker and provider settings untouched.
 
 ## Procedure
 
