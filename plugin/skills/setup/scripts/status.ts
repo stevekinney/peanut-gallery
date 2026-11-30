@@ -76,7 +76,6 @@ console.log(JSON.stringify({
   providers: {
     jev: configured('TYPESAFE_API_KEY'),
     openRouter: configured('OPENROUTER_API_KEY'),
-    raindrop: configured('RAINDROP_WRITE_KEY') && configured('RAINDROP_USER_ID'),
   },
   merge: repository ? mergeRequirements(repository) : { state: 'no-github-repository-specified' },
 }, null, 2));

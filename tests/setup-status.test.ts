@@ -44,7 +44,7 @@ console.log(JSON.stringify(responses[route]));
       env: {
         PATH: dirname(process.execPath) + delimiter + folder + delimiter + process.env.PATH,
         REQUESTS: log, TYPESAFE_API_KEY: 'fixture-secret', OPENROUTER_API_KEY: '  ',
-        RAINDROP_WRITE_KEY: 'fixture-secret', ...(unavailable ? { UNAVAILABLE: '1' } : {}),
+        ...(unavailable ? { UNAVAILABLE: '1' } : {}),
       },
       encoding: 'utf8',
     });
@@ -55,7 +55,7 @@ console.log(JSON.stringify(responses[route]));
   }
 
   assert.deepEqual(run(), {
-    providers: { jev: true, openRouter: false, raindrop: false },
+    providers: { jev: true, openRouter: false },
     merge: { state: 'no-github-repository-specified' },
   });
   const { merge } = run('owner/project');

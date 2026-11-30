@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 // Node runs this script directly with type stripping, so retain the TypeScript specifier.
 import { askOpenRouter } from './openrouter.ts';
-import { createPlanningTelemetry } from './raindrop.ts';
 
 type Batch = { state: string; questions: string[] };
 type Provider = 'jev' | 'openrouter' | 'haiku' | 'luna';
@@ -153,8 +152,6 @@ async function main(): Promise<number> {
   }
   const keys = batch.questions.map((_, index) => `q${index + 1}`);
   const attempts: Attempt[] = [];
-  const telemetry = host ? undefined : createPlanningTelemetry(batch);
-  const attempt = telemetry?.attempt ?? (async <T>(provider: string, operation: () => T | Promise<T>) => operation());
   const key = process.env.TYPESAFE_API_KEY?.trim();
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
   const nativeProviders: Provider[] = host ? [host === 'claude' ? 'haiku' : 'luna'] : ['haiku', 'luna'];
@@ -172,37 +169,27 @@ async function main(): Promise<number> {
     }
     try {
       if (provider === 'openrouter') {
-        const result = await attempt(provider, () => askOpenRouter(batch, keys));
+        const result = await askOpenRouter(batch, keys);
         attempts.push({ provider, status: 'answered' });
         const { costUsd, ...tokens } = result.usage;
         const usage = { ...tokens, ...(costUsd === undefined ? {} : { cost: costUsd }) };
         console.log(JSON.stringify({ status: 'answered', provider, advisory: true, model: result.model,
           answers: result.answers, attempts, ...(Object.keys(usage).length ? { usage } : {}) }));
-        await telemetry?.finish({ model: result.model, output: JSON.stringify(result.answers),
-          properties: { status: 'answered', provider, ...usage },
-          ...(tokens.inputTokens !== undefined && tokens.outputTokens !== undefined ? {
-            usage: { provider, inputTokens: tokens.inputTokens, outputTokens: tokens.outputTokens,
-              ...(costUsd === undefined ? {} : { providerReportedCost: costUsd }) },
-          } : {}),
-        });
         return 0;
       }
-      const answers = await attempt(provider, () => provider === 'jev' ? askJev(batch, keys, key!) : askSignedIn(provider, batch, keys));
+      const answers = provider === 'jev' ? await askJev(batch, keys, key!) : await askSignedIn(provider, batch, keys);
       if (nextAction && provider === 'jev' && answers[0].verdict === 'unsettled') {
         attempts.push({ provider, status: 'unsettled' });
         continue;
       }
       attempts.push({ provider, status: 'answered' });
       console.log(JSON.stringify({ status: 'answered', provider, advisory: nextAction || provider !== 'jev', answers, attempts }));
-      const model = provider === 'jev' ? 'jev-1.14.0' : provider === 'haiku' ? 'haiku' : 'gpt-6-luna';
-      await telemetry?.finish({ model, output: JSON.stringify(answers), properties: { status: 'answered', provider } });
       return 0;
     } catch {
       attempts.push({ provider, status: 'failed', reason: 'provider unavailable or invalid response' });
     }
   }
   console.log(JSON.stringify({ status: 'unavailable', answers: [], attempts }));
-  await telemetry?.finish({ output: JSON.stringify({ status: 'unavailable', attempts }), properties: { status: 'unavailable' } });
   return 1;
 }
 

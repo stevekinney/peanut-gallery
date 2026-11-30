@@ -24,7 +24,7 @@ codex plugin marketplace add stevekinney/historian --ref marketplace
 codex plugin add peanut-gallery@lostgradient
 ```
 
-Start a fresh chat in the project. Ask Peanut Gallery’s setup skill to “install the three Codex reviewers in this project.” This step requires Git and Node.js 24 or newer. The skill copies the definitions into the worktree’s `.codex/agents/` folder. Inspect the changes and start a fresh trusted project session. Commit the files if the rest of your team should receive them. Marketplace installation supplies the eight skills even before project setup.
+Start a fresh chat in the project to use the eight skills. If the project already has the three Codex reviewer definitions in `.codex/agents/`, Codex loads them in a trusted session. Otherwise, ask Peanut Gallery’s setup skill to “install the three Codex reviewers in this project.” This step requires Git and Node.js 24 or newer. The skill copies the definitions into the worktree’s `.codex/agents/` folder. Inspect the changes and start a fresh trusted project session. Commit the files if the rest of your team should receive them.
 
 Running setup again accepts identical files. If a file differs, setup prints its path and stops so you can compare the local and bundled definitions. When upgrading the plugin, review that diff before replacing a project-owned reviewer.
 
@@ -76,28 +76,6 @@ Use the [evaluation guide](evaluations/README.md) to prepare a blinded case, sav
 The coordinator can run the [draft checker](plugin/skills/planning/references/checker-format.md) and [read-only scheduler](plugin/skills/delivery/references/project-loop.md) locally. Before creating a remote claim or pushing, verify the owner’s login with the [push identity check](plugin/skills/delivery/SKILL.md#push-identity).
 
 On GitHub, use the [delivery skill’s merge guard](plugin/skills/delivery/references/guarded-merge.md) to require CI and completed reviews from every configured bot on the current head, resolved conversations and current base ancestry. The [setup case evaluation](evaluations/readyset-lessons.md) maps the observed lessons to their checks and procedures.
-
-## Monitor model calls with Raindrop
-
-Set `RAINDROP_WRITE_KEY` from your secret store and `RAINDROP_USER_ID` to a stable identifier for the operator, such as their GitHub login. Supply both in the environment of the command you want to monitor. Monitoring sends the planning input and verdicts or the evaluation prompt and model response to your Raindrop project.
-
-In a checkout, `bun install --frozen-lockfile` supplies the planning SDK. For a marketplace installation, install the SDK outside the plugin cache and point the host at that directory.
-
-```sh
-export RAINDROP_SDK_DIRECTORY="$HOME/.local/share/peanut-gallery/raindrop-node"
-mkdir -p "$RAINDROP_SDK_DIRECTORY"
-(cd "$RAINDROP_SDK_DIRECTORY" && bun add --exact raindrop-ai@1.1.1 zod@4.1.8)
-```
-
-For evaluation runs, install the Python SDK in the environment that runs the study scripts.
-
-```sh
-python3 -m venv "$HOME/.local/share/peanut-gallery/raindrop-python"
-. "$HOME/.local/share/peanut-gallery/raindrop-python/bin/activate"
-python -m pip install 'raindrop-ai==0.0.79'
-```
-
-Run a planning judgment or a live study and open [Raindrop Events](https://app.raindrop.ai/events). Look for `planning_judgment` with a span for each attempted provider, or `evaluation_call` with the study identifier, model and available usage. Dry runs and cached evaluation receipts send no events. Set `RAINDROP_DEBUG=1` during verification to print event and flush diagnostics on stderr, then unset it.
 
 ## Verify a checkout
 
