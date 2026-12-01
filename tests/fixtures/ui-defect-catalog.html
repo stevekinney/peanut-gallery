@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>The UI Defect Catalog</title>
-<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px system-ui,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]{display:none!important}</style>
 <style>
 /* Layout: an inspection catalog. Each defect is a card holding two live specimens, broken beside fixed, on a cool proofing-table ground. */
 :root {
@@ -46,17 +46,15 @@ body { background: var(--paper); color: var(--ink); font-family: var(--f-body); 
 .cat-bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
 .cat-bar-in { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-block: 10px; }
-.cat-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 520px; min-width: 0; }
+.cat-chips { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); gap: 6px; flex: 1 1 520px; min-width: 0; }
+.cat-chip { flex: none; }
+.ux-fr { font-family: var(--f-mono); font-size: 11px; }
 .cat-chip { font: 500 13px/1 var(--f-body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 11px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .cat-chip:hover { border-color: var(--muted); }
 .cat-chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .cat-chip b { font-family: var(--f-mono); font-weight: 500; font-size: 11px; opacity: .65; }
 .cat-search { flex: 0 1 260px; min-width: 160px; font: 14px var(--f-body); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .cat-count { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
-@media (max-width: 1240px) {
-  .cat-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
-  .cat-chip { flex: none; }
-}
 @media (max-width: 760px) {
   .cat-bar-in { gap: 8px; }
   .cat-chips { flex: 1 1 100%; }
@@ -81,6 +79,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .ux-tag-bad { color: var(--bad); } .ux-tag-bad::before { background: var(--bad); transform: rotate(45deg); }
 .ux-tag-good { color: var(--good); } .ux-tag-good::before { background: var(--good); border-radius: 50%; }
 .ux-note { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+.ux-catch { margin: 0; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13.5px; line-height: 1.45; color: var(--ink); }
+.ux-catch-h { display: block; font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+.ux-catch code { font-family: var(--f-mono); font-size: .88em; background: color-mix(in srgb, var(--line) 55%, transparent); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+.ux-tier { font: 600 10.5px/1 var(--f-mono); letter-spacing: .04em; text-transform: none; padding: 3px 7px; border-radius: 999px; margin-left: 6px; border: 1px solid currentColor; color: var(--muted); vertical-align: 1px; }
+.ux-tier-judgment { color: var(--bad); }
+.ux-tier-static, .ux-tier-a11y-engine { color: var(--good); }
+.ux-crit { display: block; margin-top: 6px; }
+.ux-crit-h { font-family: var(--f-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+.ux-alt { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.ux-alt code { font-size: .9em; }
 .ux-pane-bad .ux-st { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 35%, transparent); }
 .ux-pane-good .ux-st { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 35%, transparent); }
 .cat-empty { padding: 40px 0; color: var(--muted); }
@@ -174,13 +182,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .ux-map { background: linear-gradient(90deg, transparent 44%, #f1e6bf 44% 50%, transparent 50%), linear-gradient(25deg, transparent 58%, #f1e6bf 58% 62%, transparent 62%), #cde2c6; position: relative; }
 </style>
 
-</head>
-<body>
 <div class="cat-wrap">
   <header class="cat-head">
-    <div class="cat-kicker">Field guide, 160 specimens</div>
+    <div class="cat-kicker">Field guide, 263 specimens</div>
     <h1 class="cat-title">The UI Defect Catalog</h1>
-    <p class="cat-lede">Each card shows one interface defect rendered live, next to a corrected version. They run from CSS mechanics like overflow and flex shrinking, through alignment and type, to forms, feedback, and the dark patterns that cost trust, and on to accessibility, phones, translation, media, and the words on the screen. Some specimens are interactive: hover, click, type, or paste to feel the difference.</p>
+    <p class="cat-lede">Each card shows one interface defect rendered live, next to a corrected version, and ends with how to catch it: the lint rule, browser check, or test that finds it before your users do. They run from CSS mechanics like overflow and flex shrinking, through alignment and type, to forms, feedback, and the dark patterns that cost trust, and on to accessibility, phones, translation, media, and the words on the screen. The last sections cover bugs a screenshot can't show: lost focus, misfiring form wiring, slow or failed requests, and numbers that come out wrong. Every card ends with one check, labeled by how it runs: a source pattern, a measurement of the rendered page, an accessibility engine rule, a scripted interaction, or, where no machine can tell, a yes-or-no question for a reviewer. Many specimens are interactive: hover, click, type, tab, or paste to feel the difference.</p>
     <div class="cat-legend"><span class="ux-tag ux-tag-bad">Defect</span><span class="ux-tag ux-tag-good">Fix</span></div>
   </header>
 </div>
@@ -192,7 +198,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   </div>
 </nav>
 <main class="cat-wrap" id="cat-main"></main>
-<div class="cat-wrap" style="padding-block: 32px 48px; color: var(--muted); font-size: 13px;">These specimens are visual review references. Simulated browser chrome, keyboards, screen-reader output, and media are illustrative. See the <a href="ui-defect-catalog-coverage.md">catalog coverage notes</a> for executable replays.</div>
+<div class="cat-wrap" style="padding-block: 32px 48px; color: var(--muted); font-size: 13px;">Every specimen is plain HTML and CSS on this page, so you can inspect any of them in your browser's developer tools.</div>
 
 <script src="ui-defect-catalog-data.js"></script>
 <script>
@@ -227,20 +233,29 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     ['touch', 'Touch and mobile', 'Desktop assumptions that fall apart on a phone.'],
     ['i18n', 'Internationalization', 'Text, names, and numbers that only work in one language or country.'],
     ['media', 'Images and media', 'Pictures, video, and icons that crop, blur, blare, or clash.'],
-    ['copy', 'Microcopy', 'Words in the interface that confuse, blame, or say nothing.']
+    ['copy', 'Microcopy', 'Words in the interface that confuse, blame, or say nothing.'],
+    ['focus', 'Keyboard and focus', 'Focus that gets clipped, hidden, lost, or sent somewhere the person can\'t see.'],
+    ['formmech', 'Form mechanics', 'Form wiring that looks right and behaves wrong: the wrong button submits, the wrong field turns red.'],
+    ['async', 'State and timing', 'Interfaces that tell the wrong story once requests are slow, fail, or arrive out of order.'],
+    ['values', 'Data integrity', 'Numbers that are formatted, sorted, or masked into something untrue.'],
+    ['display', 'Zoom and display settings', 'Layouts that break when people zoom, enlarge text, or turn on high contrast.'],
+    ['layers', 'Layers and scrolling', 'Stacking, sticking, and scrolling that behave differently from what anyone intended.'],
+    ['rich', 'Rich inputs', 'Uploads, pickers, and specialty fields that make simple input slow or impossible.'],
+    ['search', 'Search and lists', 'Finding, filtering, and acting on many items at once.'],
+    ['prompts', 'Prompts and notifications', 'Interruptions that ask at the wrong time, nag, or never go away.']
   ];
   const scene = (ar = 'xMidYMid slice') => `<svg viewBox="0 0 120 60" preserveAspectRatio="${ar}" style="width:100%;height:100%;display:block" aria-hidden="true"><rect width="120" height="60" fill="#9cc3e8"/><circle cx="92" cy="16" r="7" fill="#f6d27a"/><path d="M0 60 30 22 52 44 70 28 120 60z" fill="#4f6d8f"/><path d="M0 60 18 44 40 60z" fill="#3c5674"/><path d="M60 60 88 38 120 60z" fill="#5e7fa3"/></svg>`;
   const phone = (inner, style = '') => `<div class="ux-phone"${style ? ` style="${style}"` : ''}>${inner}</div>`;
   const kb = (num) => num
     ? `<div class="ux-kb" style="grid-template-columns:repeat(3,1fr)">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map(k => `<i${k ? '' : ' style="background:none"'}>${k}</i>`).join('')}</div>`
     : `<div class="ux-kb">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(r => `<div style="display:flex;gap:2px;justify-content:center">${r.split('').map(k => `<i style="flex:1;max-width:10px">${k}</i>`).join('')}</div>`).join('')}<i style="width:60%;margin:0 auto">space</i></div>`;
-  const sr = (lines) => `<div class="ux-sr"><span class="ux-sr-h">Screen reader</span>${lines.map(l => `<div>${l}</div>`).join('')}</div>`;
+  const sr = (lines, h = 'Screen reader') => `<div class="ux-sr"><span class="ux-sr-h">${h}</span>${lines.map(l => `<div>${l}</div>`).join('')}</div>`;
   const chainList = (contain) => `<div class="ux-mock" style="height:160px;padding:10px;display:grid;gap:6px;align-content:start">${[90, 70, 85, 60, 80].map(w => `<div class="ux-sk" style="width:${w}%"></div>`).join('')}<div class="ux-dim"><div class="ux-dialog" style="width:170px;padding:10px;gap:6px"><h4>Choose a country</h4><div tabindex="0" aria-label="Countries" style="max-height:84px;overflow:auto;${contain ? 'overscroll-behavior:contain;' : ''}border:1px solid var(--st-line);border-radius:6px;font-size:12px">${['Albania', 'Andorra', 'Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Cyprus', 'Czechia', 'Denmark', 'Estonia'].map(n => `<div style="padding:4px 8px">${n}</div>`).join('')}</div></div></div></div>`;
   const listRows = (names, extra = () => '') => names.map(n => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--st-line)"><span>${n}</span>${extra(n)}</div>`).join('');
 
-  // [category, title, why it fails, what the fix does, defect html, fix html, defect stage style, fix stage style]
-  const D = defectCatalog({ P, I, face, tbl, scene, phone, kb, sr, chainList, listRows });
-
+  const TIERS = {"static": "Source pattern", "dom": "Rendered measurement", "a11y-engine": "Accessibility engine", "behavior": "Scripted interaction", "judgment": "Human judgment"};
+  const { D, CHECKS, CATCH, FIXES } = defectCatalog({ P, I, face, tbl, scene, phone, kb, sr, chainList, listRows });
+  D.forEach(d => { const f = FIXES[d[1]]; if (f) { if (f.why) d[2] = f.why; if (f.fix) d[3] = f.fix; } });
   const catName = Object.fromEntries(CATS.map(([k, n]) => [k, n]));
   const main = document.getElementById('cat-main');
   const chips = document.getElementById('cat-chips');
@@ -248,11 +263,21 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   const count = document.getElementById('cat-count');
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
+  const code = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  const catchLine = title => {
+    const c = CHECKS[title];
+    if (!c) { console.error('Missing catch line: ' + title); return ''; }
+    const crit = c.tier === 'judgment'
+      ? `<span class="ux-crit"><span class="ux-crit-h">Reviewer asks</span>${code(c.question)}</span>`
+      : `<span class="ux-crit"><span class="ux-crit-h">Fails when not</span>${code(c.threshold)}</span>`;
+    const alt = c.alternatives.length ? `<span class="ux-alt">Also: ${c.alternatives.map(code).join('; ')}</span>` : '';
+    return `<p class="ux-catch"><span class="ux-catch-h">How to catch it <span class="ux-tier ux-tier-${c.tier}">${TIERS[c.tier]}</span></span>${code(c.check)}${crit}${alt}</p>`;
+  };
   main.innerHTML = CATS.map(([key, name, blurb]) => {
     const items = D.map((d, i) => [d, i]).filter(([d]) => d[0] === key);
     return `<section class="cat-section" data-sec="${key}" id="${key}"><h2>${name}</h2><p>${blurb}</p><div class="cat-grid">${items.map(([d, i]) => {
       const id = String(i + 1).padStart(3, '0');
-      return `<article class="ux-card" data-cat="${key}" data-text="${esc((d[1] + ' ' + d[2] + ' ' + d[3]).toLowerCase()).replace(/"/g, '&quot;')}"><header class="ux-card-h"><span class="ux-id">UI-${id}</span><h3>${esc(d[1])}</h3></header><div class="ux-pair"><figure class="ux-pane ux-pane-bad"><figcaption class="ux-tag ux-tag-bad">Defect</figcaption><div class="ux-st"${d[6] ? ` style="${d[6]}"` : ''}>${d[4]}</div><p class="ux-note">${esc(d[2])}</p></figure><figure class="ux-pane ux-pane-good"><figcaption class="ux-tag ux-tag-good">Fix</figcaption><div class="ux-st"${d[7] ? ` style="${d[7]}"` : ''}>${d[5]}</div><p class="ux-note">${esc(d[3])}</p></figure></div></article>`;
+      return `<article class="ux-card" data-ui-id="UI-${id}" data-check-tier="${CHECKS[d[1]].tier}" data-cat="${key}" data-text="${esc((d[1] + ' ' + d[2] + ' ' + d[3] + ' ' + (CATCH[d[1]] || '')).toLowerCase()).replace(/"/g, '&quot;')}"><header class="ux-card-h"><span class="ux-id">UI-${id}</span><h3>${esc(d[1])}</h3></header><div class="ux-pair"><figure class="ux-pane ux-pane-bad"><figcaption class="ux-tag ux-tag-bad">Defect</figcaption><div class="ux-st"${d[6] ? ` style="${d[6]}"` : ''}>${d[4]}</div><p class="ux-note">${esc(d[2])}</p></figure><figure class="ux-pane ux-pane-good"><figcaption class="ux-tag ux-tag-good">Fix</figcaption><div class="ux-st"${d[7] ? ` style="${d[7]}"` : ''}>${d[5]}</div><p class="ux-note">${esc(d[3])}</p></figure></div>${catchLine(d[1])}</article>`;
     }).join('')}</div></section>`;
   }).join('') + '<p class="cat-empty" id="cat-empty" hidden>No defects match that search.</p>';
 
@@ -294,7 +319,42 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   main.addEventListener('paste', e => {
     if (e.target.dataset && e.target.dataset.act === 'nopaste') { e.preventDefault(); const o = e.target.parentElement.querySelector('[data-out]'); o.hidden = false; }
   });
+  // Focus readouts: a stage with [data-focus] reports where keyboard focus is.
+  const focusName = el => el.dataset.name || el.getAttribute('aria-label') || el.textContent.trim().slice(0, 40) || el.tagName.toLowerCase();
+  const report = stage => setTimeout(() => {
+    const fr = stage.querySelector('[data-focus]'); if (!fr) return;
+    const a = document.activeElement;
+    fr.textContent = stage.contains(a) ? 'Focus: ' + focusName(a) : (!a || a === document.body) ? 'Focus: lost, back at the top of the page' : 'Focus: not in this card';
+    fr.style.color = /lost|unnamed|invisible|nowhere/.test(fr.textContent) ? 'var(--st-danger)' : '';
+  }, 0);
+  main.addEventListener('focusin', e => { const st = e.target.closest('.ux-st'); if (st && st.querySelector('[data-focus]')) report(st); });
+  main.addEventListener('focusout', e => { const st = e.target.closest('.ux-st'); if (st && st.querySelector('[data-focus]')) report(st); });
+  main.addEventListener('keydown', e => {
+    const t = e.target; if (e.key !== 'Enter' || !t.dataset || !t.dataset.ac) return;
+    e.preventDefault();
+    const q = t.dataset.ac === 'bad' ? 'Reports' : t.value;
+    if (t.dataset.ac === 'bad') t.value = q;
+    const out = t.closest('.ux-st').querySelector('[data-out]');
+    out.textContent = `Searched for “${q}”`; out.style.color = t.dataset.ac === 'bad' ? 'var(--st-danger)' : 'var(--st-ok)';
+  });
+  main.addEventListener('submit', e => { if (e.target.matches('[data-noform]')) e.preventDefault(); });
+
+  // Undo specimen state lives on its container.
+  const undoRender = box => {
+    const s = JSON.parse(box.dataset.state);
+    box.innerHTML = s.items.map(n => `<div class="ux-row" style="justify-content:space-between;flex-wrap:nowrap;border-bottom:1px solid var(--st-line);padding-bottom:4px"><span>${n}</span>${n === 'Invoices' && !s.done ? '<button type="button" class="ux-btn ux-s" data-act="undo-rm" style="padding:2px 8px">Remove</button>' : ''}</div>`).join('')
+      + (s.removed && !s.done ? '<div class="ux-row"><span class="ux-sm">Invoices removed.</span><button type="button" class="ux-linkbtn" data-act="undo-undo">Undo</button></div>' : '')
+      + (s.done ? '<button type="button" class="ux-linkbtn" data-act="undo-reset" style="align-self:flex-start">Reset</button>' : '');
+  };
+  const undoStart = box => { box.dataset.state = JSON.stringify({ items: ['Quarterly report', 'Invoices', 'Receipts'] }); undoRender(box); };
+  main.querySelectorAll('[data-undo]').forEach(undoStart);
+
   main.addEventListener('click', e => {
+    const lab = e.target.closest('.ux-st label[for]');
+    if (lab && lab.closest('.ux-st').querySelector('[data-focus]')) {
+      const st = lab.closest('.ux-st');
+      setTimeout(() => { if (!st.contains(document.activeElement)) { const fr = st.querySelector('[data-focus]'); fr.textContent = 'Focus: nowhere. The label points at nothing.'; fr.style.color = 'var(--st-danger)'; } }, 0);
+    }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act, stage = b.closest('.ux-st'), out = stage && stage.querySelector('[data-out]');
     if (act === 'pay-bad') {
@@ -316,6 +376,75 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     } else if (act === 'reveal') {
       const inp = b.parentElement.querySelector('input'); const show = inp.type === 'password';
       inp.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show';
+    } else if (act === 'dlg-open') {
+      const d = stage.querySelector('[data-dlg]'); d.hidden = false; d.querySelector('button').focus(); report(stage);
+    } else if (act === 'dlg-close-bad' || act === 'dlg-close-good') {
+      stage.querySelector('[data-dlg]').hidden = true;
+      if (act === 'dlg-close-good') stage.querySelector('[data-act="dlg-open"]').focus(); else b.blur();
+      report(stage);
+    } else if (act === 'flt-bad' || act === 'flt-good') {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      stage.querySelector('[data-list]').textContent = on ? 'Atlas, Cobalt' : 'Atlas, Beacon, Cobalt';
+      if (act === 'flt-bad') { const nb = b.cloneNode(true); nb.setAttribute('aria-pressed', String(on)); b.replaceWith(nb); }
+      else b.setAttribute('aria-pressed', String(on));
+      report(stage);
+    } else if (act === 'aux') {
+      if (b.type === 'submit') {
+        e.preventDefault();
+        const posted = b.textContent.trim() === 'Post';
+        out.textContent = posted ? 'Posted, as intended.' : 'Submitted! The half-written post went out.';
+        out.style.color = posted ? '' : 'var(--st-danger)';
+      } else { out.textContent = 'Tips: **bold**, _italic_, - for lists'; out.style.color = ''; }
+    } else if (act === 'race-bad' || act === 'race-good') {
+      const q = stage.querySelector('[data-q]');
+      const R = { re: 'Results for “re”: Refunds, Returns, Recent orders', rep: 'Results for “rep”: Reports, Repeat orders' };
+      const send = (term, ms) => {
+        const id = (+stage.dataset.seq || 0) + 1; stage.dataset.seq = id; q.textContent = term;
+        setTimeout(() => {
+          if (act === 'race-good' && id !== +stage.dataset.seq) return;
+          out.textContent = R[term]; out.style.color = term === 're' ? 'var(--st-danger)' : '';
+        }, ms);
+      };
+      out.textContent = 'Searching…'; out.style.color = '';
+      send('re', 1300); setTimeout(() => send('rep', 300), 200);
+    } else if (act === 'save-bad' || act === 'save-good') {
+      const srv = stage.querySelector('[data-srv]'); srv.textContent = '';
+      out.textContent = act === 'save-bad' ? '✓ Saved' : 'Saving…'; out.style.color = act === 'save-bad' ? 'var(--st-ok)' : '';
+      setTimeout(() => {
+        srv.textContent = 'Server: 503, the save failed';
+        if (act === 'save-good') { out.textContent = 'Couldn\'t save. Your changes are still here.'; out.style.color = 'var(--st-danger)'; }
+      }, 900);
+    } else if (act === 'undo-rm' || act === 'undo-undo' || act === 'undo-reset') {
+      const box = b.closest('[data-undo]');
+      if (act === 'undo-reset') { undoStart(box); return; }
+      const s = JSON.parse(box.dataset.state);
+      if (act === 'undo-rm') { const i = s.items.indexOf('Invoices'); s.items.splice(i, 1); s.removed = { name: 'Invoices', i }; }
+      else { s.items.splice(s.removed.i, 0, box.dataset.undo === 'bad' ? s.items[0] : s.removed.name); s.done = true; }
+      box.dataset.state = JSON.stringify(s); undoRender(box);
+    } else if (act === 'leave-bad' || act === 'leave-good') {
+      const inp = stage.querySelector('input[data-orig]');
+      if (inp.value === inp.dataset.orig) { out.textContent = 'Nothing to lose yet. Edit the title first.'; out.style.color = ''; return; }
+      if (act === 'leave-bad') { const lost = inp.value; inp.value = inp.dataset.orig; out.textContent = `Back on the list. “${lost}” is gone.`; out.style.color = 'var(--st-danger)'; }
+      else { out.style.color = ''; out.innerHTML = 'Discard your changes? <button type="button" class="ux-linkbtn" data-act="leave-keep">Keep editing</button> <button type="button" class="ux-linkbtn" data-act="leave-discard">Discard</button>'; }
+    } else if (act === 'leave-keep') {
+      out.textContent = 'Still editing.'; stage.querySelector('input[data-orig]').focus();
+    } else if (act === 'leave-discard') {
+      const inp = stage.querySelector('input[data-orig]'); inp.value = inp.dataset.orig; out.textContent = 'Changes discarded, at your request.';
+    } else if (act === 'cnt-bad' || act === 'cnt-good') {
+      const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on));
+      stage.querySelector('[data-list]').textContent = on ? 'INV-102 (unpaid)' : 'INV-101 (paid), INV-102 (unpaid), INV-103 (paid)';
+      const c = stage.querySelector('[data-count]');
+      if (act === 'cnt-good') c.textContent = on ? '1 result' : '3 results';
+      b.textContent = on ? 'Show all' : 'Unpaid only';
+    } else if (act === 'err-bad' || act === 'err-good') {
+      out.textContent = 'Showing 3 comments';
+      if (act === 'err-bad') stage.querySelector('[data-err]').hidden = true;
+    } else if (act === 'pub') {
+      out.textContent = 'Published, with no title.'; out.style.color = 'var(--st-danger)';
+    } else if (act === 'sort-bad' || act === 'sort-good') {
+      const v = [25, 9, 100, 10, 2];
+      out.textContent = (act === 'sort-bad' ? v.map(String).sort() : v.sort((x, y) => x - y)).join(', ');
+      out.style.color = act === 'sort-bad' ? 'var(--st-danger)' : 'var(--st-ok)';
     }
   });
 })();
