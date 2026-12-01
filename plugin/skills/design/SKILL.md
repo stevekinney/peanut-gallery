@@ -45,6 +45,8 @@ For label/value layouts, measure the rendered rows at the narrow viewport and in
 
 [Preflight the visual reviewer](../setup/SKILL.md#reviewer-preflight) when the contract requires one. If the bundled browser verifier is unavailable, use the [capability fallback](../setup/references/platform-and-hosts.md#capability-fallbacks) and preserve the same required observations. After the geometry check, give unresolved visual questions to the required native visual reviewer at its configured effort. Supply the exact candidate, approved design rows, labeled captures and measurements. Ask the reviewer to localize any defect against that evidence. Keep measured failures blocking and move unresolved interaction or accessibility claims to their executable checks.
 
+Use the [visual review pairs](fixtures/visual-review-pairs.html) when a finding turns on grouping, action emphasis, the visibility of a decline path, or badge overlap. Compare the relevant pair, then judge the application's full capture against its own design contract.
+
 ### Workshop counterexample replay
 
 In a Claude Code or Codex session, open this installed skill and run `python3 -B scripts/workshop-replay.py good` from its directory with Chromium available. Repeat with `bad`. Set `PEANUT_GALLERY_CHROMIUM` to the browser executable if needed. Each run serves the bundled synthetic fixtures on loopback. The good control exits 0 with a pass, the seeded examples exit 1 with blocking findings, and a browser or fixture failure exits 2. Compare the JSON observations by rule and viewport.

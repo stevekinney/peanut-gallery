@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extended UI antipattern replay</title>
+<style>
+  body { margin: 16px; font: 16px/1.5 system-ui, sans-serif; }
+  button, input { font: inherit; }
+  .frame { width: 260px; }
+  .pair { display: flex; gap: 8px; }
+  .card { box-sizing: border-box; border: 1px solid; width: 120px; padding: 12px; }
+  .icon-row { display: flex; width: 130px; }
+  .icon-row span { min-width: 0; overflow-wrap: anywhere; }
+  .icon-row svg { width: 24px; height: 24px; flex-shrink: 0; }
+  .animated { animation: pulse 1s infinite; }
+  @keyframes pulse { to { transform: translateY(8px); } }
+  @media (prefers-reduced-motion: reduce) { .motion-aware { animation: none; } }
+</style>
+<main></main>
+<script>
+const image = '<img id="photo" width="120" height="60" alt="Wide landscape" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%2260%22%3E%3Crect width=%22120%22 height=%2260%22 fill=%22teal%22/%3E%3C/svg%3E">';
+const filters = '<button id="filter">Filter</button><ul><li>Open report</li></ul><p id="count">1 result</p>';
+const search = '<button id="old">Search A</button><button id="new">Search AB</button><output id="result"></output>';
+const cases = {
+  'distorted-image': [image, image.replace('height="60"', 'height="120"')],
+  'badge-covers-title': ['<div class="pair"><span id="title">Billing report</span><span id="badge">New</span></div>',
+    '<div class="pair"><span id="title">Billing report</span><span id="badge" style="margin-left:-42px;background:white">New</span></div>'],
+  'colliding-text-lines': ['<p id="lines" style="line-height:24px">First line<br>Second line</p>',
+    '<p id="lines" style="line-height:8px">First line<br>Second line</p>'],
+  'orphan-metadata': ['<h2 id="first" style="margin:0">Basic</h2><p id="detail" style="margin:0 0 24px">Renews tomorrow</p><h2 id="next" style="margin:0">Plus</h2>',
+    '<h2 id="first" style="margin:0 0 38px">Basic</h2><p id="detail" style="margin:0">Renews tomorrow</p><h2 id="next" style="margin:0">Plus</h2>'],
+  'inconsistent-card-insets': ['<div class="pair"><div id="a" class="card"><span>Basic</span></div><div id="b" class="card"><span>Plus</span></div></div>',
+    '<div class="pair"><div id="a" class="card"><span>Basic</span></div><div id="b" class="card" style="padding-left:26px"><span>Plus</span></div></div>'],
+  'table-header-offset': ['<table><thead><tr><th>Item</th><th id="heading" style="text-align:left">Cost</th></tr></thead><tbody><tr><td>Report</td><td id="cell">$50</td></tr></tbody></table>',
+    '<table><thead><tr><th>Item</th><th id="heading" style="text-align:left;position:relative;left:45px">Cost</th></tr></thead><tbody><tr><td>Report</td><td id="cell">$50</td></tr></tbody></table>'],
+  'mixed-control-misalignment': ['<div class="pair" style="align-items:center"><button id="a" style="height:56px">Apply</button><button id="b" style="height:32px">Reset</button></div>',
+    '<div class="pair" style="align-items:end"><button id="a" style="height:56px">Apply</button><button id="b" style="height:32px">Reset</button></div>'],
+  'essential-heading-ellipsis': ['<h2 id="title" style="width:210px">Project access and billing settings</h2>',
+    '<h2 id="title" style="width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Project access and billing settings</h2>'],
+  'detached-amount-unit': ['<p id="amount"><span>120</span> <span>minutes</span></p>',
+    '<p id="amount"><span>120</span> <span style="display:block">minutes</span></p>'],
+  'collapsed-decorative-icon': ['<div class="icon-row"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg><span>Unusually long account identifier</span></div>',
+    '<div class="icon-row"><svg aria-hidden="true" style="flex-shrink:1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg><span style="flex:0 0 130px">Unusually long account identifier</span></div>'],
+
+  'ambiguous-links': ['<nav><a href="#invoices">View invoices</a><a href="#refunds">View refunds</a></nav>',
+    '<nav><a href="#invoices">View details</a><a href="#refunds">View details</a></nav>'],
+  'unannounced-new-tab': ['<a id="link" href="about:blank" target="_blank" rel="noopener">Open report (new tab)</a>',
+    '<a id="link" href="about:blank" target="_blank" rel="noopener">Open report</a>'],
+  'wrong-current-page': ['<nav><a href="#reports" aria-current="page">Reports</a><a href="#billing">Billing</a></nav><h1>Reports</h1>',
+    '<nav><a href="#reports">Reports</a><a href="#billing" aria-current="page">Billing</a></nav><h1>Reports</h1>'],
+  'breadcrumb-drops-parent': ['<nav aria-label="Breadcrumb"><a href="#home">Home</a> / <a href="#settings">Settings</a> / <span aria-current="page">Billing</span></nav>',
+    '<nav aria-label="Breadcrumb"><a href="#home">Home</a> / <span aria-current="page">Billing</span></nav>'],
+  'skip-link-misses-main': ['<a id="skip" href="#content">Skip to content</a><nav><a href="#nav">Navigation</a></nav><article id="content" tabindex="-1">Heading and content</article>',
+    '<a id="skip" href="#wrong">Skip to content</a><nav><a href="#nav">Navigation</a></nav><article id="content" tabindex="-1">Heading and content</article>'],
+  'positive-tabindex-reorders': ['<button id="first">Back</button><button id="second">Next</button>',
+    '<button id="first" tabindex="2">Back</button><button id="second" tabindex="1">Next</button>'],
+  'nested-interactive-controls': ['<a href="#report">View report</a> <button>Archive report</button>',
+    '<a href="#report">View report <button>Archive report</button></a>'],
+  'stale-expanded-state': ['<button id="toggle" aria-expanded="true" aria-controls="details">Details</button><div id="details">Activity</div>',
+    '<button id="toggle" aria-expanded="false" aria-controls="details">Details</button><div id="details">Activity</div>'],
+  'dangling-disclosure-target': ['<button id="toggle" aria-controls="details">Details</button><div id="details">Activity</div>',
+    '<button id="toggle" aria-controls="old-id">Details</button><div id="details">Activity</div>'],
+  'placeholder-navigation': ['<a id="link" href="/reports">Reports</a>', '<a id="link" href="#">Reports</a>'],
+
+  'hint-vanishes-on-input': ['<label for="field">Receipt</label><input id="field" aria-describedby="hint"><p id="hint">Use the six-digit receipt code.</p>',
+    '<label for="field">Receipt</label><input id="field" placeholder="Use the six-digit receipt code.">'],
+  'required-only-in-copy': ['<label for="field">Email (required)</label><input id="field" required>',
+    '<label for="field">Email (required)</label><input id="field">'],
+  'wrong-pin-keyboard': ['<label for="field">Four-digit PIN</label><input id="field" inputmode="numeric" maxlength="4">',
+    '<label for="field">Four-digit PIN</label><input id="field" inputmode="email" maxlength="4">'],
+  'auxiliary-button-submits': ['<form><button id="aux" type="button">Show formatting tips</button><button>Save</button></form>',
+    '<form><button id="aux">Show formatting tips</button><button>Save</button></form>'],
+  'preselected-optional-consent': ['<label><input type="checkbox"> Email me promotions</label>',
+    '<label><input type="checkbox" checked> Email me promotions</label>'],
+  'ungrouped-radio-question': ['<fieldset><legend>Delivery method</legend><label><input type="radio" name="delivery">Email</label><label><input type="radio" name="delivery">SMS</label></fieldset>',
+    '<p>Delivery method</p><label><input type="radio" name="delivery">Email</label><label><input type="radio" name="delivery">SMS</label>'],
+  'password-paste-blocked': ['<label for="field">Password</label><input id="field" type="password">',
+    '<label for="field">Password</label><input id="field" type="password" onpaste="return false">'],
+  'wrong-field-marked-invalid': ['<input id="email" aria-invalid="true" aria-label="Email"><input id="name" aria-label="Name"><p>Email is incomplete.</p>',
+    '<input id="email" aria-label="Email"><input id="name" aria-invalid="true" aria-label="Name"><p>Email is incomplete.</p>'],
+  'email-autofill-disabled': ['<label for="field">Email</label><input id="field" type="email" autocomplete="email">',
+    '<label for="field">Email</label><input id="field" type="email" autocomplete="off">'],
+  'past-date-accepted': ['<label for="field">Booking date</label><input id="field" type="date" min="2027-01-01">',
+    '<label for="field">Booking date</label><input id="field" type="date">'],
+
+  'empty-state-dead-end': ['<p>No invoices yet.</p><button id="next">Create an invoice</button>', '<p>No invoices yet.</p>'],
+  'impossible-progress': ['<div role="progressbar" aria-label="Import" aria-valuemin="0" aria-valuemax="10" aria-valuenow="8">8 of 10</div>',
+    '<div role="progressbar" aria-label="Import" aria-valuemin="0" aria-valuemax="10" aria-valuenow="12">12 of 10</div>'],
+  'success-without-live-status': ['<button id="save">Save</button><p id="status" role="status"></p>',
+    '<button id="save">Save</button><p id="status"></p>'],
+  'unresolved-error-disappears': ['<p id="error">Upload failed. Try again.</p><button id="continue">Continue reading</button>',
+    '<p id="error">Upload failed. Try again.</p><button id="continue" onclick="document.getElementById(&quot;error&quot;).hidden=true">Continue reading</button>'],
+  'duplicate-pending-submit': ['<button id="pay">Pay</button>', '<button id="pay">Pay</button>'],
+  'stale-search-wins': [search, search],
+  'unsaved-navigation-discards': ['<input id="draft" value="Original title"><button id="leave">Back</button><p id="confirmation" hidden>Discard unsaved changes?</p>',
+    '<input id="draft" value="Original title"><button id="leave">Back</button><p id="confirmation" hidden>Discard unsaved changes?</p>'],
+  'undo-restores-wrong-record': ['<ul><li>Quarterly report</li><li>Invoices</li></ul><button id="remove">Remove invoices</button><button id="undo" hidden>Undo</button>',
+    '<ul><li>Quarterly report</li><li>Invoices</li></ul><button id="remove">Remove invoices</button><button id="undo" hidden>Undo</button>'],
+  'failed-save-leaves-success': ['<button id="save">Save</button><p id="status" role="status"></p>',
+    '<button id="save">Save</button><p id="status" role="status"></p>'],
+  'zero-rendered-as-missing': ['<dl><dt>Outstanding invoices</dt><dd>0</dd></dl>', '<dl><dt>Outstanding invoices</dt><dd>Not available</dd></dl>'],
+
+  'incompatible-units': ['<dl><dt>Duration</dt><dd>2 hours</dd><dt>Equivalent</dt><dd>120 minutes</dd></dl>',
+    '<dl><dt>Duration</dt><dd>2 hours</dd><dt>Equivalent</dt><dd>2 minutes</dd></dl>'],
+  'lexicographic-number-sort': ['<button id="sort">Sort by amount</button><ol><li>10</li><li>2</li><li>25</li></ol>',
+    '<button id="sort">Sort by amount</button><ol><li>10</li><li>2</li><li>25</li></ol>'],
+  'sort-indicator-lies': ['<table><tr><th scope="col" aria-sort="ascending">Amount</th></tr><tr><td>2</td></tr><tr><td>10</td></tr></table>',
+    '<table><tr><th scope="col" aria-sort="descending">Amount</th></tr><tr><td>2</td></tr><tr><td>10</td></tr></table>'],
+  'multiple-single-selections': ['<div role="radiogroup" aria-label="Billing cycle"><span role="radio" aria-checked="true">Monthly</span><span role="radio" aria-checked="false">Annual</span></div>',
+    '<div role="radiogroup" aria-label="Billing cycle"><span role="radio" aria-checked="true">Monthly</span><span role="radio" aria-checked="true">Annual</span></div>'],
+  'mask-reveals-full-number': ['<span id="account">•••• 4921</span>', '<span id="account">4860123498764921</span>'],
+  'stale-filter-count': [filters, filters.replace('1 result', '2 results')],
+  'color-only-result-status': ['<p id="state" style="color:#9e2218">● Payment failed</p>', '<p id="state" style="color:#9e2218">●</p>'],
+  'data-table-headers-are-cells': ['<table><tr><th scope="col">Invoice</th><th scope="col">Amount</th></tr><tr><th scope="row">April</th><td>$25</td></tr></table>',
+    '<table><tr><td><b>Invoice</b></td><td><b>Amount</b></td></tr><tr><td><b>April</b></td><td>$25</td></tr></table>'],
+  'percentage-without-base': ['<p id="percent">60% completed (3 of 5 records)</p>', '<p id="percent">60% completed</p>'],
+  'negative-amount-loses-sign': ['<dl><dt>Net change</dt><dd>−$25.00</dd></dl>', '<dl><dt>Net change</dt><dd>$25.00</dd></dl>'],
+  // The UI Defect Catalog counterexamples use independent, functional fixtures.
+  'translated-action-clips': ['<button lang="de" id="action" style="max-width:100%">Benachrichtigungseinstellungen</button>',
+    '<button lang="de" id="action" style="width:110px;white-space:nowrap;overflow:hidden">Benachrichtigungseinstellungen</button>'],
+  'checkbox-label-is-inert': ['<input type="checkbox" id="field"><label id="caption" for="field">Remember this device</label>',
+    '<input type="checkbox" id="field"><span id="caption">Remember this device</span>'],
+  'validation-interrupts-typing': ['<label for="field">Email</label><input type="email" id="field"><p id="error" hidden>Enter a complete email address.</p>',
+    '<label for="field">Email</label><input type="email" id="field"><p id="error" hidden>Enter a complete email address.</p>'],
+  'late-image-shifts-content': ['<img id="image" alt="" style="width:120px;aspect-ratio:2/1"><p id="below">Booking details</p>',
+    '<img id="image" alt="" style="width:120px"><p id="below">Booking details</p>'],
+  'slow-widget-blocks-page': ['<section aria-label="Traffic chart" aria-busy="true"><p id="chart">Loading traffic data</p></section><button id="download">Download invoices</button><output id="result"></output>',
+    '<section aria-label="Traffic chart" aria-busy="true"><p id="chart">Loading traffic data</p></section><button id="download" disabled>Download invoices</button><output id="result"></output>'],
+  'disabled-action-no-reason': ['<button id="send" aria-describedby="reason" disabled>Send invitation</button><p id="reason">Enter an email address to send an invitation.</p>',
+    '<button id="send" disabled>Send invitation</button>'],
+  'pointer-only-button': ['<label for="field">Report name</label><input id="field"><button id="action">Download report</button><output id="result"></output>',
+    '<label for="field">Report name</label><input id="field"><div id="action" style="cursor:pointer">Download report</div><output id="result"></output>'],
+  'ignores-reduced-motion': ['<p id="notice" class="animated motion-aware">New alerts</p>', '<p id="notice" class="animated">New alerts</p>'],
+  'skipped-heading-level': ['<h1>Billing</h1><h2>Invoices</h2><h3>April</h3>', '<h1>Billing</h1><h4>Invoices</h4><h5>April</h5>'],
+  'rtl-uses-physical-edges': [
+    '<div id="reading" lang="ar" dir="rtl" style="display:flex;padding-inline-start:14px"><span id="label">الفواتير</span><span id="value">٢٤</span></div>',
+    '<div id="reading" lang="ar" dir="ltr" style="display:flex;padding-left:14px"><span id="label">الفواتير</span><span id="value">٢٤</span></div>'],
+  'single-name-rejected': ['<form><label for="name">Full name</label><input id="name" required><button>Save</button></form>',
+    '<form><label for="name">Given name</label><input id="name" required><label for="family">Family name</label><input id="family" required><button>Save</button></form>'],
+  'accented-name-sorts-last': ['<ol lang="fr"></ol>', '<ol lang="fr"></ol>'],
+};
+const main = document.querySelector('main');
+window.fixtureCases = Object.keys(cases);
+window.prepareCase = async (name, bad) => {
+  const root = document.createElement('div');
+  root.className = 'frame';
+  root.innerHTML = cases[name][Number(bad)];
+  history.replaceState(null, "", location.pathname);
+  main.replaceChildren(root);
+  window.replay = {};
+  const find = id => root.querySelector('#' + id);
+  const listen = (id, action) => find(id).addEventListener('click', action);
+  if (name === 'distorted-image') await find('photo').decode();
+  if (name === 'auxiliary-button-submits') {
+    replay.submits = 0;
+    root.querySelector('form').addEventListener('submit', e => { e.preventDefault(); replay.submits++; });
+  }
+  if (name === 'empty-state-dead-end' && find('next')) {
+    listen('next', () => root.insertAdjacentHTML('beforeend', '<label for="invoice">Invoice number</label><input id="invoice">'));
+  }
+  if (name === 'success-without-live-status') listen('save', () => { find('status').textContent = 'Saved'; });
+  if (name === 'duplicate-pending-submit') {
+    replay.requests = 0;
+    listen('pay', () => { replay.requests++; if (!bad) find('pay').disabled = true; });
+  }
+  if (name === 'stale-search-wins') {
+    let current = 0;
+    const resolutions = {};
+    for (const [id, query] of [['old', 'A'], ['new', 'AB']]) listen(id, () => {
+      const request = ++current;
+      new Promise(resolve => { resolutions[query] = resolve; }).then(value => {
+        if (bad || request === current) find('result').value = value;
+      });
+    });
+    replay.resolve = query => resolutions[query](query + ' results');
+  }
+  if (name === 'unsaved-navigation-discards') listen('leave', () => {
+    if (bad) find('draft').value = 'Original title';
+    else find('confirmation').hidden = false;
+  });
+  if (name === 'undo-restores-wrong-record') {
+    listen('remove', () => { root.querySelector('li:last-child').remove(); find('undo').hidden = false; });
+    listen('undo', () => { root.querySelector('ul').insertAdjacentHTML('beforeend', bad ? '<li>Quarterly report</li>' : '<li>Invoices</li>'); });
+  }
+  if (name === 'failed-save-leaves-success') {
+    let rejectSave;
+    listen('save', () => {
+      find('status').textContent = bad ? 'Saved' : 'Saving';
+      new Promise((resolve, reject) => { rejectSave = reject; }).catch(() => {
+        if (!bad) find('status').textContent = 'Save failed. Try again.';
+      });
+    });
+    replay.reject = () => rejectSave(new Error('Storage unavailable'));
+  }
+  if (name === 'lexicographic-number-sort') listen('sort', () => {
+    const values = [...root.querySelectorAll('li')];
+    values.sort((a, b) => bad ? a.textContent.localeCompare(b.textContent) : Number(a.textContent) - Number(b.textContent));
+    root.querySelector('ol').replaceChildren(...values);
+  });
+  if (name === 'stale-filter-count') listen('filter', () => {
+    root.querySelector('li').textContent = 'Unpaid invoice';
+    if (!bad) find('count').textContent = '1 result';
+  });
+  if (name === 'validation-interrupts-typing') {
+    const field = find('field');
+    const validate = () => { find('error').hidden = !field.validity.typeMismatch; };
+    field.addEventListener(bad ? 'input' : 'blur', validate);
+  }
+  if (name === 'late-image-shifts-content') replay.load = async () => {
+    const picture = find('image');
+    picture.src = image.match(/src="([^"]+)"/)[1];
+    await picture.decode();
+  };
+  if (name === 'slow-widget-blocks-page') {
+    listen('download', () => { find('result').value = 'Invoice download requested'; });
+    replay.finish = () => {
+      find('chart').textContent = 'Traffic data loaded';
+      find('chart').parentElement.setAttribute('aria-busy', 'false');
+      find('download').disabled = false;
+    };
+  }
+  if (name === 'pointer-only-button') listen('action', () => { find('result').value = 'Download started'; });
+  if (name === 'single-name-rejected') root.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    replay.savedName = find('name').value;
+  });
+  if (name === 'accented-name-sorts-last') {
+    const names = ['Zoé', 'Émilie', 'Alain'];
+    const collator = new Intl.Collator('fr');
+    names.sort(bad ? undefined : collator.compare);
+    root.querySelector('ol').replaceChildren(...names.map(name => {
+      const item = document.createElement('li');
+      item.textContent = name;
+      return item;
+    }));
+  }
+  return true;
+};
+</script>
+</html>
