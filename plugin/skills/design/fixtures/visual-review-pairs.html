@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual review pairs</title>
+<style>
+  :root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif; }
+  body { margin: 1rem auto; max-width: 56rem; padding-inline: 1rem; }
+  section { margin-block: 2rem; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+  figure { margin: 0; padding: 1rem; border: 1px solid GrayText; border-radius: .5rem; }
+  figcaption { font-weight: bold; margin-block-end: .75rem; }
+  .plan { margin: 0; padding: 0; list-style: none; }
+  .plan dt { font-weight: bold; }
+  .plan dd { margin: .125rem 0 1rem; }
+  .orphan dd { margin-block: 1rem .125rem; }
+  button { font: inherit; margin: .125rem; padding: .25rem .5rem; }
+  .primary { background: #2446b6; color: white; border: 1px solid #2446b6; border-radius: .25rem; }
+  .bad-decline { display: block; font-size: .6875rem; opacity: .55; }
+  .actions { display: flex; flex-wrap: wrap; gap: .25rem; align-items: baseline; }
+  .collision { position: relative; inline-size: 10.75rem; }
+  .collision .badge { position: absolute; inset-inline-end: 0; }
+  .title { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
+  .badge { background: #ffe9a8; color: #312400; border-radius: .25rem; padding-inline: .375rem; }
+  .notes { margin-block-start: .5rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Visual review pairs</h1>
+<p>Compare the same content and user goal. Each pair names an observable difference to look for in a product capture.</p>
+<section id="metadata">
+  <h2>Metadata attaches to its heading <code>SPACE-06</code></h2>
+  <div class="pair">
+    <figure><figcaption>Defect</figcaption><dl class="plan orphan"><dt>Basic</dt><dd>Renews Friday</dd><dt>Plus</dt><dd>Renews Monday</dd></dl></figure>
+    <figure><figcaption>Control</figcaption><dl class="plan"><dt>Basic</dt><dd>Renews Friday</dd><dt>Plus</dt><dd>Renews Monday</dd></dl></figure>
+  </div>
+  <p class="notes">In the first example, “Renews Friday” sits nearer Plus. In the control, each renewal date sits directly below its plan.</p>
+</section>
+<section id="action-hierarchy">
+  <h2>One action has clear priority <code>ACTION-01</code></h2>
+  <div class="pair">
+    <figure><figcaption>Defect</figcaption><p>Preview and publish the updated schedule.</p><div class="actions"><button class="primary">Publish schedule</button><button class="primary">Preview</button><button class="primary">Save draft</button></div></figure>
+    <figure><figcaption>Control</figcaption><p>Preview and publish the updated schedule.</p><div class="actions"><button>Preview</button><button>Save draft</button><button class="primary">Publish schedule</button></div></figure>
+  </div>
+  <p class="notes">Inspect emphasis across the whole action group. The control gives publishing the strongest treatment while keeping the alternatives available.</p>
+</section>
+<section id="decline">
+  <h2>A decline path remains easy to find <code>ACTION-01</code></h2>
+  <div class="pair">
+    <figure><figcaption>Defect</figcaption><p>Turn on product updates?</p><button class="primary">Turn on updates</button><button class="bad-decline">No thanks, I prefer to miss out</button></figure>
+    <figure><figcaption>Control</figcaption><p>Turn on product updates?</p><div class="actions"><button>Keep updates off</button><button class="primary">Turn on updates</button></div></figure>
+  </div>
+  <p class="notes">Read both choices at the review width. The control uses direct wording and makes the decline action legible and easy to find.</p>
+</section>
+<section id="badge">
+  <h2>A badge leaves the title readable <code>SIZE-04</code></h2>
+  <div class="pair">
+    <figure><figcaption>Defect</figcaption><div class="collision"><strong>Billing activity report</strong><span class="badge">New</span></div></figure>
+    <figure><figcaption>Control</figcaption><div class="title"><strong>Billing activity report</strong><span class="badge">New</span></div></figure>
+  </div>
+  <p class="notes">Check the overlap inside the content boundary. The control lets the title and badge occupy separate space as the container narrows.</p>
+</section>
+</main>
+</body>
+</html>

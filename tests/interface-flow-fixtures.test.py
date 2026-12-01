@@ -2,8 +2,10 @@ import tempfile
 import unittest
 import importlib.util
 import json
+import runpy
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 module_path = Path(__file__).parents[1] / "scripts" / "interface-flow-fixtures.py"
@@ -15,6 +17,237 @@ FAMILIES, grade, prepare = module.FAMILIES, module.grade, module.prepare
 
 
 class InterfaceFlowFixturesTest(unittest.TestCase):
+    def test_twenty_ui_antipatterns(self):
+        root = Path(__file__).resolve().parents[1]
+        browser = runpy.run_path(str(root / "plugin/skills/design/scripts/fixture_browser.py"))
+        cases = (
+            "document-overflow", "focus-ring-clipped", "focus-ring-missing", "hidden-tab-stop",
+            "unnamed-icon", "tiny-target", "overlapping-targets", "footer-obstruction",
+            "anchor-obstruction", "container-overflow", "modal-initial-focus", "escape-ignored",
+            "focus-not-restored", "label-mismatch", "error-disconnected", "input-lost-on-error",
+            "disabled-still-clickable", "menu-clipping", "filter-focus-lost", "text-contrast",
+        )
+        probe = """(() => {
+            const el = id => document.getElementById(id);
+            const rect = node => node.getBoundingClientRect();
+            const centerHits = node => {
+                const box = rect(node);
+                return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            };
+            const clipped = el('clipped-ring');
+            clipped.focus();
+            const ring = getComputedStyle(clipped);
+            const ink = parseFloat(ring.outlineWidth) + parseFloat(ring.outlineOffset);
+            const boundary = rect(clipped.parentElement), control = rect(clipped);
+            el('no-ring').focus();
+            const outline = getComputedStyle(el('no-ring'));
+            const tiny = rect(el('tiny')), first = rect(el('first-hit')), second = rect(el('second-hit'));
+            const result = {
+                'document-overflow': document.documentElement.scrollWidth > innerWidth,
+                'focus-ring-clipped': ink > Math.min(control.left - boundary.left, boundary.right - control.right,
+                    control.top - boundary.top, boundary.bottom - control.bottom),
+                'focus-ring-missing': outline.outlineStyle === 'none' || parseFloat(outline.outlineWidth) === 0,
+                'tiny-target': Math.min(tiny.width, tiny.height) < 44,
+                'overlapping-targets': first.right > second.left,
+                'container-overflow': el('narrow').scrollWidth > el('narrow').clientWidth,
+            };
+            const footer = el('footer-port');
+            footer.scrollIntoView({block: 'center'});
+            footer.scrollTop = footer.scrollHeight;
+            result['footer-obstruction'] = !centerHits(el('last-action'));
+            el('jump').click();
+            result['anchor-obstruction'] = rect(el('section-destination')).top + 0.5
+                < rect(el('anchor-port').querySelector('.sticky-header')).bottom;
+            const trigger = el('modal-trigger'), dialog = el('dialog');
+            trigger.focus();
+            trigger.click();
+            if (!dialog.open) throw Error('The dialog did not open');
+            result['modal-initial-focus'] = !dialog.contains(document.activeElement);
+            el('close-modal').click();
+            if (dialog.open) throw Error('The close control did not close the dialog');
+            result['focus-not-restored'] = document.activeElement !== trigger;
+            const input = el('email'), entered = 'incomplete@';
+            result['label-mismatch'] = ![...input.labels].some(label => label.textContent === 'Email address');
+            input.value = entered;
+            el('submit').click();
+            const error = el('email-error');
+            if (error.hidden || input.getAttribute('aria-invalid') !== 'true') throw Error('Validation was not exercised');
+            result['error-disconnected'] = !input.getAttribute('aria-describedby')?.split(/\\s+/).includes(error.id);
+            result['input-lost-on-error'] = input.value !== entered;
+            el('unavailable').click();
+            result['disabled-still-clickable'] = el('published').textContent !== 'No report published';
+            el('menu-region').scrollIntoView({block: 'center'});
+            el('menu-toggle').click();
+            if (el('panel').hidden) throw Error('The menu did not open');
+            result['menu-clipping'] = !centerHits(el('bottom-menu-action'));
+            const css = getComputedStyle(el('contrast'));
+            const luminance = color => color.match(/\\d+/g).slice(0, 3).map(Number).map(v => v / 255)
+                .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+                .reduce((sum, v, index) => sum + v * [0.2126, 0.7152, 0.0722][index], 0);
+            const levels = [luminance(css.color), luminance(css.backgroundColor)].sort((a, b) => a - b);
+            result['text-contrast'] = (levels[1] + 0.05) / (levels[0] + 0.05) < 4.5;
+            return result;
+        })()"""
+        with browser["fixture_browser"](root / "tests/fixtures", (390, 844), "ui-antipatterns.html") as socket:
+            def call(method, **params):
+                response = browser["_websocket_call"](socket, dict(method=method, params=params), 91)
+                self.assertNotIn("error", response)
+                return response["result"]
+
+            def evaluate(expression):
+                result = call("Runtime.evaluate", expression=expression, returnByValue=True)
+                self.assertNotIn("exceptionDetails", result)
+                return result["result"].get("value")
+
+            def key(name, virtual_key, *, physical_key=None, character=None):
+                for event in ("keyDown", "keyUp"):
+                    params = {"text": character} if event == "keyDown" and character is not None else {}
+                    call("Input.dispatchKeyEvent", type=event, key=name, code=physical_key or name,
+                         windowsVirtualKeyCode=virtual_key, **params)
+
+            variants = [(), *((case,) for case in cases), cases]
+            for width in (390, 1280):
+                call("Emulation.setDeviceMetricsOverride", width=width, height=844, deviceScaleFactor=1, mobile=False)
+                browser["wait_for_page_value"](socket, f"innerWidth === {width}", time.monotonic() + 5)
+                for expected in variants:
+                    with self.subTest(viewport=width, seeded=expected):
+                        evaluate(f"prepare({json.dumps(expected)})")
+                        results = evaluate(probe)
+                        evaluate("document.querySelector('#drawer-trigger').focus()")
+                        key("Tab", 9)
+                        active = evaluate("document.activeElement.id")
+                        self.assertIn(active, ["hidden-action", "visible-after"])
+                        results["hidden-tab-stop"] = active == "hidden-action"
+                        evaluate("document.querySelector('#filter-items').focus()")
+                        key(" ", 32, physical_key="Space", character=" ")
+                        self.assertEqual(evaluate("document.querySelector('li').textContent"), "Active item")
+                        results["filter-focus-lost"] = evaluate("document.activeElement.id") != "filter-items"
+                        document = call("DOM.getDocument")["root"]["nodeId"]
+                        icon = call("DOM.querySelector", nodeId=document, selector="#icon")["nodeId"]
+                        node = call("Accessibility.getPartialAXTree", nodeId=icon, fetchRelatives=False)["nodes"][0]
+                        self.assertFalse(node["ignored"])
+                        results["unnamed-icon"] = not node.get("name", {}).get("value")
+                        evaluate("document.querySelector('#modal-trigger').click()")
+                        key("Escape", 27)
+                        results["escape-ignored"] = evaluate("document.querySelector('#dialog').open")
+                        self.assertEqual(set(results), set(cases))
+                        observed = [case for case in cases if results[case]]
+                        print(json.dumps({"width": width, "seeded": expected, "detected": observed}), flush=True)
+                        self.assertEqual(observed, list(expected))
+
+    def test_paired_ui_antipatterns(self):
+        root = Path(__file__).resolve().parents[1]
+        browser = runpy.run_path(str(root / "plugin/skills/design/scripts/fixture_browser.py"))
+        fixtures = root / "tests/fixtures"
+        observations = (fixtures / "ui-antipattern-observations.js").read_text()
+
+        with browser["fixture_browser"](fixtures, (390, 844), "ui-antipatterns-extended.html") as socket:
+            def call(method, **params):
+                response = browser["_websocket_call"](socket, dict(method=method, params=params), 91)
+                self.assertNotIn("error", response)
+                return response["result"]
+
+            def evaluate(expression):
+                result = call("Runtime.evaluate", expression=expression, awaitPromise=True, returnByValue=True)
+                self.assertNotIn("exceptionDetails", result)
+                return result["result"].get("value")
+
+            browser["wait_for_page_value"](socket, "typeof prepareCase === 'function'", time.monotonic() + 5)
+            self.assertTrue(evaluate(f"window.observations = {observations}; true"))
+            cases = evaluate("fixtureCases")
+            self.assertEqual(len(cases), 62)
+            self.assertCountEqual(cases, evaluate("Object.keys(observations)"))
+
+            for width in (390, 1280):
+                call("Emulation.setDeviceMetricsOverride", width=width, height=844, deviceScaleFactor=1, mobile=False)
+                browser["wait_for_page_value"](socket, f"innerWidth === {width}", time.monotonic() + 5)
+                for case in cases:
+                    for bad in (False, True):
+                        with self.subTest(width=width, case=case, bad=bad):
+                            if case == "positive-tabindex-reorders":
+                                call("Page.reload")
+                                browser["wait_for_page_value"](
+                                    socket, "typeof prepareCase === 'function' && !window.observations",
+                                    time.monotonic() + 5,
+                                )
+                                self.assertTrue(evaluate(f"window.observations = {observations}; true"))
+                            self.assertTrue(evaluate(f"prepareCase({json.dumps(case)}, {json.dumps(bad)})"))
+                            if case == "positive-tabindex-reorders":
+                                for event in ("keyDown", "keyUp"):
+                                    call("Input.dispatchKeyEvent", type=event, key="Tab", code="Tab",
+                                         windowsVirtualKeyCode=9)
+                            if case == "pointer-only-button":
+                                self.assertEqual(evaluate("document.querySelector('#field').focus(); document.activeElement.id"), "field")
+                                for name, virtual_key in (("Tab", 9), (" ", 32)):
+                                    for event in ("keyDown", "keyUp"):
+                                        call("Input.dispatchKeyEvent", type=event, key=name,
+                                             code="Space" if name == " " else name, windowsVirtualKeyCode=virtual_key)
+                            if case == "ignores-reduced-motion":
+                                self.assertEqual(evaluate("document.querySelector('#notice').getAnimations().length"), 1)
+                                call("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+                                try:
+                                    passed = evaluate(f"observations[{json.dumps(case)}]()")
+                                finally:
+                                    call("Emulation.setEmulatedMedia", features=[])
+                            else:
+                                passed = evaluate(f"observations[{json.dumps(case)}]()")
+                            self.assertIs(passed, not bad)
+                            print(json.dumps({"width": width, "case": case, "variant": "bad" if bad else "good",
+                                              "verdict": "pass" if passed else "block"}), flush=True)
+
+    def test_ui_defect_catalog_visual_pairs(self):
+        root = Path(__file__).resolve().parents[1]
+        browser = runpy.run_path(str(root / "plugin/skills/design/scripts/fixture_browser.py"))
+        with browser["fixture_browser"](root / "tests/fixtures", (390, 844), "ui-defect-catalog.html") as socket:
+            browser["wait_for_page_value"](
+                socket, "document.querySelector('#cat-count')?.textContent === '160 of 160'", time.monotonic() + 5,
+            )
+
+            def evaluate(expression):
+                response = browser["_websocket_call"](socket, {
+                    "method": "Runtime.evaluate", "params": {"expression": expression, "returnByValue": True},
+                }, 93)
+                self.assertNotIn("error", response)
+                self.assertNotIn("exceptionDetails", response["result"])
+                return response["result"]["result"]["value"]
+
+            self.assertEqual(evaluate("""[...document.querySelectorAll('.ux-card')].map(card => [
+                card.querySelector('.ux-id').textContent,
+                card.querySelectorAll('.ux-pane-bad .ux-st > *').length > 0,
+                card.querySelectorAll('.ux-pane-good .ux-st > *').length > 0,
+            ])"""), [[f"UI-{index:03}", True, True] for index in range(1, 161)])
+            self.assertEqual(evaluate("""[...document.querySelectorAll('.cat-section')]
+                .map(section => section.querySelectorAll('.ux-card').length)"""), [10] * 16)
+            self.assertEqual(evaluate("""(() => {
+                const corrected = document.querySelector('#u50b');
+                const error = corrected.parentElement.querySelector('[data-err]');
+                const hint = corrected.parentElement.querySelector('[data-hint]');
+                const type = value => {
+                    corrected.value = value;
+                    corrected.dispatchEvent(new Event('input', { bubbles: true }));
+                };
+                corrected.focus();
+                type('person@');
+                const duringTyping = error.hidden;
+                corrected.blur();
+                const invalidOnBlur = !error.hidden && hint.hidden;
+                corrected.focus();
+                type('person@exampleXcom');
+                const missingSeparatorIsInvalid = !error.hidden;
+                type('person@example.com');
+                const clearsOnCorrection = error.hidden && !hint.hidden;
+                corrected.blur();
+                return [duringTyping, invalidOnBlur, missingSeparatorIsInvalid, clearsOnCorrection, error.hidden];
+            })()"""), [True, True, True, True, True])
+            self.assertEqual(evaluate("""document.querySelector('[data-k="i18n"]').click();
+                document.querySelector('#cat-count').textContent"""), "10 of 160")
+            self.assertEqual(evaluate("""const search = document.querySelector('#cat-search');
+                search.value = 'Accented names';
+                search.dispatchEvent(new Event('input'));
+                document.querySelector('#cat-count').textContent"""), "1 of 160")
+            self.assertEqual(evaluate("""document.querySelector('.cat-section:not([hidden]) .ux-card:not([hidden]) .ux-id')
+                .textContent"""), "UI-140")
+
     def test_packaged_workshop_replay(self):
         script = Path(__file__).parents[1] / "plugin/skills/design/scripts/workshop-replay.py"
         for variant, status, verdict in (("good", 0, "pass"), ("bad", 1, "block")):
