@@ -218,6 +218,27 @@ class InterfaceFlowFixturesTest(unittest.TestCase):
             ])"""), [[f"UI-{index:03}", True, True] for index in range(1, 161)])
             self.assertEqual(evaluate("""[...document.querySelectorAll('.cat-section')]
                 .map(section => section.querySelectorAll('.ux-card').length)"""), [10] * 16)
+            self.assertEqual(evaluate("""(() => {
+                const corrected = document.querySelector('#u50b');
+                const error = corrected.parentElement.querySelector('[data-err]');
+                const hint = corrected.parentElement.querySelector('[data-hint]');
+                const type = value => {
+                    corrected.value = value;
+                    corrected.dispatchEvent(new Event('input', { bubbles: true }));
+                };
+                corrected.focus();
+                type('person@');
+                const duringTyping = error.hidden;
+                corrected.blur();
+                const invalidOnBlur = !error.hidden && hint.hidden;
+                corrected.focus();
+                type('person@exampleXcom');
+                const missingSeparatorIsInvalid = !error.hidden;
+                type('person@example.com');
+                const clearsOnCorrection = error.hidden && !hint.hidden;
+                corrected.blur();
+                return [duringTyping, invalidOnBlur, missingSeparatorIsInvalid, clearsOnCorrection, error.hidden];
+            })()"""), [True, True, True, True, True])
             self.assertEqual(evaluate("""document.querySelector('[data-k="i18n"]').click();
                 document.querySelector('#cat-count').textContent"""), "10 of 160")
             self.assertEqual(evaluate("""const search = document.querySelector('#cat-search');
