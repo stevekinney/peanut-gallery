@@ -37,9 +37,9 @@ For a refactor or another claim that public behavior is preserved, run the [beha
 
 Preflight the [required delivery reviewers](../setup/SKILL.md#reviewer-preflight) before handing off or trying to merge. Check `stickler` and the visual reviewer where interface evidence is required. Handoff consists of a complete criterion-by-criterion evidence packet. Dispatch `peanut-gallery:stickler` in Claude Code or the project role `stickler` in Codex. The reviewer reads the contract, diff, pull request description, and evidence; it gives a verdict per criterion, names departures, challenges unsupported claims, and asks about unexplained behavior. Interface work also receives row-by-row captures and the visual reviewer cascade. A finding must name an input, wrong result, and evidence; route owner choices to the coordinator.
 
-Before assigning a correction or escalating a finding, open the cited code at the reviewed head and compare the claim with the agreed contract and its evidence. Cite the decision when the behavior is intentional. Correct a misplaced citation and combine reports of the same defect into one correction. Give the implementer only verified locations and observations.
+Before assigning or escalating a finding, check its cited code at the reviewed head against the contract and evidence. Cite decisions that explain intentional behavior. Fix misplaced citations and combine duplicates. Give implementers verified locations and observations.
 
-Before sending a correction or delivering a candidate, compare the checkpoint with the live pull request state and head, tracker issue and claim when applicable, and worker checkout status and HEAD. If the pull request merged, the issue closed, the claim changed, or the candidate moved, reconcile the new state before acting. Keep the same implementation owner and primary reviewer through the correction cycle.
+Before correction or delivery, match the checkpoint to the live pull request state and head, tracker issue and claim if applicable, and worker checkout status and HEAD. Reconcile changes before acting. Keep the same implementation owner and primary reviewer through corrections.
 
 After a UI correction, complete the [repair verification](../interface-evidence/SKILL.md#verify-a-repair) on the new candidate before declaring the finding fixed or resubmitting.
 
@@ -63,9 +63,9 @@ Return a checkpoint, evidence packet, pull request, review verdicts and thread s
 
 At claim, refresh the issue, project and native relations from the tracker. Check the resulting contract against the current base with the repository checker or the [structural checklist](../planning/references/structural-checklist.md). At handoff, run focused regression tests, the affected formatter, linter and type checks, and the repository's required suite. Verify exit codes rather than grepping output. Verify CI and review state together, against the exact reviewed head and current base. Re-run invalidated checks after code, dependencies, configuration, or findings change. Record command, environment, revision, exit code, and artifact path.
 
-Before rerunning a check, look for a saved result for the same revision, command, environment, and inputs. Recover a matching completed receipt or wait on the existing run handle. Report whether the evidence came from a fresh execution or a replay. Investigate a matching failure. Start a new run only when no matching run is active and the receipt is missing, interrupted, invalidated, or the gate requires fresh evidence.
+Before rerunning, match saved evidence to the revision, command, environment, and inputs. Recover a completed receipt or wait on the active run handle. Record whether evidence is fresh or replayed. Investigate matching failures. With no matching active run, start a new one only when evidence is absent, interrupted, invalidated, or due fresh.
 
-For an ambiguous failure, replay the failing cases on the candidate and its exact main-branch base with the same command, fixtures, and environment. Dispatch heavy comparisons together in CI on pushed revisions. Record both revisions and case outcomes. A match establishes that the observed failure reproduces on the base. An inconclusive comparison leaves attribution open. Follow the required CI and merge policy in either case.
+For ambiguous failures, replay the same cases, command, fixtures, and environment on the candidate and its exact main-branch base. Dispatch heavy comparisons together in CI on pushed revisions. Record both SHAs and outcomes. A match reproduces the failure on base. An inconclusive result leaves attribution open. Preserve required CI and merge gates.
 
 ## Stop
 
