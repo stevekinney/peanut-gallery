@@ -214,6 +214,8 @@ class InterfaceFlowFixturesTest(unittest.TestCase):
                 self.assertNotIn("exceptionDetails", response["result"])
                 return response["result"]["result"]["value"]
 
+            self.assertEqual(evaluate("document.head.querySelector('title')?.textContent ?? null"),
+                             "The UI Defect Catalog")
             self.assertEqual(evaluate("""[...document.querySelectorAll('.ux-card')].map(card => [
                 card.dataset.uiId,
                 card.querySelectorAll('.ux-pane-bad .ux-st > *').length > 0,

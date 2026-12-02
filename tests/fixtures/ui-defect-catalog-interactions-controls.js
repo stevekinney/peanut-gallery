@@ -251,7 +251,7 @@
       for (const screen of screens) screen.textContent = JSON.parse(raw).payment;
       stage.replaceChildren(...screens);
       return !raw.includes(full) && !stage.outerHTML.includes(full)
-        && screens.every(screen => screen.value === '•••• 3456');
+        && screens.every(screen => screen.textContent === '•••• 3456');
     },
     'UI-204': (stage, bad) => {
       const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -265,7 +265,7 @@
         return bad ? `${hours}:${String(minutes).padStart(2, '0')}` : [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ');
       };
       stage.replaceChildren(...[1.5, 0.25, 2.75].map(value => node('output', duration(value))));
-      return [...stage.children].map(child => child.value).join('/') === '1 h 30 min/15 min/2 h 45 min';
+      return [...stage.children].map(child => child.textContent).join('/') === '1 h 30 min/15 min/2 h 45 min';
     },
     'UI-235': (stage, bad) => {
       const limit = 1024;
