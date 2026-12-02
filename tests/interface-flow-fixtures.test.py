@@ -1,7 +1,10 @@
 import tempfile
 import unittest
+import hashlib
 import importlib.util
 import json
+import os
+import re
 import runpy
 import subprocess
 import sys
@@ -200,7 +203,7 @@ class InterfaceFlowFixturesTest(unittest.TestCase):
         browser = runpy.run_path(str(root / "plugin/skills/design/scripts/fixture_browser.py"))
         with browser["fixture_browser"](root / "tests/fixtures", (390, 844), "ui-defect-catalog.html") as socket:
             browser["wait_for_page_value"](
-                socket, "document.querySelector('#cat-count')?.textContent === '160 of 160'", time.monotonic() + 5,
+                socket, "document.querySelector('#cat-count')?.textContent === '263 of 263'", time.monotonic() + 5,
             )
 
             def evaluate(expression):
@@ -211,13 +214,32 @@ class InterfaceFlowFixturesTest(unittest.TestCase):
                 self.assertNotIn("exceptionDetails", response["result"])
                 return response["result"]["result"]["value"]
 
+            self.assertEqual(evaluate("document.head.querySelector('title')?.textContent ?? null"),
+                             "The UI Defect Catalog")
             self.assertEqual(evaluate("""[...document.querySelectorAll('.ux-card')].map(card => [
-                card.querySelector('.ux-id').textContent,
+                card.dataset.uiId,
                 card.querySelectorAll('.ux-pane-bad .ux-st > *').length > 0,
                 card.querySelectorAll('.ux-pane-good .ux-st > *').length > 0,
-            ])"""), [[f"UI-{index:03}", True, True] for index in range(1, 161)])
-            self.assertEqual(evaluate("""[...document.querySelectorAll('.cat-section')]
-                .map(section => section.querySelectorAll('.ux-card').length)"""), [10] * 16)
+            ]).sort((left, right) => left[0].localeCompare(right[0]))"""),
+                [[f"UI-{index:03}", True, True] for index in range(1, 264)])
+            self.assertEqual(evaluate("document.querySelectorAll('.cat-section').length"), 25)
+            catalog = evaluate(r"""[...document.querySelectorAll('[data-ui-id]')]
+                .sort((left, right) => left.dataset.uiId.localeCompare(right.dataset.uiId))
+                .map(card => [card.dataset.uiId, card.dataset.cat, card.dataset.checkTier,
+                    card.querySelector('h3').textContent].join('\t')).join('\n')""")
+            self.assertEqual(hashlib.sha256(catalog.encode()).hexdigest(),
+                             "2fa8cc9f38e8625eaf314c6c200439db44813053d852756f1938618e9de4c567")
+            self.assertEqual(evaluate("""[...document.querySelectorAll('.ux-card')].reduce((tiers, card) => {
+                if (!card.querySelector('.ux-catch')) throw new Error('Missing recipe for ' + card.dataset.uiId);
+                const tier = card.dataset.checkTier;
+                tiers[tier] = (tiers[tier] || 0) + 1;
+                return tiers;
+            }, {})"""), {"a11y-engine": 7, "behavior": 114, "dom": 98, "judgment": 30, "static": 14})
+            design_rules = (root / "plugin/skills/design/references/design-rules.md").read_text()
+            judgment = design_rules.split("\n## Catalog judgment\n", 1)[1]
+            self.assertEqual(sorted(re.findall(r"\bUI-\d{3}\b", judgment)), evaluate("""
+                [...document.querySelectorAll('[data-check-tier="judgment"]')].map(card => card.dataset.uiId).sort()
+            """))
             self.assertEqual(evaluate("""(() => {
                 const corrected = document.querySelector('#u50b');
                 const error = corrected.parentElement.querySelector('[data-err]');
@@ -240,13 +262,104 @@ class InterfaceFlowFixturesTest(unittest.TestCase):
                 return [duringTyping, invalidOnBlur, missingSeparatorIsInvalid, clearsOnCorrection, error.hidden];
             })()"""), [True, True, True, True, True])
             self.assertEqual(evaluate("""document.querySelector('[data-k="i18n"]').click();
-                document.querySelector('#cat-count').textContent"""), "10 of 160")
+                document.querySelector('#cat-count').textContent"""), "10 of 263")
             self.assertEqual(evaluate("""const search = document.querySelector('#cat-search');
                 search.value = 'Accented names';
                 search.dispatchEvent(new Event('input'));
-                document.querySelector('#cat-count').textContent"""), "1 of 160")
+                document.querySelector('#cat-count').textContent"""), "1 of 263")
             self.assertEqual(evaluate("""document.querySelector('.cat-section:not([hidden]) .ux-card:not([hidden]) .ux-id')
                 .textContent"""), "UI-140")
+
+    def test_ui_defect_catalog_executable_pairs(self):
+        root = Path(__file__).resolve().parents[1]
+        browser = runpy.run_path(str(root / "plugin/skills/design/scripts/fixture_browser.py"))
+        fixtures = root / "tests/fixtures"
+        modules = [*sorted(fixtures.glob("ui-defect-catalog-measurements*.js")),
+                   *sorted(fixtures.glob("ui-defect-catalog-interactions*.js"))]
+        self.assertTrue(modules)
+        with browser["fixture_browser"](fixtures, (390, 844), "ui-defect-catalog.html") as socket:
+            def call(method, **params):
+                response = browser["_websocket_call"](socket, {"method": method, "params": params}, 94)
+                self.assertNotIn("error", response)
+                return response["result"]
+
+            def evaluate(expression):
+                result = call("Runtime.evaluate", expression=expression, returnByValue=True, awaitPromise=True)
+                self.assertNotIn("exceptionDetails", result)
+                return result["result"].get("value")
+
+            browser["wait_for_page_value"](socket, "document.querySelectorAll('[data-ui-id]').length === 263",
+                                          time.monotonic() + 5)
+            for module in modules:
+                evaluate(module.read_text())
+            case_ids = evaluate("""(() => {
+                const groups = [globalThis.uiDefectMeasurements, globalThis.uiDefectLegacyMeasurements, globalThis.uiDefectInteractions,
+                    globalThis.uiDefectStatefulScenarios].filter(Boolean);
+                const entries = [...groups.flatMap(Object.keys), ...(globalThis.uiDefectNativeTab ? ['UI-170'] : [])].sort();
+                if (new Set(entries).size !== entries.length) throw new Error('Duplicate catalog check ID');
+                return entries;
+            })()""")
+            self.assertTrue(case_ids)
+            automatable = set(evaluate("""[...document.querySelectorAll('[data-ui-id]')]
+                .filter(card => card.dataset.checkTier !== 'judgment')
+                .map(card => card.dataset.uiId).sort()"""))
+            earlier_crosswalk = (fixtures / "ui-defect-catalog-coverage.md").read_text().split(
+                "\n## Earlier executable pairs\n", 1,
+            )[1]
+            earlier_cases = set(re.findall(r"\bUI-\d{3}\b", earlier_crosswalk))
+            self.assertLessEqual(set(case_ids), automatable)
+            self.assertEqual(set(case_ids) | (earlier_cases & automatable), automatable)
+            self.assertEqual({case for case in case_ids if int(case[3:]) > 160},
+                             {case for case in automatable if int(case[3:]) > 160})
+            focused = os.environ.get("PEANUT_GALLERY_CATALOG_CASES", "").split()
+            self.assertFalse(set(focused) - set(case_ids), "Unknown executable catalog case")
+            if focused:
+                case_ids = [case for case in case_ids if case in focused]
+            for width in (390, 1280):
+                call("Emulation.setDeviceMetricsOverride", width=width, height=844, deviceScaleFactor=1, mobile=False)
+                browser["wait_for_page_value"](socket, f"innerWidth === {width}", time.monotonic() + 5)
+                for case in case_ids:
+                    for variant in ("bad", "good"):
+                        with self.subTest(case=case, variant=variant, width=width):
+                            if case == "UI-213":
+                                call("Emulation.setEmulatedMedia", media="print")
+                            if case in ("UI-217", "UI-218"):
+                                call("Emulation.setEmulatedMedia", features=[{"name": "forced-colors", "value": "active"}])
+                            try:
+                                expression = f"""(async () => {{
+                                const id = {json.dumps(case)};
+                                const card = document.querySelector('[data-ui-id="' + id + '"]');
+                                if (card?.dataset.checkTier === 'judgment') throw new Error('Judgment fixture ' + id);
+                                const stage = card?.querySelector('.ux-pane-{variant} .ux-st');
+                                if (!stage) throw new Error('Missing fixture ' + id);
+                                stage.scrollIntoView({{block: 'center', behavior: 'instant'}});
+                                if (id === 'UI-170') {{
+                                    uiDefectNativeTab.prepare(stage, {json.dumps(variant == "bad")});
+                                    return null;
+                                }}
+                                const observe = globalThis.uiDefectMeasurements?.[id] ?? globalThis.uiDefectLegacyMeasurements?.[id]
+                                    ?? globalThis.uiDefectInteractions?.[id];
+                                const buildAndObserve = globalThis.uiDefectStatefulScenarios?.[id];
+                                if (observe) return await observe(stage);
+                                const fixture = stage.cloneNode(false);
+                                stage.replaceWith(fixture);
+                                try {{ return await buildAndObserve(fixture, {json.dumps(variant == "bad")}); }}
+                                finally {{ fixture.replaceWith(stage); }}
+                            }})()"""
+                                passed = evaluate(expression)
+                                if case == "UI-170":
+                                    for event in ("keyDown", "keyUp"):
+                                        call("Input.dispatchKeyEvent", type=event, key="Tab", code="Tab",
+                                             windowsVirtualKeyCode=9)
+                                    passed = evaluate(
+                                        "uiDefectNativeTab.observe(document.querySelector("
+                                        + json.dumps(f'[data-ui-id="UI-170"] .ux-pane-{variant} .ux-st') + "))"
+                                    )
+                            finally:
+                                if case in ("UI-213", "UI-217", "UI-218"):
+                                    call("Emulation.setEmulatedMedia", media="", features=[])
+                            self.assertIs(passed, variant == "good")
+            print(f"Catalog: {len(case_ids)} paired replays at 390 and 1280 CSS px", flush=True)
 
     def test_packaged_workshop_replay(self):
         script = Path(__file__).parents[1] / "plugin/skills/design/scripts/workshop-replay.py"
