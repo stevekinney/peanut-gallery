@@ -1,12 +1,18 @@
 # The UI Defect Catalog coverage
 
-[The UI Defect Catalog](ui-defect-catalog.html) preserves all 160 broken and corrected specimens under their original UI IDs. To view the specimens, serve this directory on loopback with `python3 -m http.server --bind 127.0.0.1 --directory tests/fixtures 8765` from the repository root, then open [the gallery](http://127.0.0.1:8765/ui-defect-catalog.html). The gallery uses system font fallbacks and loads no remote resources.
+[The UI Defect Catalog](ui-defect-catalog.html) contains 263 broken and corrected pairs and preserves the IDs of the original 160. To view the specimens, serve this directory on loopback with `python3 -m http.server --bind 127.0.0.1 --directory tests/fixtures 8765` from the repository root, then open [the gallery](http://127.0.0.1:8765/ui-defect-catalog.html). The gallery uses system font fallbacks and loads no remote resources.
 
 The gallery is a visual review reference. Some cards simulate a keyboard, screen-reader announcement, media player, async operation, or browser chrome. Judge those illustrations as visual examples. Collect real browser, assistive technology, or device evidence when verifying those behaviors in a product. For rules that depend on a product contract, use the product's own content and requirements to decide whether an observation is a defect.
 
-## New executable pairs
+## Catalog regression checks
 
-Chromium runs these independent counterexamples and controls at 390 and 1280 CSS pixels. Use `python3 -B tests/interface-flow-fixtures.test.py InterfaceFlowFixturesTest.test_paired_ui_antipatterns InterfaceFlowFixturesTest.test_ui_defect_catalog_visual_pairs`. The first test asserts behavior and geometry. The second checks that all 160 pairs render and that category filtering and search find the intended specimen.
+Run `python3 -B tests/interface-flow-fixtures.test.py InterfaceFlowFixturesTest.test_ui_defect_catalog_visual_pairs InterfaceFlowFixturesTest.test_ui_defect_catalog_executable_pairs`. The gallery test checks IDs, category and recipe inventories, filtering, search, and the correspondence between all 30 judgment IDs and the packaged design guidance. The executable test runs every registered broken and corrected case in Chromium at 390 and 1280 CSS pixels. Its coverage check accounts for all 233 IDs outside the judgment tier, including earlier tests listed below. Every added ID outside the judgment tier has its own registered pair. Set `PEANUT_GALLERY_CATALOG_CASES` to a space-separated list of IDs when diagnosing a specific failure.
+
+The replay modules use either the gallery's interactive controls or a small stateful fixture when the card illustrates a state without reproducing its transition. Fixtures can supply a controlled response, clock, or stored record so the same observation rejects the defect and accepts the correction. Tests that use an emulated browser setting, injected event, or simulated service support claims about the behavior that setup observes. In product review, use the real delivery path, device, or assistive technology when the criterion depends on it.
+
+## Earlier executable pairs
+
+These additional or overlapping observations live in the earlier test fixture. Run `python3 -B tests/interface-flow-fixtures.test.py InterfaceFlowFixturesTest.test_paired_ui_antipatterns`.
 
 | Catalog | Replay case | Observation |
 | --- | --- | --- |
@@ -44,4 +50,4 @@ These fixtures cover the named observation for the same defect family. The match
 | UI-111, UI-114, UI-117, UI-118, UI-120 | Icon names, live status, link names, keyboard order, and skip-to-content focus |
 | UI-124 | Numeric input mode |
 
-All other cards remain in the visual review reference. The gallery smoke test confirms that their paired examples render.
+The design skill's catalog judgment section covers the human-review tier. A gallery rendering alone only establishes that the illustrative case appears.
