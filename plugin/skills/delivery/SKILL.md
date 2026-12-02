@@ -37,6 +37,10 @@ For a refactor or another claim that public behavior is preserved, run the [beha
 
 Preflight the [required delivery reviewers](../setup/SKILL.md#reviewer-preflight) before handing off or trying to merge. Check `stickler` and the visual reviewer where interface evidence is required. Handoff consists of a complete criterion-by-criterion evidence packet. Dispatch `peanut-gallery:stickler` in Claude Code or the project role `stickler` in Codex. The reviewer reads the contract, diff, pull request description, and evidence; it gives a verdict per criterion, names departures, challenges unsupported claims, and asks about unexplained behavior. Interface work also receives row-by-row captures and the visual reviewer cascade. A finding must name an input, wrong result, and evidence; route owner choices to the coordinator.
 
+Before assigning or escalating a finding, check its cited code at the reviewed head against the contract and evidence. Cite decisions that explain intentional behavior. Fix misplaced citations and combine duplicates. Give implementers verified locations and observations.
+
+Before correction or delivery, match the checkpoint to the live pull request state and head, tracker issue and claim if applicable, and worker checkout status and HEAD. Reconcile changes before acting. Keep the same implementation owner and primary reviewer through corrections.
+
 After a UI correction, complete the [repair verification](../interface-evidence/SKILL.md#verify-a-repair) on the new candidate before declaring the finding fixed or resubmitting.
 
 Read each review thread before replying with the fix commit or the reason. Resolve it only after replying, and re-read all pages after bots finish. Follow the [guarded merge procedure](references/guarded-merge.md). Verify any required published artifact, deployment or integrated environment. The coordinator closes each issue independently with its observed receipt and releases its claim at completion.
@@ -59,6 +63,10 @@ Return a checkpoint, evidence packet, pull request, review verdicts and thread s
 
 At claim, refresh the issue, project and native relations from the tracker. Check the resulting contract against the current base with the repository checker or the [structural checklist](../planning/references/structural-checklist.md). At handoff, run focused regression tests, the affected formatter, linter and type checks, and the repository's required suite. Verify exit codes rather than grepping output. Verify CI and review state together, against the exact reviewed head and current base. Re-run invalidated checks after code, dependencies, configuration, or findings change. Record command, environment, revision, exit code, and artifact path.
 
+Before rerunning, match saved evidence to the revision, command, environment, and inputs. Recover a completed receipt or wait on the active run handle. Record whether evidence is fresh or replayed. Investigate matching failures. With no matching active run, start a new one only when evidence is absent, interrupted, invalidated, or due fresh.
+
+For ambiguous failures, replay the same cases, command, fixtures, and environment on the candidate and its exact main-branch base. Dispatch heavy comparisons together in CI on pushed revisions. Record both SHAs and outcomes. A match reproduces the failure on base. An inconclusive result leaves attribution open. Preserve required CI and merge gates.
+
 ## Stop
 
 Stop for a broken premise, failing check, missing evidence, unresolved owner question, unavailable required review, non-terminal CI, five unchanged observations, missing required checks, conflict, changed base, or delivery receipt not observed. Do not skip, suppress, retry blindly, weaken a test, or call merged work Done without the named boundary.
@@ -71,7 +79,7 @@ Use the reusable [`worker-charter.md`](references/worker-charter.md) when handin
 
 ## Replay case
 
-Control: a candidate revision has a passing criterion test, matching evidence metadata, terminal CI, resolved threads, and a current-base merge check; delivery advances. Variant: the test passes only because a fixture has three records instead of 101; handoff holds the criterion as unverifiable. A changed base invalidates the prior review and requires a fresh read.
+Control: a candidate revision has a passing criterion test, matching evidence metadata, terminal CI, resolved threads, and a current-base merge check; delivery advances. Variant: the test passes only because a fixture has three records instead of 101; handoff holds the criterion as unverifiable. A moved pull request head holds dispatch of a queued correction until the checkpoint is reconciled. A matching completed receipt is recovered when the terminal output was lost. A changed base invalidates the prior review and requires a fresh read.
 
 ## Triggered skills
 

@@ -39,6 +39,8 @@ Run `node <interface-evidence-skill-directory>/scripts/check-repair.ts <repair-p
 
 Return a state matrix, browser command and versions, captures/snapshots, measurements, interaction/accessibility results, walkthrough, and criterion-to-artifact map. Each artifact records candidate revision, viewport, fixture identity, command, exit code, and observed result.
 
+When a design row requires proof of delivery, retain the reviewed candidate SHA and the verified merged or deployed revision alongside its evidence. Read back the actual delivery revision and confirm that it contains the reviewed changes. If integration changes the reviewed interface, collect fresh evidence on the affected rows before marking them delivered.
+
 For responsive label/value controls, run the [design skill’s browser measurement](../design/SKILL.md) at the target viewport and in a narrow embedded container. Retain the verifier exit and findings alongside both themes and a copy-action witness.
 
 ## Verification
