@@ -6,12 +6,12 @@ Ask the delivery skill to “plan this Linear project,” “take the next Ready
 
 ## Install
 
-Run the commands for your host from the repository where you work. Peanut Gallery and Historian share the [Lost Gradient marketplace](https://github.com/stevekinney/historian/tree/marketplace). If you already registered that GitHub source, refresh it with `claude plugin marketplace update lostgradient` or `codex plugin marketplace upgrade lostgradient`, then run the install command for your host.
+Run the commands for your host from the repository where you work. Peanut Gallery and Historian share the [Lost Gradient marketplace](https://github.com/stevekinney/lostgradient-plugins). If you registered the catalog from the Historian repository, follow the [source migration guide](https://github.com/stevekinney/lostgradient-plugins#move-an-existing-installation). If you already registered the new source, refresh it with `claude plugin marketplace update lostgradient` or `codex plugin marketplace upgrade lostgradient`, then run the install command for your host.
 
 ### Claude Code
 
 ```sh
-claude plugin marketplace add 'stevekinney/historian#marketplace' --scope project
+claude plugin marketplace add stevekinney/lostgradient-plugins --scope project
 claude plugin install peanut-gallery@lostgradient --scope project
 ```
 
@@ -20,7 +20,7 @@ Open a fresh session and invoke `/peanut-gallery:planning` with your brief. Clau
 ### Codex
 
 ```sh
-codex plugin marketplace add stevekinney/historian --ref marketplace
+codex plugin marketplace add stevekinney/lostgradient-plugins
 codex plugin add peanut-gallery@lostgradient
 ```
 
