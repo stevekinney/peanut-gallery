@@ -106,7 +106,7 @@ try {
     cpSync(plugin, join(local, 'plugin'), { recursive: true });
   }
   const source = process.argv[2] ?? local;
-  run('claude', 'plugin', 'marketplace', 'add', shared ? 'stevekinney/lostgradient-plugins' : source, '--scope', 'project');
+  run('claude', 'plugin', 'marketplace', 'add', shared ? 'stevekinney/agent-plugins' : source, '--scope', 'project');
   run('claude', 'plugin', 'install', id, '--scope', 'project');
   const [claude] = JSON.parse(run('claude', 'plugin', 'list', '--json')).filter((row: { id: string }) => row.id === id);
   assert.ok(claude.enabled && claude.scope === 'project' && claude.version === version);
@@ -117,7 +117,7 @@ try {
   assert.deepEqual(components(details, 'Hooks'), []);
   console.log('Claude Code installed ' + version + ' at project scope and discovered eight skills and three reviewers.');
 
-  run('codex', 'plugin', 'marketplace', 'add', shared ? 'stevekinney/lostgradient-plugins' : source);
+  run('codex', 'plugin', 'marketplace', 'add', shared ? 'stevekinney/agent-plugins' : source);
   const codex = JSON.parse(run('codex', 'plugin', 'add', id, '--json'));
   assert.equal(codex.pluginId, id);
   assert.equal(codex.version, version);
