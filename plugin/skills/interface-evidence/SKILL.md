@@ -27,6 +27,14 @@ Use an explicit browser measurement to settle a measurable row when its fixture 
 
 Capture stable screenshots with neutral names, preserving viewport and revision metadata. Measure geometry in the browser for alignment, spacing, wrapping, touch targets, and overflow. Run interaction and accessibility checks for accessible names, focus, keyboard behavior, and action semantics; do not infer these from pixels. Walk through the user journey in order and map each design row to a timestamp or capture.
 
+## Reuse a Loupe record
+
+When Loupe is installed and the project can run its browser checks, use it to capture the agreed states and run applicable probes. Carry forward a matching record whenever one already exists. Run the installed Loupe `ui-verify check --record <folder> --revision <full-candidate-sha>` and keep `record.json`, `report.md`, and the original captures together. Map each observation to the exact route, state, fixture, viewport, theme, and design row it proves. A failed check or a coverage gap stays visible in the handoff. Browser captures and probe results may need separate interaction, accessibility, or walkthrough evidence.
+
+If Peanut Gallery owns the handoff, give its required visual reviewer the same full-screen captures and measurements. Use that one independent review for overlapping observations. Keep Loupe's cold verdicts with its report and fill only the observations the contract still needs. Record the same artifact paths in a repair receipt when the checks and review refer to those files.
+
+When Loupe is absent or cannot collect a required observation, use the available browser or project checks for that observation. Keep the independent review and required evidence in place.
+
 ## Verify a repair
 
 Before changing the candidate, freeze the affected cases in a repair plan. Include the defect, adjacent states that share the changed layout or control, and the original failing viewport or container. Use `{"before":"<original SHA>","cases":[{"id":"unique case","route":"/route","state":"state","fixture":"fixture and container","viewport":"768x1024","theme":"light"}]}`. Record the original failure and the expected outcomes separately. Start with the smallest failing case on the real consuming screen. Check the route, fixture, assertion and observed behavior before replaying a failure across more widths, themes or shards.

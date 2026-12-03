@@ -53,6 +53,12 @@ The last four workflows are provisional. Evaluate them against your own cases be
 
 The coordinator owns tracker writes and routes product decisions to the owner. Give `junior-engineer` the full draft and blocker context; it identifies decisions that could change the result. Give `stickler` the agreed contract, exact candidate and evidence per criterion; it reports what passed, failed, lacks proof or falls due later. Give `visual-reviewer` a pinned design and labeled captures; it reports findings by row and requests missing views.
 
+## Use Peanut Gallery with Loupe
+
+Peanut Gallery turns an approved design into testable commitments and reviews the evidence for each one. [Loupe](https://github.com/stevekinney/loupe) owns the UI Defect Catalog, generic rule cards, and browser probes. A Loupe record for the exact candidate can supply captures and measurements for Peanut Gallery's evidence packet. Reuse those artifacts and have Peanut Gallery's visual reviewer lead the required independent pass. Fill gaps with the project checks the design calls for.
+
+Peanut Gallery works on its own with project browser and accessibility checks. It keeps its house defaults, design conformance checks, and Workshop replays. Use Loupe's [paired specimens](https://github.com/stevekinney/loupe/tree/main/fixtures) for general UI defect examples.
+
 ## Model routing
 
 Start bounded implementation with a native worker and an independent executable check. One fresh repair can use the failed observations before the full grader runs again. Use a stronger coordinator when finding the relevant boundary is the work. Required reviewers, current-candidate evidence, and owner decisions still govern delivery.

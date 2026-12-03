@@ -13,7 +13,7 @@ Use for new interface work, redesign, component selection, responsive behavior, 
 
 ## Inputs
 
-Collect the user outcome, relevant screens and states, constraints, existing components and tokens, project ledger and its revision, accessibility and content requirements, and the target widths or devices. Read the bundled rule seed and the product's own examples before proposing a new design row.
+Collect the user outcome, relevant screens and states, constraints, existing components and tokens, project ledger and its revision, accessibility and content requirements, and the target widths or devices. Read the bundled house defaults and the product's own examples before proposing a new design row. For general UI defect guidance, use the applicable Loupe rule cards if available.
 
 ## Procedure
 
@@ -57,7 +57,7 @@ Review the [craft fixture](fixtures/workshop-design-craft.html) and its `?bad` v
 
 Stop for an unresolved owner choice, missing state, conflicting ledger entries, a row with no check, an unpinned revision, or a visual difference that the supplied evidence cannot explain. Do not invent a component or mark taste as a defect.
 
-Read the portable rule seed in [`references/design-rules.md`](references/design-rules.md) for rule IDs and status. Include applicable [catalog judgment prompts](references/design-rules.md#catalog-judgment) in the visual review packet with the evidence each prompt requires. Use [`references/conformance-capture-template.md`](references/conformance-capture-template.md) when preparing evidence. The seed provides defaults that a project ledger may override with an explicit revision.
+Read the house defaults in [`references/design-rules.md`](references/design-rules.md) for rule IDs and status. If Loupe is available, use its applicable rule IDs and evidence when they help review the agreed rows. Use [interface evidence](../interface-evidence/SKILL.md#reuse-a-loupe-record) for that handoff. Use [`references/conformance-capture-template.md`](references/conformance-capture-template.md) when preparing evidence. The seed provides defaults that a project ledger may override with an explicit revision.
 
 ## Replay case
 
