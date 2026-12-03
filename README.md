@@ -8,7 +8,7 @@ Ask the delivery skill to “plan this Linear project,” “take the next Ready
 
 ## Install
 
-Run the commands for your host from the repository where you work. Peanut Gallery and Historian share the [Lost Gradient marketplace](https://github.com/stevekinney/agent-plugins). If you registered the catalog from the Historian repository, follow the [source migration guide](https://github.com/stevekinney/agent-plugins#move-an-existing-installation). If you already registered the new source, refresh it with `claude plugin marketplace update lostgradient` or `codex plugin marketplace upgrade lostgradient`, then run the install command for your host.
+Run the commands for your host from the repository where you work. Install Peanut Gallery from the [Lost Gradient marketplace](https://github.com/stevekinney/agent-plugins). If you registered the catalog from the Historian repository, follow the [source migration guide](https://github.com/stevekinney/agent-plugins#move-an-existing-installation). If you already registered the new source, refresh it with `claude plugin marketplace update lostgradient` or `codex plugin marketplace upgrade lostgradient`, then run the install command for your host.
 
 ### Claude Code
 
