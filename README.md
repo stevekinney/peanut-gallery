@@ -8,13 +8,13 @@ Ask the delivery skill to “plan this Linear project,” “take the next Ready
 
 ## Install
 
-Run the commands for your host from the repository where you work. Install Peanut Gallery from the [Lost Gradient marketplace](https://github.com/stevekinney/agent-plugins). If you registered the catalog from the Historian repository, follow the [source migration guide](https://github.com/stevekinney/agent-plugins#move-an-existing-installation). If you already registered the new source, refresh it with `claude plugin marketplace update lostgradient` or `codex plugin marketplace upgrade lostgradient`, then run the install command for your host.
+Run the commands for your host from the repository where you work. Install Peanut Gallery from the [Steve Kinney marketplace](https://github.com/stevekinney/agent-plugins). If you already installed `peanut-gallery@lostgradient`, follow the [migration guide](https://github.com/stevekinney/agent-plugins#move-an-existing-installation). If you already registered the new source, refresh it with `claude plugin marketplace update stevekinney` or `codex plugin marketplace upgrade stevekinney`, then run the install command for your host.
 
 ### Claude Code
 
 ```sh
-claude plugin marketplace add stevekinney/agent-plugins --scope project
-claude plugin install peanut-gallery@lostgradient --scope project
+claude plugin marketplace add 'stevekinney/agent-plugins#main' --scope project
+claude plugin install peanut-gallery@stevekinney --scope project
 ```
 
 Open a fresh session and invoke `/peanut-gallery:planning` with your brief. Claude loads the plugin’s three namespaced reviewers when the plugin is enabled.
@@ -22,8 +22,8 @@ Open a fresh session and invoke `/peanut-gallery:planning` with your brief. Clau
 ### Codex
 
 ```sh
-codex plugin marketplace add stevekinney/agent-plugins
-codex plugin add peanut-gallery@lostgradient
+codex plugin marketplace add stevekinney/agent-plugins --ref main
+codex plugin add peanut-gallery@stevekinney
 ```
 
 Start a fresh chat in the project to use the eight skills. If the project already has the three Codex reviewer definitions in `.codex/agents/`, Codex loads them in a trusted session. Otherwise, ask Peanut Gallery’s setup skill to “install the three Codex reviewers in this project.” This step requires Git and Node.js 24 or newer. The skill copies the definitions into the worktree’s `.codex/agents/` folder. Inspect the changes and start a fresh trusted project session. Commit the files if the rest of your team should receive them.

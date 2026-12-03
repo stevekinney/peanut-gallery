@@ -22,7 +22,7 @@ test('both catalogs locate the same versioned installable package', () => {
     assert.equal(existsSync(join(repository, catalog)), false, 'Public installs use the shared marketplace');
   }
   for (const catalog of [claude, codex]) {
-    assert.equal(catalog.name, 'lostgradient');
+    assert.equal(catalog.name, 'stevekinney');
     assert.equal(catalog.plugins.length, 1);
     assert.equal(catalog.plugins[0].name, 'peanut-gallery');
   }

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const plugin = join(repository, 'plugin');
 const shared = process.argv[2] === '--published';
-const id = 'peanut-gallery@lostgradient';
+const id = 'peanut-gallery@stevekinney';
 const version = JSON.parse(readFileSync(join(repository, 'package.json'), 'utf8')).version;
 const skills = readdirSync(join(plugin, 'skills')).sort();
 const reviewers = readdirSync(join(plugin, 'agents')).sort().map(file => file.replace(/\.md$/, ''));
@@ -106,7 +106,7 @@ try {
     cpSync(plugin, join(local, 'plugin'), { recursive: true });
   }
   const source = process.argv[2] ?? local;
-  run('claude', 'plugin', 'marketplace', 'add', shared ? 'stevekinney/agent-plugins' : source, '--scope', 'project');
+  run('claude', 'plugin', 'marketplace', 'add', shared ? 'stevekinney/agent-plugins#main' : source, '--scope', 'project');
   run('claude', 'plugin', 'install', id, '--scope', 'project');
   const [claude] = JSON.parse(run('claude', 'plugin', 'list', '--json')).filter((row: { id: string }) => row.id === id);
   assert.ok(claude.enabled && claude.scope === 'project' && claude.version === version);
@@ -117,7 +117,8 @@ try {
   assert.deepEqual(components(details, 'Hooks'), []);
   console.log('Claude Code installed ' + version + ' at project scope and discovered eight skills and three reviewers.');
 
-  run('codex', 'plugin', 'marketplace', 'add', shared ? 'stevekinney/agent-plugins' : source);
+  if (shared) run('codex', 'plugin', 'marketplace', 'add', 'stevekinney/agent-plugins', '--ref', 'main');
+  else run('codex', 'plugin', 'marketplace', 'add', source);
   const codex = JSON.parse(run('codex', 'plugin', 'add', id, '--json'));
   assert.equal(codex.pluginId, id);
   assert.equal(codex.version, version);
@@ -182,16 +183,16 @@ try {
   await advertisedReviewers(reviewers, overrides);
   console.log('Codex installed ' + version + ', discovered missing reviewers in a fresh trusted session after setup, and loaded the preserved project override.');
   if (process.argv[2]) {
-    const sibling = 'historian@lostgradient';
+    const sibling = 'historian@stevekinney';
     run('claude', 'plugin', 'install', sibling, '--scope', 'project');
     run('codex', 'plugin', 'add', sibling, '--json');
     const claudeEntries = JSON.parse(run('claude', 'plugin', 'list', '--json'));
-    const codexEntries = JSON.parse(run('codex', 'plugin', 'list', '--marketplace', 'lostgradient', '--json')).installed;
+    const codexEntries = JSON.parse(run('codex', 'plugin', 'list', '--marketplace', 'stevekinney', '--json')).installed;
     for (const expected of [id, sibling]) {
       assert.ok(claudeEntries.some((row: { id: string; enabled: boolean }) => row.id === expected && row.enabled));
       assert.ok(codexEntries.some((row: { pluginId: string; enabled: boolean }) => row.pluginId === expected && row.enabled));
     }
-    console.log('Both hosts list Peanut Gallery and Historian enabled from the same Lost Gradient source.');
+    console.log('Both hosts list Peanut Gallery and Historian enabled from the same Steve Kinney marketplace.');
   }
 } finally {
   rmSync(scratch, { recursive: true, force: true });

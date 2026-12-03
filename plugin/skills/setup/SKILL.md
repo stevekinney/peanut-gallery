@@ -47,7 +47,7 @@ Return an installation receipt with project root, installed role paths, source s
 
 ## Verification
 
-For Claude, inspect the project's enabled plugin and run `claude plugin details peanut-gallery@lostgradient` to check its three native agents. For Codex, compare each installed TOML with the bundled source and start a fresh trusted session to verify the reviewer names are available. For requested platform changes, inspect the effective branch rules and required checks. Verify exit codes and retain the receipt.
+For Claude, inspect the project's enabled plugin and run `claude plugin details peanut-gallery@stevekinney` to check its three native agents. For Codex, compare each installed TOML with the bundled source and start a fresh trusted session to verify the reviewer names are available. For requested platform changes, inspect the effective branch rules and required checks. Verify exit codes and retain the receipt.
 
 ## Stop
 
