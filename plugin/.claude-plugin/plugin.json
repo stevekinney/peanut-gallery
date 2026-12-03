@@ -1,6 +1,9 @@
 {
   "name": "peanut-gallery",
-  "version": "0.12.1",
+  "displayName": "Peanut Gallery",
+  "icon": "./assets/icon.png",
+  "repository": "https://github.com/stevekinney/peanut-gallery",
+  "version": "0.12.2",
   "description": "Plan, deliver and review software with evidence at each handoff.",
   "author": { "name": "Lost Gradient" }
 }

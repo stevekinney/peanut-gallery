@@ -1,5 +1,7 @@
 # Peanut Gallery
 
+<img src="./plugin/assets/icon.png" width="96" height="96" alt="Peanut Gallery icon">
+
 Peanut Gallery gives Claude Code and Codex a shared way to plan a change, build it and check the result. Bring a brief to the planning skill. It helps turn “make this work” into a contract that names who uses it, what they should observe and when the evidence is due. Three reviewers inspect the draft, the implementation and the interface at different points in delivery.
 
 Ask the delivery skill to “plan this Linear project,” “take the next Ready issue in this project,” or “work through these issue IDs with two workers.” The coordinator rereads Linear before every claim, uses a fresh context for each issue, and checks delivery before starting dependent work. Native host models are the default. See the [project loop](plugin/skills/delivery/references/project-loop.md).

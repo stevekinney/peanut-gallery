@@ -1,6 +1,6 @@
 {
   "name": "peanut-gallery",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "description": "Plan, deliver and review software with evidence at each handoff.",
   "author": { "name": "Lost Gradient" },
   "skills": "./skills/",
@@ -8,6 +8,10 @@
     "displayName": "Peanut Gallery",
     "shortDescription": "Evidence-based engineering reviews",
     "developerName": "Lost Gradient",
+    "websiteURL": "https://github.com/stevekinney/peanut-gallery",
+    "brandColor": "#0D3635",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
     "category": "Developer Tools"
   }
 }
