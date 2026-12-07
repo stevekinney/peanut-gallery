@@ -86,7 +86,7 @@ Confirms which GitHub account a push from this checkout will use, before you pus
 node scripts/check-push-identity.ts [--login <expected-account>]
 ```
 
-Run it from the checkout, in the same shell environment the push will use. It takes the repository from the `origin` remote, which may be an HTTPS or SSH address on github.com. For HTTPS it asks Git's credential helper which account it holds; for SSH it asks GitHub which account the key belongs to, connecting with the same SSH command Git would use (`GIT_SSH_COMMAND`, then `core.sshCommand`, then `GIT_SSH`, then `ssh`). It then requires that account to match the one the GitHub CLI is signed in as, and to have push access to the repository. With `--login`, it also requires that specific account.
+Run it from the checkout, in the same shell environment the push will use. It takes the repository from the `origin` remote, which may be an HTTPS or SSH address on github.com. For HTTPS it asks Git's credential helper which account it holds, and refuses when a netrc file has an entry that applies to github.com, because Git would use that instead; for SSH it asks GitHub which account the key belongs to, connecting with the same SSH command Git would use (`GIT_SSH_COMMAND`, then `core.sshCommand`, then `GIT_SSH`, then `ssh`). It then requires that account to match the one the GitHub CLI is signed in as, and to have push access to the repository. With `--login`, it also requires that specific account.
 
 It needs Git and a signed-in GitHub CLI. It takes no environment variables and never prints a credential.
 

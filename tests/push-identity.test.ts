@@ -12,7 +12,7 @@ const { checkIdentity } = await import(pathToFileURL(script).href);
 
 async function probe(overrides: { cli?: string; git?: string; url?: string; extraHeader?: boolean; missing?: boolean;
   expected?: string; push?: string; greeting?: string; signedOut?: boolean; sshCommand?: string;
-  environment?: Record<string, string | undefined>; wrapped?: string } = {}) {
+  environment?: Record<string, string | undefined>; netrc?: string[]; wrapped?: string } = {}) {
   const calls: string[] = [];
   const actor = overrides.cli ?? 'human';
   const status = await checkIdentity((program: string, args: string[], input?: string) => {
@@ -37,7 +37,7 @@ async function probe(overrides: { cli?: string; git?: string; url?: string; extr
   }, async (user: string, password: string) => {
     assert.equal(user, 'test'); assert.equal(password, 'test-token');
     return overrides.git ?? actor;
-  }, overrides.expected, overrides.environment ?? {});
+  }, overrides.expected, overrides.environment ?? {}, overrides.netrc ?? []);
   return { ...status, calls };
 }
 
@@ -120,4 +120,16 @@ test('probes SSH with the command Git would run, in Git\'s order of precedence',
     assert.ok(result.calls.every((made: string) => !made.startsWith('ssh ')));
     assert.equal((await probe({ url, wrapped: 'human', ...overrides })).code, 0);
   }
+});
+
+test('refuses an HTTPS push when a netrc entry applies to github.com', async () => {
+  for (const netrc of ['machine github.com login outsider password secret-value', 'machine example.com login a password b\ndefault login outsider password secret-value']) {
+    const result = await probe({ netrc: [netrc] });
+    assert.equal(result.code, 3, netrc);
+    assert.match(result.message, /netrc/);
+    assert.doesNotMatch(result.message, /secret-value/);
+    assert.ok(result.calls.every((call: string) => !call.includes('credential')));
+    assert.equal((await probe({ netrc: [netrc], url: 'git@github.com:example/project.git' })).code, 0);
+  }
+  assert.equal((await probe({ netrc: ['', 'machine example.com login a password b'] })).code, 0);
 });

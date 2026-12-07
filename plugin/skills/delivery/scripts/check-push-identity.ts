@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -17,7 +19,7 @@ const remotePatterns = [
  * and that the account may push. Everything is read from the checkout and the signed-in tools.
  */
 export async function checkIdentity(run: Run, credentialActor: Actor, expectedLogin?: string,
-  environment: Record<string, string | undefined> = process.env) {
+  environment: Record<string, string | undefined> = process.env, netrcFiles: string[] = []) {
   const refuse = (message: string) => ({ code: 3, message });
   if (expectedLogin !== undefined && !login.test(expectedLogin)) return { code: 2, message: 'The expected login is not a GitHub login.' };
   const remote = run('git', ['remote', 'get-url', '--push', '--all', 'origin']);
@@ -54,6 +56,10 @@ export async function checkIdentity(run: Run, credentialActor: Actor, expectedLo
     for (const setting of ['http.extraHeader', 'http.cookieFile']) {
       const configured = run('git', ['config', '--get-urlmatch', setting, url]);
       if (configured.status !== 1) return refuse('Git sends its own HTTP ' + setting.slice(5) + ' for this remote, so the pushing account cannot be established.');
+    }
+    // Git's HTTP transport reads netrc itself, apart from the credential helper, so an entry there can decide who pushes.
+    if (netrcFiles.some(content => /(?:^|\s)(?:machine\s+github\.com|default)(?:\s|$)/i.test(content))) {
+      return refuse('A netrc file holds credentials that apply to github.com, so the pushing account cannot be established. Remove that entry.');
     }
     const credential = run('git', ['credential', 'fill'], 'url=' + url + '\n\n');
     const fields = new Map(credential.stdout.split('\n').map(line => {
@@ -111,7 +117,10 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
       const data = await response.json();
       if (typeof data.login !== 'string') throw new Error('Missing login');
       return data.login;
-    }, expected);
+    }, expected, process.env, [process.env.NETRC, join(homedir(), '.netrc'), join(homedir(), '_netrc')].flatMap(path => {
+      if (!path) return [];
+      try { return [readFileSync(path, 'utf8')]; } catch { return []; }
+    }));
     console.log(result.message);
     process.exitCode = result.code;
   }
