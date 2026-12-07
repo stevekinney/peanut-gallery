@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: review-loads-before-pull-request
+description: The review skill loads for this request.
+tags: [routing, review]
+runs: 1
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: "I've finished the work for the rate-limit issue and committed it. Check it does what the issue asks before I open a pull request."
+graders:
+  - name: review-skill-loaded
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?review"'
+    min: 1

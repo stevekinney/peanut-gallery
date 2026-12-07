@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const installer = fileURLToPath(new URL('../plugin/skills/setup/scripts/install-reviewers.ts', import.meta.url));
-const filenames = ['junior-engineer.toml', 'stickler.toml', 'visual-reviewer.toml'];
+const filenames = ['junior-engineer.toml', 'stickler.toml'];
 
 function fixture(t: { after: (callback: () => void) => void }) {
   const project = mkdtempSync(join(tmpdir(), 'peanut-gallery-reviewers-'));
@@ -55,11 +55,11 @@ test('missing-only installs gaps beside an override and reports what it preserve
     assert.equal(result.status, 0, result.stderr);
     const receipt = JSON.parse(result.stdout);
     assert.equal(receipt.exitCode, 0);
-    assert.match(receipt.output, /Preserved project overrides: .*stickler\.toml/u);
+    assert.match(receipt.output, /Preserved project overrides that differ[^\n]*stickler\.toml/u);
     assert.deepEqual(readdirSync(agents).sort(), filenames);
     assert.equal(readFileSync(override, 'utf8'), original);
     assert.equal(statSync(override).mode & 0o777, 0o600);
-    for (const file of ['junior-engineer.toml', 'visual-reviewer.toml']) {
+    for (const file of ['junior-engineer.toml']) {
       assert.deepEqual(readFileSync(join(agents, file)), readFileSync(new URL('../plugin/skills/setup/reviewers/' + file, import.meta.url)));
     }
   }
@@ -104,7 +104,7 @@ test('structured receipt matches the process exit and identifies a protected def
     const record = JSON.parse(result.stdout);
     assert.equal(result.status, blocked ? 1 : 0);
     assert.equal(record.exitCode, result.status);
-    assert.match(record.output, blocked ? /Preserved existing definition.*stickler.toml/ : /Verified three project reviewers/);
+    assert.match(record.output, blocked ? /Preserved existing definition.*stickler.toml/ : /2 reviewer definitions are present/);
     if (blocked) assert.equal(readFileSync(join(agents, 'stickler.toml'), 'utf8'), 'project-owned');
   }
 });

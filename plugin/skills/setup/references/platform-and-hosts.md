@@ -1,47 +1,88 @@
 # Setup reference
 
-These observations come from one setup and its host probes. Read the actual configuration and verify the settings on the target.
+Provider behavior changes and differs by plan. Read the actual configuration and read every setting back from the target rather than trusting this page.
 
-## Repository and tracker
+## Project configuration
 
-- Use the owner's own GitHub login with one least-privilege token per repository through its credential helper. Grant contents, pull requests and claim references only. Reserve administration, settings, secrets and production deployment for the owner or deployment service. Set `PEANUT_GALLERY_PUSH_REPOSITORY` (owner/repository), `PEANUT_GALLERY_OWNER_LOGIN` (the owner's own login) in the launch environment. Remove alternate netrc credentials or Git HTTP authentication. Preserve the same Git configuration and credential context for the subsequent write. Use the [identity preflight](../../delivery/SKILL.md#push-identity) against the authorized HTTPS origin. Keep credentials and policy outside the candidate checkout.
-- Require the owner’s review for workflow changes through a check and code ownership. Evaluate changes to workflow, review and ownership policy against the trusted base policy.
-- Record the effective protection for the default branch. Where the plan prevents enforcement, record the provider response and use the [guarded merge procedure](../../delivery/references/guarded-merge.md) by convention.
-- On a private personal repository on GitHub Free, one setup observed HTTP 403 for branch protection and rulesets, HTTP 422 for secret scanning, and no merge queue. Dependabot alerts, automatic branch deletion and squash-only merging worked. For a self-authored pull request, record the owner's explicit approval by convention and state that GitHub cannot enforce that approval.
-- Use the package manager’s native setting for an approved supply-chain waiting period. Set npm’s [`min-release-age`](https://docs.npmjs.com/cli/using-npm/config/#min-release-age) in `.npmrc` in days, or Bun’s [`minimumReleaseAge`](https://bun.com/docs/runtime/bunfig#install-minimumreleaseage) under `[install]` in `bunfig.toml` in seconds. Verify the setting with the installed version.
-- Ignore local planning drafts with `/planning/` in the root `.gitignore`. An unanchored `planning/` also matches a nested planning skill. Ignore the repository-local Codex environment directory with `/.codex/environments/` before the first commit. It can hold plaintext credentials. Check prospective generated paths with `git check-ignore --no-index -- <path>`. Exit 1 means the path is visible to Git. Committed files use repository-relative paths and source titles.
-- Linear create mutations accept caller-supplied version 4 UUIDs. Generate once and retain the ID in the draft for an idempotent retry. Typed GraphQL variables for an `ID!` argument must be `ID!`; a `String!` variable can yield a bare HTTP 400. Keep Linear introspection queries alias-free and inspect response bodies on failures.
-- A Linear team label cannot share a workspace label’s name, even when the workspace label is retired. Renaming releases the name. Read both label scopes before a change and preserve existing assignments.
-- A branch containing a Linear issue key can link its pull request automatically. Per-team `gitAutomationStates` can move an issue to In Review on opening and Done on merge before delivery evidence exists. Only the coordinator moves issues. During authorized setup, disable status transitions for each execution team and read back the effective configuration. Keep issue links. Verify Duplicate is terminal and links to its canonical issue. In the observed setup, deletion disabled them and preserved links. Default rules require a status and cannot be set to “No action.” Sub-team fallback to parent rules remains unconfirmed. Verify actual behavior with a pull request before relying on it.
+`.peanut-gallery.json` at the project root holds everything about a project that the scripts cannot work out for themselves. Every field is optional, and a project that needs none of them needs no file. An unknown key is an error, so a misspelling is caught rather than ignored.
+
+```json
+{
+  "baseBranch": "main",
+  "merge": {
+    "method": "squash",
+    "requiredChecks": ["build", "test"],
+    "requiredBots": []
+  },
+  "tracker": {
+    "states": { "backlog": "Backlog", "ready": "Ready" },
+    "labelGroups": {
+      "Type": { "required": true, "values": ["Feature", "Defect", "Chore"] }
+    }
+  },
+  "models": {
+    "claude": { "model": "haiku", "effort": "low" },
+    "codex": { "effort": "low" }
+  }
+}
+```
+
+| Field | Default | Used by |
+| --- | --- | --- |
+| `baseBranch` | the remote's default branch | the draft checker, the merge guard, status |
+| `merge.method` | `squash` | the merge guard |
+| `merge.requiredChecks` | every check on the head, and at least one | the merge guard |
+| `merge.requiredBots` | none | the merge guard; see [guarded merges](../../delivery/references/guarded-merge.md#required-review-bots) |
+| `tracker.states` | `Backlog`, `Ready` | planning and delivery, as the names to use in the tracker |
+| `tracker.labelGroups` | none | the draft checker: a required group needs exactly one `Group/value` label; `values` restricts the choices |
+| `models.claude`, `models.codex` | `haiku` at low effort; the session's model at low effort | typed judgments and bounded workers |
+
+The merge guard reads the file from the base branch's commit. Everything else reads it from the working tree. Commit it so both agree.
+
+## Repository
+
+- Agents should push as an account that can write to the repository and nothing more. A fine-grained token limited to one repository's contents and pull requests is enough; keep administration, secrets and deployment for a person. The [push identity check](../../delivery/SKILL.md#check-who-is-pushing) confirms which account a push will use.
+- Record the effective protection of the base branch. Where the provider or plan cannot enforce a rule (some plans refuse branch protection, rulesets or merge queues on private repositories), record the provider's response and rely on the [merge guard](../../delivery/references/guarded-merge.md) by convention.
+- GitHub cannot record an approving review from a pull request's own author. For a self-authored pull request, record the owner's explicit approval in the pull request and say that the host does not enforce it.
+- Ignore local planning drafts with `/planning/` in the root `.gitignore`. The leading slash matters: an unanchored `planning/` also matches nested folders of that name. Check with `git check-ignore --no-index -- <path>`; exit 1 means Git can see the path.
+- Ignore `/.codex/environments/` before the first commit if Codex is used. It can hold credentials in plain text.
+
+## Tracker
+
+- Only the coordinator moves issues. Many trackers can move an issue automatically when a branch or pull request mentions it, which marks work done at merge, before its delivery boundary is observed. During setup, with the owner's approval, turn those status automations off and keep the links. Read the setting back, and confirm the behavior with a real pull request before relying on it.
+- Confirm that the tracker's duplicate and canceled states are terminal, and that a duplicate links to the issue it duplicates.
+- Read the label scopes before creating labels. Some trackers do not allow a team label to share a name with a workspace label.
 
 ## Read-only status
 
-- Check the current session's agent inventory for `peanut-gallery:junior-engineer`, `peanut-gallery:stickler` and `peanut-gallery:visual-reviewer` in Claude Code, or `junior-engineer`, `stickler` and `visual-reviewer` in Codex. In Claude Code, `claude plugin details peanut-gallery@stevekinney` can corroborate an installed inventory. In Codex, compare any project definitions with the bundled TOMLs. Label each role available only if advertised to the current session, missing if absent from a verified inventory, or unverified if the session cannot expose its inventory. Report a differing project definition as an override. An installed definition alone does not establish session availability. Do not launch a reviewer to check its availability.
-- Identify the target GitHub repository from the project's origin or an explicit owner-provided target. Confirm the host and repository before making any request. Run `node scripts/status.ts owner/repository` from the installed setup skill directory. If the project has no confirmed github.com target, omit the argument and report the merge policy as unverified for that repository.
-- Report the configured bounded model for the current host from `boundedModels`. Status inspects configuration without launching an inference request. Model access and sign-in remain unverified until a real invocation.
-- Report the [bundled merge guard](../../delivery/references/guarded-merge.md) separately from GitHub's active rules and classic protection. The guard expects an open, non-draft and mergeable pull request into `main`, the current base, a successful GitHub Actions `gate` on the exact head, resolved threads, and completed reviews of that head from every bot reported for the pinned base. The guard uses squash merge. Identify any repository-owned guard or additional delivery gates from project instructions. Report inaccessible GitHub fields or unreadable policy as unverified. A status report inventories requirements and does not clear a particular pull request.
+Status reports and changes nothing.
+
+- **Reviewers**: look at the current session's agent list for `peanut-gallery:junior-engineer` and `peanut-gallery:stickler` in Claude Code, or `junior-engineer` and `stickler` in Codex. Report each as available when the session advertises it, missing when a verified list lacks it, and unverified when the session cannot show its list. A definition on disk does not prove the session loaded it. In Codex, report a project definition that differs from the bundled one as an override. Do not launch a reviewer to test it.
+- **Loupe**: report whether the `loupe` plugin's skills and its `ui-reviewer` agent are available. Without them, interface rows are reported unverified unless the project supplies its own browser checks.
+- **Merge requirements**: identify the GitHub repository from the `origin` remote or the owner. Run `node scripts/status.ts owner/repository` from the setup skill's directory; omit the argument when there is no GitHub repository. It prints the effective configuration, the base branch, the guard's requirements, and GitHub's own rules where they can be read. A field GitHub would not return is reported as unverified, never guessed.
+- **Small model**: report `boundedModels` from the same output. Status does not make a model call, so sign-in and model access remain unverified until a real run.
 
 ## Reviewer preflight
 
-Check availability before work reaches a required readiness, design, or delivery review. Check only the roles the workflow needs. Availability is a precondition for running the real gate. It does not constitute review or approval.
+Check availability before work reaches a review it requires. Availability lets the review run; it is not the review.
 
-- Use the current trusted session's role inventory or an actual host receipt to check the required role. A definition on disk, a plugin inventory, or a same-named generic agent is insufficient. On Claude Code use the plugin's namespaced role. If it is missing, check whether Peanut Gallery is enabled and loaded in a fresh Claude session. Do not run the Codex installer for a Claude gate.
-- In Codex, if a required role is confirmed missing, locate the absolute Git worktree root, check project trust and inspect its `.codex/agents/` definitions. If required files are absent, offer to fill the missing reviewer files with `node scripts/install-reviewers.ts --json --missing-only <absolute-project-root>` from the installed setup skill directory. Name that worktree and say that the installer writes missing files only. Wait for the owner's approval unless they already authorized that setup. Keep differing project definitions and report them. A malformed or unsupported existing definition needs separate reconciliation before it can satisfy a gate. If the files already exist, diagnose trust, role names and configuration before considering a file change.
-- Retain the installer exit and receipt. After a successful install, start a fresh trusted Codex session in the same worktree and verify that it advertises the required roles. A new Codex Desktop chat in that worktree can supply this verification without the Codex CLI. If inventory is unavailable, use a fresh host verification surface that can observe it. When you cannot start or verify that session, identify the pending verification and hold the required gate. Recheck the exact draft or candidate when work resumes. An installer refusal, declined install, or unverified role never substitutes another model for the required reviewer.
-- Run required Codex reviewers from a read-only parent session. Codex subagents inherit the parent sandbox. Select read-only permissions before delegating, or start a separate trusted review session with read-only permissions and pass it the pinned review packet. For the CLI, use `codex --ask-for-approval never exec --sandbox read-only`. Return the reviewer’s verdict to the coordinator for any writes. If you cannot run the required reviewer in a read-only session, hold the gate.
+- Use the current session's agent list. A file on disk or a generic agent with a similar name is not enough. In Claude Code, use the plugin's namespaced agent. If it is missing, check that Peanut Gallery is enabled and start a fresh session. The Codex installer does nothing for Claude Code.
+- In Codex, plugins cannot ship agents, so the reviewers are project files in `.codex/agents/`. If a required one is missing, offer to install it from the setup skill's directory with `node scripts/install-reviewers.ts --json --missing-only <absolute-project-root>`. Say which folder it writes to and that it only adds missing files. Wait for approval unless setup was already authorized. A project file that differs from the bundled one is kept and reported.
+- After installing, start a fresh trusted Codex session in the same project and confirm it lists the reviewers. If that cannot be confirmed, say so and hold the review. A declined or failed install never lets another model stand in for a required reviewer.
+- Run Codex reviewers from a read-only session, because Codex subagents inherit the parent's sandbox. From the command line, use `codex --ask-for-approval never exec --sandbox read-only`. If no read-only session is possible, hold the review.
 
 ## Capability fallbacks
 
-- Models and local tools. Use the current host. Claude Code needs no Codex CLI for its skills and native reviewers. Use an explicitly pinned in-session subagent when the host supports it. When an optional native CLI call is unavailable, continue with a direct check or the coordinator's read. If a bounded worker cannot be launched with the requested native settings and authority, let the coordinator handle the work under the existing isolation and verification rules, or report the missing capability. Keep independent reviewers in place. For missing Node.js 24, use the repository's equivalent executable check when policy accepts it. Otherwise preserve the input and hold the dependent check for a compatible environment.
-- Tracker and scheduling. Use the configured tracker connector to read work. Without verified tracker data, produce a local draft or a provisional batch from the evidence supplied. Do not claim, change status, or treat an unknown dependency as clear. Without the authenticated plan-apply path, keep the packet and resume state for the coordinator. Resume an interrupted write by reconciling the saved packet and tracker read-back before retrying.
-- Git and merge. Without a verified Git root or pinned revision, keep work at draft or local evidence stage. If GitHub CLI or authentication is unavailable, read available state through an authorized GitHub connector and label unknown policy as unverified. Keep push local when identity cannot be verified. Hold merge until the bundled guard or an approved equivalent proves each required check on the correct head and base. Unavailable provider state leaves the gate open.
-- Browser, migrations and replay. Use the repository's existing tools or a dedicated runner when the bundled verifier cannot run. Require the same fixture, revision, behavior and observations. Preserve unaffected evidence and keep missing visual, accessibility, migration or recovery proof explicitly open. A test on a substitute caller or a file that merely exists does not establish the required observation.
+- **A small-model or command-line route is missing**: the coordinator does the read itself, or reports the missing capability. Required reviewers stay in place.
+- **Node.js 24 is missing**: use an equivalent check the repository already has. Otherwise keep the input and hold the dependent step.
+- **No tracker connection**: produce local drafts or a provisional schedule from what was supplied. Do not claim, change a state, or treat an unknown dependency as clear.
+- **No verified Git root or revision**: keep work at the draft or local-evidence stage.
+- **GitHub CLI is missing or signed out**: read state through another authorized GitHub connection and label unknown policy unverified. Do not push when the pushing account cannot be verified. Hold a merge until the guard, or an approved equivalent, has checked the exact head and base.
+- **Loupe or a browser is missing**: use the project's own browser checks if they capture the same page, state and width. Otherwise report each affected design row as unverified. A file that merely exists is not an observation.
 
 ## Host checks
 
-- Share one skill source. Generate only host-specific material, such as Codex’s TOML reviewer definitions. After restructuring, check every path named in the instructions for existence and confirm that its stated role matches the current source or output.
-- In one trusted repository, Claude Code 2.1.332 and codex-cli 0.171.0 loaded the repository’s reviewer body over the same-named user definition. Claude’s Agent listing still showed the user-level description. Test with a fact unique to one body, such as the pass line or an output limit. A request for the first instruction can return a host preamble.
-- Ask for the fact with all tools disabled where possible. Credit the result only with `tool_uses: 0` in Claude Code or a Codex `exec --json` event stream with no reviewer tool calls, command or file events. Inspect a fresh trusted session after changing a definition.
-- A Codex run with 43,067 bytes of combined instructions warned that it was over the `project_doc_max_bytes` limit of 32,768 bytes. Count the loaded layers in bytes and check the run’s warning stream because the project file can be truncated. Use `--ignore-user-config` explicitly for isolated runs. Feed stdin from a finite prompt file, or close it with `< /dev/null` when the prompt is an argument.
-
-Evidence comes from “Agent precedence,” “Setup log,” and “Agentic Engineering Research and Evidence.”
+- Keep one source for each reviewer. The Codex definitions in `reviewers/` are generated from the plugin's agent files; do not edit them by hand.
+- A project's own agent definition takes precedence over a same-named user-level one in both hosts. To confirm which body a session loaded, ask for a fact only one of them contains, with tools disabled, in a fresh session.
+- Codex truncates project instructions beyond `project_doc_max_bytes` (32,768 bytes by default). Watch for its warning, and keep decisive rules inside the limit.
+- For an isolated Codex run, pass `--ignore-user-config`, and feed the prompt from a file or close standard input with `< /dev/null`.

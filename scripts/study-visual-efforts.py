@@ -33,7 +33,7 @@ def capture(folder):
             page.write_text(card.replace("WIDTH", "410" if truth == "clean" else "248"))
             url = page.as_uri()
         with tempfile.TemporaryDirectory() as profile:
-            browser = runpy.run_path(str(ROOT / "plugin/skills/design/scripts/fixture_browser.py"))
+            browser = runpy.run_path(str(ROOT / "scripts/fixture_browser.py"))
             port = browser["_free_port"]()
             process = subprocess.Popen(
                 [

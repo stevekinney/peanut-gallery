@@ -12,14 +12,14 @@ const { checkDraftTexts, checkDraftsFolder }: typeof import('../plugin/skills/pl
   await import(pathToFileURL(join(scripts, 'readiness.ts')).href);
 const repository = {
   commitExists: (sha: string) => sha === 'abcdef1',
-  pathExistsOnMain: (path: string) => path === 'src/example.ts',
+  pathExistsOnBase: (path: string) => path === 'src/example.ts',
 };
 const uuid = '6f1c2a52-1d5e-4c1e-9d8a-0a1b2c3d4e5f';
 const valid = `---
 id: ${uuid}
-identifier: RDY-1
+identifier: DEMO-1
 title: Verify an example
-team: RDY
+team: DEMO
 labels: [Type/feature, Risk/routine]
 relations:
   blockedBy: []
@@ -49,14 +49,10 @@ const findings = (text: string) => checkDraftTexts([{ file: 'issue.md', text }],
 
 test('accepts complete team contracts and rejects invalid labels, identity and missing evidence', () => {
   assert.deepEqual(findings(valid), []);
-  const cor = valid.replaceAll('RDY', 'COR').replace('Type/feature, Risk/routine', 'Work Type/feature');
-  assert.deepEqual(findings(cor), []);
   for (const [before, after] of [
-    ['Type/feature, Risk/routine', 'Type/feature'],
-    ['Type/feature', 'Work Type/feature'],
     [uuid, uuid.replace('-4c1e', '-5c1e')],
-    ['blockedBy: []', 'blockedBy: RDY-2'],
-    ['blockedBy: []', 'blockedBy: [RDY-2]\n  blockedBy: []'],
+    ['blockedBy: []', 'blockedBy: DEMO-2'],
+    ['blockedBy: []', 'blockedBy: [DEMO-2]\n  blockedBy: []'],
     ['exports `example` (verified)', 'is present'],
     ['- `src/example.ts` exports `example` (verified).', 'Unstructured claim.'],
     ['## Files\n- `src/example.ts`', '## Files\n- `src/example.ts` (new)'],
@@ -67,14 +63,28 @@ test('accepts complete team contracts and rejects invalid labels, identity and m
   }
 });
 
+test('applies only the label groups the project configures', () => {
+  const check = (text: string, labelGroups = {}) =>
+    checkDraftTexts([{ file: 'issue.md', text }], repository, { labelGroups }).findings.map(finding => finding.rule);
+  const unlabeled = valid.replace('Type/feature, Risk/routine', '');
+  assert.deepEqual(check(unlabeled), []);
+  assert.deepEqual(check(valid.replace('Type/feature, Risk/routine', 'backend, Size/large')), []);
+  const groups = { Type: { required: true, values: ['feature', 'bug'] }, Risk: { required: false } };
+  assert.deepEqual(check(valid, groups), []);
+  assert.deepEqual(check(unlabeled, groups), ['required-labels']);
+  assert.deepEqual(check(valid.replace('Type/feature', 'Type/epic'), groups), ['required-labels']);
+  assert.deepEqual(check(valid.replace('Risk/routine', 'Risk/routine, Risk/trivial'), groups), ['required-labels']);
+  assert.deepEqual(check(valid.replace(', Risk/routine', ''), groups), []);
+});
+
 test('detects cycles and duplicate draft UUIDs', () => {
   const secondId = 'ed1468b1-6920-406a-8ce5-5efcb0e8d43e';
-  const first = valid.replace('blockedBy: []', 'blockedBy: [RDY-2]').replace('blocks: []', 'blocks: [RDY-2]');
-  const second = valid.replace('RDY-1', 'RDY-2').replace(uuid, secondId)
-    .replace('blockedBy: []', 'blockedBy: [RDY-1]').replace('blocks: []', 'blocks: [RDY-1]');
+  const first = valid.replace('blockedBy: []', 'blockedBy: [DEMO-2]').replace('blocks: []', 'blocks: [DEMO-2]');
+  const second = valid.replace('DEMO-1', 'DEMO-2').replace(uuid, secondId)
+    .replace('blockedBy: []', 'blockedBy: [DEMO-1]').replace('blocks: []', 'blocks: [DEMO-1]');
   const check = (a: string, b: string) => checkDraftTexts([{ file: 'one.md', text: a }, { file: 'two.md', text: b }], repository);
   assert.ok(check(first, second).findings.some(({ rule }) => rule === 'no-cycles'));
-  assert.match(JSON.stringify(check(valid, valid.replace('RDY-1', 'RDY-2')).findings), /duplicate uuid/i);
+  assert.match(JSON.stringify(check(valid, valid.replace('DEMO-1', 'DEMO-2')).findings), /duplicate uuid/i);
 });
 
 test('installed checker validates a draft against a real Git base and refuses invalid inputs', t => {
@@ -91,7 +101,7 @@ test('installed checker validates a draft against a real Git base and refuses in
   git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture');
   const draft = valid.replace('abcdef1', git('rev-parse', 'HEAD'));
   const run = (ref = 'main') => spawnSync(process.execPath, [
-    join(scripts, 'check-drafts.ts'), drafts, '--repository', root, '--main-reference', ref,
+    join(scripts, 'check-drafts.ts'), drafts, '--repository', root, '--base-reference', ref,
   ], { cwd: root, env, encoding: 'utf8' });
   assert.equal(run().status, 3);
   writeFileSync(join(drafts, 'issue.md'), draft);
@@ -106,47 +116,47 @@ test('installed checker validates a draft against a real Git base and refuses in
 
 test('project drafts bind the issue to the declared project, team, milestone and native relations', () => {
   const project = [
-    '---', 'id: b309a423-7c17-4b27-85f4-1600ae0a5ac1', 'name: Parser', 'team: RDY',
+    '---', 'id: b309a423-7c17-4b27-85f4-1600ae0a5ac1', 'name: Parser', 'team: DEMO',
     'milestones: [Parser tests]', '---', '## Brief', 'Verify the parser.',
     '## Current state', 'The parser has a test.', '## Milestones', 'Parser tests.',
     '## Out of scope', 'Transport changes.',
   ].join('\n');
-  const issue = valid.replace('team: RDY', 'team: RDY\nproject: Parser\nmilestone: Parser tests');
+  const issue = valid.replace('team: DEMO', 'team: DEMO\nproject: Parser\nmilestone: Parser tests');
   const check = (text: string) => checkDraftTexts([
     { file: 'project.md', text: project }, { file: 'issue.md', text },
   ], repository).findings;
   assert.deepEqual(check(issue), []);
   for (const [before, after] of [
     ['project: Parser', 'project: Other'], ['milestone: Parser tests', 'milestone: Other'],
-    ['related: []', 'related: [RDY-2]'],
+    ['related: []', 'related: [DEMO-2]'],
   ]) assert.ok(check(issue.replace(before, after)).length, before);
 });
 
 test('accepts explicit provisional identifiers and validates paths created by another draft', () => {
-  const creator = valid.replace('identifier: RDY-1', 'identifier: RDY-P1\nprovisional: true')
+  const creator = valid.replace('identifier: DEMO-1', 'identifier: DEMO-P1\nprovisional: true')
     .replace('src/example.ts', 'src/generated.ts').replace('- `src/generated.ts`', '- `src/generated.ts` (new)')
-    .replace('blocks: []', 'blocks: [RDY-P2]');
-  const consumer = valid.replace('identifier: RDY-1', 'identifier: RDY-P2\nprovisional: true')
-    .replace('## Files\n- `src/example.ts`', '## Files\n- `src/generated.ts` (created by RDY-P1)')
+    .replace('blocks: []', 'blocks: [DEMO-P2]');
+  const consumer = valid.replace('identifier: DEMO-1', 'identifier: DEMO-P2\nprovisional: true')
+    .replace('## Files\n- `src/example.ts`', '## Files\n- `src/generated.ts` (created by DEMO-P1)')
     .replace(uuid, 'ed1468b1-6920-406a-8ce5-5efcb0e8d43e')
-    .replace('blockedBy: []', 'blockedBy: [RDY-P1]');
+    .replace('blockedBy: []', 'blockedBy: [DEMO-P1]');
   assert.deepEqual(checkDraftTexts([
     { file: 'creator.md', text: creator }, { file: 'consumer.md', text: consumer },
   ], repository).findings, []);
-  const unblockedCreator = creator.replace('blocks: [RDY-P2]', 'blocks: []');
-  const unblockedConsumer = consumer.replace('blockedBy: [RDY-P1]', 'blockedBy: []');
+  const unblockedCreator = creator.replace('blocks: [DEMO-P2]', 'blocks: []');
+  const unblockedConsumer = consumer.replace('blockedBy: [DEMO-P1]', 'blockedBy: []');
   assert.match(JSON.stringify(checkDraftTexts([
     { file: 'creator.md', text: unblockedCreator }, { file: 'consumer.md', text: unblockedConsumer },
   ], repository).findings), /native blocked-by relation/i);
-  assert.match(JSON.stringify(findings(valid.replace('identifier: RDY-1', 'identifier: RDY-1\nprovisional: true'))), /provisional/i);
+  assert.match(JSON.stringify(findings(valid.replace('identifier: DEMO-1', 'identifier: DEMO-1\nprovisional: true'))), /provisional/i);
   assert.match(JSON.stringify(checkDraftTexts([
-    { file: 'creator.md', text: creator }, { file: 'consumer.md', text: consumer.replace('(created by RDY-P1)', '(created by RDY-P9)') },
+    { file: 'creator.md', text: creator }, { file: 'consumer.md', text: consumer.replace('(created by DEMO-P1)', '(created by DEMO-P9)') },
   ], repository).findings), /missing creator/i);
 });
 
 test('Backlog mode preserves identity and relation checks while deferring the Ready contract', () => {
   const incomplete = valid.replace(/## Acceptance criteria[\s\S]*?## Files/u, '## Acceptance criteria\nnot ready yet\n## Files')
-    .replace('identifier: RDY-1', 'identifier: RDY-P1\nprovisional: true');
+    .replace('identifier: DEMO-1', 'identifier: DEMO-P1\nprovisional: true');
   assert.ok(checkDraftTexts([{ file: 'issue.md', text: incomplete }], repository).findings.length > 0);
   assert.deepEqual(checkDraftTexts([{ file: 'issue.md', text: incomplete }], repository, { status: 'backlog' }).findings, []);
 });
@@ -174,28 +184,28 @@ test('helper files are excluded explicitly and JSON output is available', t => {
 });
 
 test('Backlog validates the same dependency graph with and without a project draft', () => {
-  const first = valid.replace('blockedBy: []','blockedBy: [RDY-2]').replace('blocks: []','blocks: [RDY-2]');
-  const second = valid.replace(uuid,'ed1468b1-6920-406a-8ce5-5efcb0e8d43e').replace('identifier: RDY-1','identifier: RDY-2')
-    .replace('blockedBy: []','blockedBy: [RDY-1]').replace('blocks: []','blocks: [RDY-1]');
-  const project = {file:'project.md',text:'---\nid: b309a423-7c17-4b27-85f4-1600ae0a5ac1\nname: Parser\nteam: RDY\nmilestones: [Tests]\n---\n'};
-  const dangling = {file:'a.md',text:valid.replace('related: []','related: [RDY-99]')};
+  const first = valid.replace('blockedBy: []','blockedBy: [DEMO-2]').replace('blocks: []','blocks: [DEMO-2]');
+  const second = valid.replace(uuid,'ed1468b1-6920-406a-8ce5-5efcb0e8d43e').replace('identifier: DEMO-1','identifier: DEMO-2')
+    .replace('blockedBy: []','blockedBy: [DEMO-1]').replace('blocks: []','blocks: [DEMO-1]');
+  const project = {file:'project.md',text:'---\nid: b309a423-7c17-4b27-85f4-1600ae0a5ac1\nname: Parser\nteam: DEMO\nmilestones: [Tests]\n---\n'};
+  const dangling = {file:'a.md',text:valid.replace('related: []','related: [DEMO-99]')};
   assert.ok(checkDraftTexts([project,dangling], repository, {status:'backlog'}).findings.some(finding => finding.rule === 'relations-resolve'));
-  const external = {...project,text:project.text.replace('team: RDY','team: RDY\nexternal: [RDY-99]')};
+  const external = {...project,text:project.text.replace('team: DEMO','team: DEMO\nexternal: [DEMO-99]')};
   assert.deepEqual(checkDraftTexts([external,dangling], repository, {status:'backlog'}).findings,[]);
   for (const extra of [[],[project]]) {
     const run = (a: string, b: string) => checkDraftTexts([...extra,{file:'a.md',text:a},{file:'b.md',text:b}], repository, {status:'backlog'}).findings;
     assert.ok(run(first,second).some(finding => finding.rule === 'no-cycles'));
-    const acyclic = first.replace('blockedBy: [RDY-2]','blockedBy: []');
-    assert.deepEqual(run(acyclic,second.replace('blocks: [RDY-1]','blocks: []')),[]);
+    const acyclic = first.replace('blockedBy: [DEMO-2]','blockedBy: []');
+    assert.deepEqual(run(acyclic,second.replace('blocks: [DEMO-1]','blocks: []')),[]);
     assert.ok(run(acyclic,second).some(finding => finding.message.includes('reciprocate')));
   }
 });
 
 test('inline formatting preserves a dependency while fenced example input stays literal', () => {
   assert.deepEqual(findings(valid.replace('Verify the result of the example.', 'Encode `UTF-8` and compute SHA-256.')),[]);
-  const dependency = 'This depends on `RDY-P2`.';
+  const dependency = 'This depends on `DEMO-P2`.';
   const withReference = valid.replace('Verify the result of the example.',dependency);
   assert.ok(findings(withReference).some(finding => finding.rule === 'dependencies-are-relations'));
-  assert.deepEqual(findings(withReference.replace('blockedBy: []','blockedBy: [RDY-P2]')),[]);
-  assert.deepEqual(findings(withReference.replace(dependency,'Example input:\n```text\nRDY-P2\n```')),[]);
+  assert.deepEqual(findings(withReference.replace('blockedBy: []','blockedBy: [DEMO-P2]')),[]);
+  assert.deepEqual(findings(withReference.replace(dependency,'Example input:\n```text\nDEMO-P2\n```')),[]);
 });

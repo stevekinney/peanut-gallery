@@ -75,8 +75,12 @@ test('every shipped skill and reviewer has a synthetic fault, a clean control, a
   const components = [...readdirSync(join(root, 'plugin/skills')),
     ...readdirSync(join(root, 'plugin/agents')).map(file => file.replace(/\.md$/, ''))].sort();
   const trials: Array<{ component: string; packet: string; reason: string; witness: string }> =
-    JSON.parse(readFileSync(join(root, 'evaluations/workflow-trials.json'), 'utf8'));
-  deepEqual([...new Set(trials.map(trial => trial.component))].sort(), components);
+    // workflow-trials.json is frozen: recorded study receipts are keyed to it. Later components add their trials beside it.
+    ['workflow-trials.json', 'workflow-trials-added.json']
+      .flatMap(file => JSON.parse(readFileSync(join(root, 'evaluations', file), 'utf8')));
+  // Trials for components that were renamed or removed stay in the corpus: recorded study receipts refer to them.
+  const covered = new Set(trials.map(trial => trial.component));
+  deepEqual(components.filter(component => !covered.has(component)), []);
   for (const component of components) {
     const pair = trials.filter(trial => trial.component === component);
     deepEqual(pair.map(trial => trial.reason).sort(), ['act', 'quiet']);

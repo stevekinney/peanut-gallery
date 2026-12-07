@@ -19,8 +19,10 @@ export interface Finding {
 }
 export interface Repository {
   commitExists(commit: string): boolean;
-  pathExistsOnMain(path: string): boolean;
+  pathExistsOnBase(path: string): boolean;
 }
+/** Label groups the project requires on a Ready issue, from its configuration. */
+export type LabelGroups = Readonly<Record<string, Readonly<{ required: boolean; values?: readonly string[] }>>>;
 export interface TicketDraft {
   file: string;
   header: TicketHeader;
@@ -77,14 +79,6 @@ export const stages = [
   "deployment",
   "observation",
 ];
-export const typeValues = [
-  "feature",
-  "bug",
-  "maintenance",
-  "refactor",
-  "documentation",
-];
-export const riskValues = ["trivial", "routine", "one-way door"];
 const idPattern = /^[A-Z][A-Z0-9]*-(?:\d+|P\d+)$/u;
 const uuidV4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -117,12 +111,8 @@ function ticketHeader(value: Record<string, unknown>): TicketHeader | string {
     !strings(value.labels)
   )
     return "Header must contain a UUIDv4 id, identifier, title, team, and labels.";
-  if (
-    !value.labels.every((label) =>
-      /^(Type|Work Type|Risk|Area)\/.+/u.test(label),
-    )
-  )
-    return "Labels must use Group/value syntax.";
+  if (!value.labels.every((label) => label.trim().length > 0))
+    return "Labels must be non-empty.";
   const team = String(value.team);
   if (String(value.identifier).split("-")[0] !== team)
     return "Identifier prefix must match team.";
@@ -259,9 +249,10 @@ export function currentBehaviorFindings(
 export function checkDraftTexts(
   files: readonly { file: string; text: string }[],
   repository: Repository,
-  options: { status?: CheckStatus } = {},
+  options: { status?: CheckStatus; labelGroups?: LabelGroups } = {},
 ): FolderResult {
   const status = options.status ?? "ready";
+  const labelGroups = options.labelGroups ?? {};
   const findings: Finding[] = [];
   const issues: TicketDraft[] = [];
   let project: ProjectDraft | undefined;
@@ -313,7 +304,7 @@ export function checkDraftTexts(
       );
     identifiers.add(issue.header.identifier);
     uuids.add(issue.header.id.toLowerCase());
-    if (status === "ready") findings.push(...issueFindings(issue, repository, issuePrefixes));
+    if (status === "ready") findings.push(...issueFindings(issue, repository, issuePrefixes, labelGroups));
   }
   const byIdentifier = new Map(issues.map((issue) => [issue.header.identifier, issue]));
   for (const issue of issues) {
@@ -364,7 +355,7 @@ export function folderPrecondition(folder: string, helpers: readonly string[] = 
 export function checkDraftsFolder(
   folder: string,
   repository: Repository,
-  options: { status?: CheckStatus; helpers?: readonly string[] } = {},
+  options: { status?: CheckStatus; helpers?: readonly string[]; labelGroups?: LabelGroups } = {},
 ): FolderResult {
   const helperNames = new Set((options.helpers ?? []).map((helper) => basename(helper)));
   return checkDraftTexts(
@@ -387,12 +378,25 @@ function gitSucceeds(root: string, args: string[]): boolean {
     return false;
   }
 }
-export function resolveMainReference(root: string): string | undefined {
-  return ["main", "origin/main"].find((ref) =>
-    gitSucceeds(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]),
-  );
+function gitOutput(root: string, args: string[]): string | undefined {
+  try {
+    return execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return undefined;
+  }
 }
-export function mainReferenceExists(root: string, reference: string): boolean {
+/**
+ * The base the drafts are checked against: the configured branch, else the remote's default
+ * branch, else a local main or master. The remote copy is preferred because it is the shared base.
+ */
+export function resolveBaseReference(root: string, configured?: string): string | undefined {
+  const remoteDefault = gitOutput(root, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
+  const candidates = configured
+    ? ["origin/" + configured, configured]
+    : [remoteDefault, "origin/main", "main", "origin/master", "master"];
+  return candidates.find((ref): ref is string => Boolean(ref) && baseReferenceExists(root, ref!));
+}
+export function baseReferenceExists(root: string, reference: string): boolean {
   return gitSucceeds(root, [
     "rev-parse",
     "--verify",
@@ -400,13 +404,13 @@ export function mainReferenceExists(root: string, reference: string): boolean {
     `${reference}^{commit}`,
   ]);
 }
-export function gitRepository(root: string, mainReference: string): Repository {
+export function gitRepository(root: string, baseReference: string): Repository {
   return {
     commitExists: (commit) =>
       /^[0-9a-f]{7,40}$/u.test(commit) &&
       gitSucceeds(root, ["cat-file", "-e", `${commit}^{commit}`]),
-    pathExistsOnMain: (path) =>
+    pathExistsOnBase: (path) =>
       !path.startsWith("-") &&
-      gitSucceeds(root, ["cat-file", "-e", `${mainReference}:${path}`]),
+      gitSucceeds(root, ["cat-file", "-e", `${baseReference}:${path}`]),
   };
 }

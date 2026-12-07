@@ -1,58 +1,77 @@
 ---
 name: setup
-description: Use this skill to check Peanut Gallery setup status, install project reviewers, or configure delivery and tracking guardrails.
+description: Check what Peanut Gallery can do in this project, write its configuration file, install the Codex reviewer definitions, or apply repository and tracker guardrails. Writes files and can change repository settings, so it runs only when a person invokes it.
+argument-hint: "[status | configure | reviewers | guardrails]"
+disable-model-invocation: true
 ---
 
 # Setup
 
-Platform and tracker configuration remain proposed and untested. The reviewer installer preserves project-owned definitions and reports the observed result.
+Setup makes a project ready for the other skills. Most projects need little: the reviewers ship with the plugin in Claude Code, and every configuration field has a default.
+
+Script paths below are relative to this skill's directory (`${CLAUDE_SKILL_DIR}` in Claude Code). The scripts need Node.js 24 or newer.
 
 ## Trigger
 
-For a read-only status request, use [Status](#status) and stop there. Use setup for a new repository, a new delivery platform, or an explicit request to reconcile repository, tracker, and review configuration.
+A person invokes this skill for one of four things:
+
+- **status**: report what is available and what a merge requires. Read-only.
+- **configure**: create or update `.peanut-gallery.json`.
+- **reviewers**: install the reviewer definitions for Codex.
+- **guardrails**: apply repository or tracker settings the owner approved.
+
+With no argument, run status and offer the others where status shows a gap.
 
 ## Inputs
 
-Collect the absolute project root, installed skill directory, and any available repository host, tracker, required checks, protected-branch policy, merge strategy, agent installation targets, and owner-approved settings. Repository and tracker inputs are conditional: reviewer-only setup must work with neither a remote nor a tracker, and Claude-only setup does not need the Codex file installer unless project-scoped Codex roles were explicitly requested. For Codex role installation, resolve the script against this installed skill's directory.
-
-## Status
-
-Use the current project and host. Follow the [read-only status procedure](references/platform-and-hosts.md#read-only-status) and report reviewers, the native model route and merge requirements. Leave files, plugin installation, GitHub, tracker and provider settings untouched. Apply the [capability fallbacks](references/platform-and-hosts.md#capability-fallbacks) when an observation cannot be collected.
-
-## Reviewer preflight
-
-When a workflow needs a required reviewer, follow the [reviewer preflight](references/platform-and-hosts.md#reviewer-preflight). In Codex, offer the bundled installer for missing project definitions. Proceed with the actual gate after the required role is verified in a fresh trusted session. Use the [capability fallbacks](references/platform-and-hosts.md#capability-fallbacks) to keep optional work moving when a tool is missing.
+Collect the absolute project root and, where they exist, the repository host, the tracker, the required checks, the branch rules and the merge method. Setup must work with no remote and no tracker; skip what does not apply and say so.
 
 ## Procedure
 
-Ignore `/.codex/environments/` before the first commit. Record the owner’s GitHub login, required bots, branch protection and tracker status automation using the [platform reference](references/platform-and-hosts.md).
+### Status
 
-Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+Follow the [read-only status procedure](references/platform-and-hosts.md#read-only-status). Report the reviewers, whether Loupe is available, the merge requirements and the small model. Change nothing.
 
-At repository setup, ask the owner in one round to confirm the runtime, package manager, test runner, source folder name (`src` by default), and full top-level layout, even when a brief specifies them. Keep conventional folder names and obtain approval before creating a top-level folder. Reviewer-only installation in an existing repository uses the existing layout.
+### Configure
 
-For Codex project roles, from the installed setup skill directory run exactly `node scripts/install-reviewers.ts <absolute-project-root>`. When the caller needs a machine-readable receipt, run `node scripts/install-reviewers.ts --json <absolute-project-root>` and retain its stdout and process exit status directly. The JSON contains the numeric `exitCode` and diagnostic `output` on success and refusal. Use those observations for the file installation and verify fresh-session discovery separately. The script copies three project-scoped `.codex/agents` roles and must refuse to overwrite a differing existing file. On Claude, do not run this installer unless Codex project roles were explicitly requested: Claude auto-discovers the native roles. Host names are `peanut-gallery:junior-engineer`, `peanut-gallery:stickler`, and `peanut-gallery:visual-reviewer` on Claude, and unqualified `junior-engineer`, `stickler`, and `visual-reviewer` on Codex.
+Read the existing `.peanut-gallery.json` if there is one. Work out what you can before asking: the default branch from the remote, the checks from recent pull requests, the tracker's state names from its connector. Then ask the owner, in one round, only about what differs from the [defaults](references/platform-and-hosts.md#project-configuration):
 
-If project instructions are explicitly requested, inspect the repository's existing shared instruction files first. Merge the [worker charter](../delivery/references/worker-charter.md) into the existing canonical file and reference it from the other host's file, preserving local content; read both files back and verify each named path exists and its stated role matches the current layout. A reviewer-only install makes no implicit project edits beyond the requested role files.
+- the checks a merge requires, if not every check;
+- any review bot whose result a merge requires;
+- the merge method, if not squash;
+- the tracker's names for its backlog and ready states;
+- any label group a ready issue must carry.
 
-Apply only approved repository settings: pull-request-only main, required checks, resolved review threads, merge queue if supported, branch deletion, secret scanning, and the risk check. Skip repository settings when no remote or host is in scope. Configure tracker fields and platform resources only when the owner supplied the target and the operation is idempotent; skip them when no tracker is available. Read every mutation back. Do not install default hooks.
+Write only the fields that differ from a default. Confirm the file loads by running `node scripts/status.ts` and reading its `configuration` output; an invalid file is reported with the offending key. Tell the owner the file must be committed to the base branch before the merge guard uses it.
 
-For platform or tracker work, load the [setup reference](references/platform-and-hosts.md#repository-and-tracker). For shared definitions or ambiguous reviewer discovery, use its [host checks](references/platform-and-hosts.md#host-checks).
+Add `/planning/` to the root `.gitignore` if planning drafts will be kept in the project.
 
-Use the installer receipt or inspect the destination contents and file mode to settle preservation questions. For an ambiguous proposed change, use the [optional next-action screen](../planning/SKILL.md#next-action-screen).
+### Reviewers
+
+Claude Code loads the plugin's two reviewers itself: `peanut-gallery:junior-engineer` and `peanut-gallery:stickler`. Nothing needs installing.
+
+Codex plugins cannot ship agents, so for Codex, copy the definitions into the project:
+
+```sh
+node scripts/install-reviewers.ts --json <absolute-project-root>
+```
+
+It writes `junior-engineer.toml` and `stickler.toml` to `.codex/agents/`. It never overwrites a file that differs: it keeps the project's version and reports it. Add `--missing-only` to add absent files without treating a differing one as a failure. Keep the JSON receipt, which carries the exit code and the message. Then start a fresh trusted Codex session and confirm it lists both reviewers.
+
+### Guardrails
+
+Apply only settings the owner approved, and read each one back: pull requests required for the base branch, required checks, resolved review threads, automatic branch deletion, secret scanning. Where the provider refuses a setting, record its response. See the [repository](references/platform-and-hosts.md#repository) and [tracker](references/platform-and-hosts.md#tracker) notes. Do not install hooks.
+
+If the owner asks for project instructions, read the repository's existing instruction files first, merge the [worker charter](../delivery/references/worker-charter.md) into the main one, and point the other host's file at it. Keep local content, and check that every path the instructions name exists.
 
 ## Output
 
-Return an installation receipt with project root, installed role paths, source skill revision, non-overwrite results, platform settings observed, tracker settings observed, and any unconfigured item with its exact reason.
+Return a receipt: the project root, the configuration written, the reviewer files installed or preserved, each setting observed, and every item left unconfigured with its reason.
 
 ## Verification
 
-For Claude, inspect the project's enabled plugin and run `claude plugin details peanut-gallery@stevekinney` to check its three native agents. For Codex, compare each installed TOML with the bundled source and start a fresh trusted session to verify the reviewer names are available. For requested platform changes, inspect the effective branch rules and required checks. Verify exit codes and retain the receipt.
+In Claude Code, `claude plugin details peanut-gallery@<marketplace>` lists the plugin's skills and agents. In Codex, compare each installed definition with the bundled one and confirm a fresh session lists the reviewers. For a repository setting, read the effective rule back from the provider. Judge commands by exit code.
 
 ## Stop
 
-Stop on a missing script, unsupported flag, non-absolute root, differing destination file, unauthenticated platform, unconfirmed repository intake, unapproved top-level layout, ambiguous owner setting, or any requested mutation that cannot be read back. A missing remote or tracker is not a blocker when the requested scope is reviewer-only. Do not overwrite, guess, add hooks, or report a setting from intent rather than a read-back response.
-
-## Replay case
-
-Control: a Claude-only reviewer install with a local repository and no remote or tracker installs the native roles, makes no Codex project files, and reports the skipped integrations. Pass requires the exact role inventory and zero platform mutations. The Codex preflight variant has a missing role and an existing project override. Offer installation and keep the gate pending. After approval, add the missing files, preserve the override and verify the required roles in a fresh trusted session before dispatching review.
+Stop on a root that is not absolute, a destination file that differs, a provider that is not signed in, an ambiguous owner setting, or a change that cannot be read back. A missing remote or tracker is not a blocker when the request does not need one. Never overwrite a project's own definition, guess a setting, or report a setting from intent rather than from a read-back.

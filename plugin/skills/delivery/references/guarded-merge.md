@@ -1,39 +1,80 @@
 # Guarded GitHub merges
 
-Use the repository’s guard if it enforces the same conditions. The bundled script needs Node.js 24 or newer, authenticated GitHub CLI, an open pull request targeting `main`, and permission to squash merge. Set up a required GitHub Actions job named `gate` that succeeds only after the repository’s required PR jobs succeed. An empty check list is a failure to establish CI. If the pull request conflicts with `main`, GitHub can skip its `pull_request` workflow entirely. Fix the conflict, push, and verify checks on the new head. Fetch after a merge before branching again because `gh pr merge` does not advance remote-tracking refs.
+If the repository has its own merge guard that enforces at least these conditions, use it. Otherwise use the bundled script. It needs Node.js 24 or newer, a signed-in GitHub CLI, and permission to merge.
 
-From the installed delivery skill directory, inspect the live gate and then confirm it again after a brief pause before merging:
+From the delivery skill's directory, check the pull request, pause briefly, then merge:
 
 ```sh
 node scripts/merge-guard.ts --check owner/repository 123
 node scripts/merge-guard.ts --merge owner/repository 123
 ```
 
-The script checks the latest GitHub Actions `gate` run on the head, all review thread pages, the base and head ancestry, and every entry in its required bot roster. The command-line entry point reads the approved roster from the base. Codex is required in every roster. Additional entries use the same immutable shape: an identifier, allowed GitHub logins, a marker prefix, and a JSON receipt path with a completed status and exact revision field. Each entry is checked independently against the newest matching PR comment. Configured bots are mandatory—there is no skip or warning-only state. A missing, malformed, non-completed or stale receipt, malformed roster, or inaccessible repository refuses the action; a receipt from another author does not satisfy it. The Codex login is `chatgpt-codex-connector` in GraphQL and has a `[bot]` suffix in REST. Its marker starts with `<!-- codex-review-state:v1` and its `code_review` object must report `status: "completed"` and the exact `commit_sha`. An unprotected branch can report `CLEAN` even when stale, so the guard also requires the compare API’s `behind_by` to be zero. It re-reads the head and base immediately before calling `gh pr merge --match-head-commit`. GitHub enforces the head match. For a server-side guarantee on the base and conversation state at merge time, use protection or a merge queue where supported.
+## What the guard requires
 
-During setup, inventory the required integrations with the owner. For each one, verify the publishing account, receipt fields and completion value against its actual output. The bundled guard reads structured PR comments. If a required bot uses an unsupported receipt format, hold merging until a guard can verify it.
+The guard refuses unless all of these hold at the moment it runs:
 
-When `.github/required-review-bots.json` exists on the target repository’s base commit, the guard reads that exact blob through the Git Trees and Blobs APIs. A missing path means Codex-only; an inaccessible, truncated or malformed response is a provider failure. The policy must have this shape (and must repeat the unchanged Codex entry):
+- the pull request is open, not a draft, mergeable, and targets the base branch;
+- its head contains the current tip of the base branch;
+- the required checks have finished and passed on the exact head commit;
+- every review thread is resolved, across all pages;
+- every required review bot has published a completed receipt for the exact head commit.
+
+Merge mode repeats every check, re-reads the head and base immediately before merging, and passes the head commit to GitHub so a push in between cancels the merge. Check mode writes nothing.
+
+## Configuration
+
+The guard reads `.peanut-gallery.json` from the base branch's commit, never from the pull request, so a pull request cannot relax its own gate. Every field is optional:
 
 ```json
 {
-  "requiredBots": [
-    {
-      "id": "codex",
-      "logins": ["chatgpt-codex-connector", "chatgpt-codex-connector[bot]"],
-      "marker": "<!-- codex-review-state:v1",
-      "receipt": { "path": ["code_review"], "status": "status", "revision": "commit_sha", "completed": "completed" }
-    },
-    {
-      "id": "stickler",
-      "logins": ["stickler[bot]"],
-      "marker": "<!-- stickler-review:v1",
-      "receipt": { "path": ["review"], "status": "status", "revision": "commit", "completed": "passed" }
-    }
-  ]
+  "baseBranch": "main",
+  "merge": {
+    "method": "squash",
+    "requiredChecks": ["build", "test"],
+    "requiredBots": []
+  }
 }
 ```
 
-Check mode is read-only. Merge mode repeats the checks before writing. Exit 0 means the selected action succeeded, 2 means invalid arguments, 3 means a gate refused or GitHub has yet to report a merge, and 4 means provider or response failure. A merge receipt includes the merge commit read back from GitHub.
+- `baseBranch`: the branch pull requests must target. Default: the repository's default branch.
+- `merge.method`: `squash`, `merge` or `rebase`. Default: `squash`.
+- `merge.requiredChecks`: names of the checks that must pass on the head. When omitted, every check reported on the head must pass and at least one must exist, so a repository with no CI is refused rather than waved through. An empty list turns the check requirement off.
+- `merge.requiredBots`: review bots whose receipt is required. Default: none.
 
-After five unchanged status observations, report the exact pending condition and wait for a completion signal. After each push, re-request every bot that only reviews automatically on opening. Use its documented trigger before invoking the guard. The guard diagnoses stale or absent review; it does not request review itself. For Codex, request review with an `@codex review` comment on the pull request and wait for the completed marker on the current head. A missing CI run requires diagnosis even if the bot has responded.
+A check passes when its conclusion is success, neutral or skipped.
+
+### Required review bots
+
+Add an entry for each bot that must review the head before a merge. The guard finds the bot's newest pull request comment that starts with `marker`, parses the JSON in it, and requires the status and revision fields to match:
+
+```json
+{
+  "id": "example-bot",
+  "logins": ["example-bot", "example-bot[bot]"],
+  "marker": "<!-- example-review:v1",
+  "receipt": { "path": ["review"], "status": "status", "revision": "commit", "completed": "passed" }
+}
+```
+
+`logins` lists every account name the bot publishes under; GitHub reports some bots with a `[bot]` suffix in one API and without it in another. `receipt.path` is the path to the object holding the fields. A comment by any other account does not count. Verify each field against the bot's real output before relying on it. A bot that does not publish a structured comment cannot be checked this way: make its result a required check instead.
+
+## Exit codes
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | the check passed, or the merge happened and its commit was read back |
+| 2 | invalid arguments |
+| 3 | a requirement refused the action; the output names each one |
+| 4 | GitHub, the configuration or a response could not be read |
+
+## Things to know
+
+- If a pull request conflicts with its base, GitHub can skip its workflows entirely. Fix the conflict, push, and read the checks on the new head.
+- The guard diagnoses a missing or stale bot review; it does not request one. After each push, trigger the bot the way its documentation says and wait for its receipt on the new head.
+- The guard runs on your machine. For a guarantee enforced by GitHub itself, also turn on branch protection or a merge queue where the plan allows.
+- After five unchanged observations of a pending check, report the exact pending condition and wait for it to change.
+- Fetch after a merge before branching again; merging through the GitHub CLI does not move your local remote-tracking branches.
+
+## Upgrading from a version before 0.14.0
+
+Earlier versions read `.github/required-review-bots.json` and always required a Codex review. If that file exists on the base branch and `.peanut-gallery.json` does not, the guard refuses with a message asking you to move its `requiredBots` list into `merge.requiredBots`. Nothing is required by default any more, so copy every bot you still want, including Codex.

@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: planning-loads-file-finding
+description: The planning skill loads for this request.
+tags: [routing, planning]
+runs: 1
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: "While running the tests I noticed parseDate returns null for ISO strings with offsets. File that as a backlog issue with the evidence."
+graders:
+  - name: planning-skill-loaded
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?planning"'
+    min: 1

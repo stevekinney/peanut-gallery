@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { applyPlan, type PlanPacket } from '../plugin/skills/planning/scripts/apply-plan.ts';
+import { applyPlan, type PlanPacket } from '../plugin/skills/planning/scripts/apply-linear-plan.ts';
 import type { Kind, Row, Tracker } from '../plugin/skills/planning/scripts/linear-plan-transport.ts';
 
 const ids = {

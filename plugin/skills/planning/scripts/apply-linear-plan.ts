@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { relationGraphFindings } from './readiness-rules.ts';
@@ -17,7 +18,7 @@ type Issue = Item & {
 type Relation = { id: string; type: 'blocks' | 'related' | 'duplicate'; issue: string; relatedIssue: string };
 export type PlanPacket = {
   version: 1; revision: string; workspaceId: string; teamId: string;
-  states: { backlogId: string; readyId: string }; project: Named & { content?: string };
+  states: { backlogId: string; readyId: string; backlogName?: string; readyName?: string }; project: Named & { content?: string };
   milestones: (Named & { project?: string })[]; issues: Issue[]; relations: Relation[];
 };
 type Write = { step: string; kind: Kind; id: string; input: Row };
@@ -124,7 +125,8 @@ export async function applyPlan(packet: PlanPacket, options: { statePath: string
       try { writeFileSync(temp, JSON.stringify(state,null,2)+'\n',{mode:0o600}); renameSync(temp,statePath); }
       finally { rmSync(temp,{force:true}); }
     };
-    if (!dryRun) await transport.verify(packet.workspaceId, packet.teamId, packet.states.backlogId, packet.states.readyId);
+    if (!dryRun) await transport.verify(packet.workspaceId, packet.teamId, packet.states.backlogId, packet.states.readyId,
+      { backlog: packet.states.backlogName ?? 'Backlog', ready: packet.states.readyName ?? 'Ready' });
     const expectedTimes = new Map<string,string>();
     const apply = async (kind: Kind, item: { id:string; expectedUpdatedAt?:string }, stage: string, fields: Row, scope: Record<string,string>, title: string, initial: boolean) => {
       const step = stage+':'+item.id;
@@ -211,14 +213,15 @@ function scopeForIdentity(kind:Kind, fields: Row): Row {
 const offline = async (): Promise<never> => { throw Error('Dry run attempted a tracker call'); };
 const offlineTracker: Tracker = {verify:offline,read:offline,write:offline,search:offline};
 
-if (import.meta.main) {
+// `import.meta.main` needs Node.js 24.2, so compare the entry path directly.
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
     const { values, positionals } = parseArgs({
       allowPositionals: true,
       options: { 'dry-run': { type: 'boolean', default: false } },
     });
     const [packetPath, explicitStatePath] = positionals;
-    if (!packetPath || positionals.length > 2) throw new Error('Usage: node apply-plan.ts <packet.json> [state.json] [--dry-run]');
+    if (!packetPath || positionals.length > 2) throw new Error('Usage: node apply-linear-plan.ts <packet.json> [state.json] [--dry-run]');
     const statePath = explicitStatePath ?? join(dirname(packetPath), 'apply-state.json');
     const packet = JSON.parse(readFileSync(packetPath, 'utf8'));
     for (const issue of packet.issues) {

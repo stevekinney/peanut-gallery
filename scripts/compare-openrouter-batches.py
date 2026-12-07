@@ -73,6 +73,9 @@ def workflow_packets(split="workflow", screen=None, role_revision=None):
             definition = ROOT / "plugin" / "skills" / row["component"] / "SKILL.md"
             if not definition.exists():
                 definition = ROOT / "plugin" / "agents" / (row["component"] + ".md")
+            if not definition.exists():
+                # The recorded study covers components that were later renamed or removed.
+                definition = ROOT / "evaluations" / "retired-components" / (row["component"] + ".md")
             instructions = (subprocess.check_output(["git", "show", f"{role_revision}:{definition.relative_to(ROOT)}"],
                                                     cwd=ROOT).decode() if role_revision else definition.read_text())
             state = instructions + "\n\n" + state

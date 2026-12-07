@@ -1,44 +1,51 @@
 ---
 name: migrations
-description: Use this skill when changing a database schema, persisted format, data contract, or migration/recovery path.
+description: Use when a change alters a database schema, an index, a persisted file or event format, a stored data contract, or a rollback path. Plans the change in stages that old and new code can both run against, and names the check that proves each stage.
 ---
 
 # Migrations
 
-Production rollout remains proposed and untested. Verify each stage of a migration through its readers, writers and recovery procedure.
+Stored data outlives the code that wrote it. A migration is safe when every reader and writer works at every stage, and when the way back has been rehearsed rather than described.
 
 ## Trigger
 
-Use when a schema, index, persisted event or file format, API storage contract, destructive statement, or rollback path changes.
+Use when a schema, index, persisted event or file format, storage contract, destructive statement or rollback path changes.
 
 ## Inputs
 
-Collect the current schema and migration history, application readers and writers, data volume and representative fixtures, deployment topology, compatibility window, backup/restore capability, lockfile and runtime versions, and the required recovery boundary.
+Collect the current schema and migration history, every reader and writer, the data volume with representative fixtures, how the application is deployed, how long old and new code run side by side, what backup and restore exist, and the recovery the owner requires.
 
 ## Procedure
 
-Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+List every reader, writer, index, constraint, job and outside consumer of the data.
 
-Inventory every reader, writer, index, constraint, job, and external consumer. Choose expand/migrate/contract unless evidence proves a simpler atomic change is safe. Expand adds nullable or dual-write structure; migrate backfills in bounded, resumable batches with progress and verification; contract removes old structure only after all readers and writers have moved. Treat persisted formats and destructive statements as one-way doors requiring owner confirmation of decisions.
+Choose **expand, migrate, contract** unless the evidence shows one atomic change is safe:
 
-Write a migration contract with preconditions, exact forward observations, invariants, lock/latency limits, retry and idempotency behavior, rollback or roll-forward path, and the point at which old clients stop being supported. Mark destructive contract steps with the repository's documented header convention. Add a merge-queue or old-code-against-new-schema check where the deployment topology needs it.
+- **expand**: add the new structure as nullable or dual-written, so old code keeps working;
+- **migrate**: backfill in bounded, resumable batches that report progress and can be verified;
+- **contract**: remove the old structure only after every reader and writer has moved.
+
+A persisted format and a destructive statement are one-way doors. Ask the owner to confirm them.
+
+Write the migration contract: preconditions, the exact observation expected after each step, invariants, limits on locking and latency, how a retry behaves, the rollback or roll-forward path, and the point at which old clients stop being supported. Mark destructive steps the way the repository's conventions require. Where old code can run against the new schema during a deploy, add a check that runs it that way.
 
 ## Output
 
-Return the migration packet: inventory, staged issues, SQL or format change, fixtures, backfill plan, compatibility matrix, recovery runbook, observability, and delivery boundary. Every stage names its owner, trigger, command, expected observation, and receipt location.
+Return the migration packet: the inventory, the staged issues, the schema or format change, fixtures, the backfill plan, a compatibility matrix, a recovery runbook, what to watch during rollout, and the delivery boundary. Every stage names its owner, trigger, command, expected observation and where its receipt is kept.
 
 ## Verification
 
-Use the [delivery controls](../delivery/references/worker-charter.md#controls-for-delegated-changes) for identities transformed by a migration, values that must survive an upgrade, and point operations with an explicit work bound.
+Run syntax and schema checks; old and new readers and writers against each stage; empty, small and large fixtures; a retried step; an interrupted backfill; constraint and index behavior; and a restore rehearsal where recovery is promised. Confirm that already-applied migrations are unchanged and that the deployment order works against the exact candidate. Record exit codes, timings and row counts.
 
-For a repeatable backfill, insert a row through the old writer between executions and read its derived value after the second run. For a transactional table rebuild, interrupt the sequence on a disposable copy at the destructive boundary, reopen it and query the old caller. Record the actual rows and the transaction boundary.
+Two checks catch what the usual tests miss:
 
-Run syntax and schema checks, representative old/new reader and writer tests, empty/small/large fixtures, idempotent retry, interrupted backfill, constraint/index behavior, and restore or recovery rehearsal where promised. Verify applied migrations are immutable, destructive statements carry the required marker, and deployment order works against the exact candidate. Record exit codes, timing and row counts without claiming production success from a local rehearsal. If the required environment is unavailable, follow the [capability fallbacks](../setup/references/platform-and-hosts.md#capability-fallbacks) and keep the affected compatibility or recovery gate open.
+- **A repeatable backfill**: insert a row through the old writer between two runs, then read its derived value after the second run.
+- **A transactional table rebuild**: on a disposable copy, interrupt the sequence at the destructive step, reopen the database and query through the old caller. Record the rows and the transaction boundary.
 
-## Replay case
+Use the [controls for delegated changes](../delivery/references/worker-charter.md#controls-for-delegated-changes) for identities a migration transforms, values that must survive an upgrade, and operations with a bound on work.
 
-Control: an additive nullable column is expanded, old and new readers both pass, a resumable backfill is rerun safely, and contract waits for an observed reader cutover. Variant: the backfill is unbounded or the applied migration is edited; the packet stops before delivery.
+A local rehearsal is not production evidence; say which it was. If a required environment is unavailable, keep that compatibility or recovery check open and say so.
 
 ## Stop
 
-Stop for an unknown consumer, irreversible step without owner confirmation, missing backup or recovery evidence, unbounded backfill, lock risk without a measured limit, incompatible old code, or a migration that cannot be proven idempotent. Do not edit an applied migration, hide data loss, or substitute a rollback story for a tested recovery path.
+Stop for an unknown consumer, an irreversible step the owner has not confirmed, missing backup or recovery evidence, an unbounded backfill, a locking risk with no measured limit, old code that cannot run against the new schema, or a step that cannot be shown safe to retry. Do not edit an applied migration, hide data loss, or offer a rollback description in place of a tested recovery.

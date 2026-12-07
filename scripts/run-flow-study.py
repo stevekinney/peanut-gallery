@@ -49,12 +49,18 @@ def ledger(args, reserve, charge=None):
         temp.replace(path)
 
 
+def agent_definition(name):
+    """Reviewers the recorded studies used may since have been retired from the plugin."""
+    path = ROOT / "plugin/agents" / (name + ".md")
+    return path if path.is_file() else ROOT / "evaluations/retired-components" / (name + ".md")
+
+
 def instructions(names):
     text = []
     for name in names:
         path = ROOT / "plugin/skills" / name / "SKILL.md"
         if not path.is_file():
-            path = ROOT / "plugin/agents" / (name + ".md")
+            path = agent_definition(name)
         text.append(path.read_text().split("---\n", 2)[-1])
     return "\n\n".join(text)
 
@@ -183,8 +189,9 @@ def run(args):
                 settings = tomllib.loads((ROOT / "plugin/skills/setup/reviewers" / (role + ".toml")).read_text())
                 model, effort = settings["model"], settings["model_reasoning_effort"]
             else:
-                settings = dict(line.split(": ", 1) for line in (ROOT / "plugin/agents" / (role + ".md")).read_text().split("---")[1].splitlines() if ": " in line)
+                settings = dict(line.split(": ", 1) for line in agent_definition(role).read_text().split("---")[1].splitlines() if ": " in line)
                 model, effort = settings["model"], settings["effort"]
+                model = None if model == "inherit" else model
         row = invoke(invocation, workspace, name, prompt, write, model or args.model, effort or args.effort)
         row["host"] = invocation.host
         stages.append(row)

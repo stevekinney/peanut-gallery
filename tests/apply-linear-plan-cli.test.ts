@@ -7,14 +7,14 @@ import { test } from 'node:test';
 
 test('the documented packet previews from an installed skill with no credentials and leaves no state', t => {
   const root = resolve(process.env.PEANUT_GALLERY_PLUGIN_ROOT ?? 'plugin', 'skills/planning');
-  const examples = readFileSync(join(root, 'references/plan-apply.md'), 'utf8').split('```json\n');
+  const examples = readFileSync(join(root, 'references/linear-plan-apply.md'), 'utf8').split('```json\n');
   const packet = JSON.parse(examples[1].split('\n```')[0]);
   const workspace = mkdtempSync(join(tmpdir(), 'peanut-apply-cli-'));
   t.after(() => rmSync(workspace, { recursive: true, force: true }));
   writeFileSync(join(workspace, 'packet.json'), JSON.stringify(packet));
   const draft = readFileSync(join(root, 'references/checker-format.md'), 'utf8').split('```markdown\n')[1].split('\n```')[0];
   writeFileSync(join(workspace,'first-issue.md'),draft);
-  const run = (...flags: string[]) => spawnSync(process.execPath, [join(root, 'scripts/apply-plan.ts'), 'packet.json', ...flags], {
+  const run = (...flags: string[]) => spawnSync(process.execPath, [join(root, 'scripts/apply-linear-plan.ts'), 'packet.json', ...flags], {
     cwd: workspace, env: { PATH: process.env.PATH }, encoding: 'utf8',
   });
   const preview = run('--dry-run');

@@ -14,18 +14,24 @@ const mergeGuardScript = installedPluginRoot
 const mergeGuardModule: typeof import('../plugin/skills/delivery/scripts/merge-guard.ts') = await import(installedPluginRoot
   ? pathToFileURL(mergeGuardScript).href
   : '../plugin/skills/delivery/scripts/merge-guard.ts');
-const { DEFAULT_REQUIRED_BOTS, runMergeGuard } = mergeGuardModule;
+const { runMergeGuard } = mergeGuardModule;
 
 const head = 'a'.repeat(40);
 const base = 'b'.repeat(40);
 const advancedBase = 'c'.repeat(40);
 const repository = 'example/project';
-const bot = 'chatgpt-codex-connector';
+const legacyTree = 'f'.repeat(40);
+const bot = 'example-reviewer';
+const reviewBot: RequiredBot = {
+  id: 'example', logins: [bot, bot + '[bot]'], marker: '<!-- example-review:v1',
+  receipt: { path: ['code_review'], status: 'status', revision: 'commit_sha', completed: 'completed' },
+};
+const withBot = { merge: { requiredBots: [reviewBot] } };
 const marker = (commit = head, status = 'completed') =>
-  `<!-- codex-review-state:v1 {"code_review":{"commit_sha":"${commit}","status":"${status}"}} -->`;
+  `<!-- example-review:v1 {"code_review":{"commit_sha":"${commit}","status":"${status}"}} -->`;
 const comment = (body = marker(), login = bot, __typename = "Bot") => ({ author: { login, __typename }, body });
-const check = (id = 2, conclusion: string | null = 'success', status = 'completed') =>
-  ({ id, name: 'gate', head_sha: head, status, conclusion, app: { slug: 'github-actions' } });
+const check = (id = 2, conclusion: string | null = 'success', status = 'completed', name = 'gate') =>
+  ({ id, name, head_sha: head, status, conclusion });
 
 function scenario(options: {
   behind?: number | null;
@@ -33,7 +39,11 @@ function scenario(options: {
   missingCursor?: boolean;
   changedHead?: boolean;
   changedBase?: boolean;
-  mainTip?: string | null;
+  baseTip?: string | null;
+  baseRefName?: string;
+  defaultBranch?: string;
+  configuration?: Record<string, unknown> | string;
+  legacyPolicy?: boolean;
   graphError?: boolean;
   checks?: ReturnType<typeof check>[][];
   comments?: ReturnType<typeof comment>[];
@@ -41,7 +51,6 @@ function scenario(options: {
   mergeable?: string;
   failMerge?: boolean;
   queued?: boolean;
-  requiredBots?: readonly RequiredBot[];
   incompleteTree?: boolean;
 } = {}) {
   const commands: string[][] = [];
@@ -64,19 +73,21 @@ function scenario(options: {
       }
       if (argumentsText.includes('/git/trees/')) {
         if (options.incompleteTree) return response({ truncated: true, tree: [] });
-        if (argumentsText.endsWith('/' + base)) {
-          const tree = options.requiredBots ? [{ path: '.github', type: 'tree', sha: advancedBase }] : [];
-          return response({ truncated: false, tree });
+        if (argumentsText.endsWith('/' + legacyTree)) {
+          return response({ truncated: false, tree: [{ path: 'required-review-bots.json', type: 'blob', sha: 'e'.repeat(40) }] });
         }
-        assert.ok(argumentsText.endsWith('/' + advancedBase));
-        return response({ truncated: false, tree: [{ path: 'required-review-bots.json', type: 'blob', sha: 'd'.repeat(40) }] });
+        const tree = [
+          ...(options.configuration !== undefined ? [{ path: '.peanut-gallery.json', type: 'blob', sha: 'd'.repeat(40) }] : []),
+          ...(options.legacyPolicy ? [{ path: '.github', type: 'tree', sha: legacyTree }] : []),
+        ];
+        return response({ truncated: false, tree });
       }
       if (argumentsText.includes('/git/blobs/')) {
-        const policy = Buffer.from(JSON.stringify({ requiredBots: options.requiredBots })).toString('base64');
-        return response({ encoding: 'base64', content: policy });
+        const source = typeof options.configuration === 'string' ? options.configuration : JSON.stringify(options.configuration);
+        return response({ encoding: 'base64', content: Buffer.from(source).toString('base64') });
       }
       if (argumentsText.includes('/check-runs?')) {
-        assert.ok(argumentsText.includes(`/commits/${head}/check-runs?check_name=gate&filter=all`));
+        assert.ok(argumentsText.includes(`/commits/${head}/check-runs?filter=all`));
         assert.ok(argumentsList.includes('--paginate') && argumentsList.includes('--slurp'));
         return response((options.checks ?? [[check()]]).map(check_runs => ({ check_runs })));
       }
@@ -91,18 +102,17 @@ function scenario(options: {
         pullRequest = options.queued ? { state: 'OPEN', mergeCommit: null } : { state: 'MERGED', mergeCommit: { oid: base } };
       } else {
         metadataReads++;
+        const tip = options.changedBase && metadataReads > 1 ? advancedBase :
+          options.baseTip === undefined ? base : options.baseTip;
         pullRequest = {
-          state: options.state ?? 'OPEN', isDraft: false, baseRefName: 'main',
-          baseRefOid: base,
+          state: options.state ?? 'OPEN', isDraft: false, baseRefName: options.baseRefName ?? 'main',
+          baseRef: tip === null ? null : { target: { oid: tip } },
           headRefOid: options.changedHead && metadataReads > 1 ? base : head,
           mergeable: options.mergeable ?? 'MERGEABLE', mergeStateStatus: 'CLEAN',
         };
       }
-      const mainTip = options.changedBase && metadataReads > 1 ? advancedBase :
-        options.mainTip === undefined ? base : options.mainTip;
-      const ref = !argumentsText.includes('ref(qualifiedName:"refs/heads/main")') ? undefined :
-        mainTip === null ? null : { target: { oid: mainTip } };
-      return response({ data: { repository: { pullRequest, ref } }, ...(options.graphError ? { errors: [{ message: 'partial' }] } : {}) });
+      const defaultBranchRef = { name: options.defaultBranch ?? 'main' };
+      return response({ data: { repository: { pullRequest, defaultBranchRef } }, ...(options.graphError ? { errors: [{ message: 'partial' }] } : {}) });
     },
     (message) => reports.push(message),
   );
@@ -113,37 +123,64 @@ test('check mode never writes and merge mode matches the head that passed', () =
   const dry = scenario();
   assert.equal(dry.code('--check'), 0);
   assert.ok(dry.commands.every(command => command[0] === 'api'));
-  const live = scenario();
+  // With no review bots configured, the comment pages are never read.
+  assert.ok(dry.commands.every(command => !command.join(' ').includes('comments(')));
+  const live = scenario({ configuration: withBot });
   assert.equal(live.code(), 0);
   assert.deepEqual(live.commands.at(-2), ['pr', 'merge', '7', '--repo', repository, '--squash', '--match-head-commit', head]);
   assert.equal(live.commands.filter(command => command.includes('after=next')).length, 2);
 });
 
-test('only the newest gate on this head counts, including a rerun on a later page', () => {
+test('a project chooses its base branch, merge method and required checks', () => {
+  const develop = scenario({ baseRefName: 'develop', defaultBranch: 'develop', configuration: { merge: { method: 'rebase' } } });
+  assert.equal(develop.code(), 0);
+  assert.ok(develop.commands.at(-2)?.includes('--rebase'));
+  assert.equal(scenario({ baseRefName: 'release', configuration: { baseBranch: 'release' } }).code('--check'), 0);
+  const stacked = scenario({ baseRefName: 'feature' });
+  assert.equal(stacked.code('--check'), 3);
+  assert.match(stacked.reports.join('\n'), /targeting main/);
+  const named = { merge: { requiredChecks: ['build'] } };
+  assert.equal(scenario({ configuration: named, checks: [[check(1, 'success', 'completed', 'build'), check(2, 'failure', 'completed', 'optional')]] }).code('--check'), 0);
+  const absent = scenario({ configuration: named });
+  assert.equal(absent.code('--check'), 3);
+  assert.match(absent.reports.join('\n'), /check-missing:build/);
+  assert.equal(scenario({ configuration: { merge: { requiredChecks: [] } }, checks: [[]] }).code('--check'), 0);
+});
+
+test('every reported check must pass when none is named, and only the newest run of each counts', () => {
   assert.equal(scenario({ checks: [[check(1, 'failure')], [check()]] }).code('--check'), 0);
   assert.equal(scenario({ checks: [[check(1)], [check(2, null, 'in_progress')]] }).code('--check'), 3);
+  assert.equal(scenario({ checks: [[check(1), check(2, 'skipped', 'completed', 'docs')]] }).code('--check'), 0);
+  const other = scenario({ checks: [[check(1), check(2, 'failure', 'completed', 'lint')]] });
+  assert.equal(other.code('--check'), 3);
+  assert.match(other.reports.join('\n'), /check-not-successful:lint/);
 });
 
 const refusals: [string, Parameters<typeof scenario>[0], number, RegExp][] = [
   ['behind but CLEAN', { behind: 2 }, 3, /behind-base/],
-  ['behind live main with an unchanged pull request base', { mainTip: advancedBase }, 3, /behind-base/],
-  ['missing live main ref', { mainTip: null }, 4, /main ref/],
+  ['behind the live base tip', { baseTip: advancedBase }, 3, /behind-base/],
+  ['missing live base ref', { baseTip: null }, 4, /base ref/],
   ['unresolved on page two', { laterThread: true }, 3, /unresolved-thread/],
   ['missing pagination cursor', { missingCursor: true }, 4, /cursor/],
   ['partial GraphQL response', { graphError: true }, 4, /GraphQL/],
   ['absent ancestry', { behind: null }, 4, /behind_by/],
-  ['no CI', { checks: [[]] }, 3, /gate-missing/],
-  ['failure on newer CI', { checks: [[check(1)], [check(2, 'failure')]] }, 3, /gate-not-successful/],
-  ['wrong CI publisher', { checks: [[{ ...check(), app: { slug: 'other' } }]] }, 3, /gate-missing/],
-  ['wrong head on newer review', { comments: [comment(), comment(marker(base))] }, 3, /review-of-other-commit/],
-  ['review in progress', { comments: [comment(marker(head, 'running'))] }, 3, /review-not-completed/],
-  ['malformed newer review', { comments: [comment(), comment('<!-- codex-review-state:v1 broken')] }, 3, /review-marker-malformed/],
-  ['spoofed review', { comments: [comment(marker(), 'someone-else')] }, 3, /review-missing/],
+  ['no CI', { checks: [[]] }, 3, /check-missing/],
+  ['failure on newer CI', { checks: [[check(1)], [check(2, 'failure')]] }, 3, /check-not-successful:gate/],
+  ['wrong head on newer review', { configuration: withBot, comments: [comment(), comment(marker(base))] }, 3, /bot-of-other-commit:example/],
+  ['review in progress', { configuration: withBot, comments: [comment(marker(head, 'running'))] }, 3, /bot-not-completed:example/],
+  ['malformed newer review', { configuration: withBot, comments: [comment(), comment('<!-- example-review:v1 broken')] }, 3, /bot-malformed:example/],
+  ['spoofed review', { configuration: withBot, comments: [comment(marker(), 'someone-else')] }, 3, /bot-missing:example/],
+  ['review from a person using the bot login', { configuration: withBot, comments: [comment(marker(), bot, 'User')] }, 3, /bot-missing:example/],
   ['conflicting pull request', { mergeable: 'CONFLICTING' }, 3, /mergeability/],
   ['unknown mergeability', { mergeable: 'UNKNOWN' }, 3, /mergeability/],
   ['closed pull request', { state: 'CLOSED' }, 3, /pull-request/],
   ['head moved before merge', { changedHead: true }, 3, /revision-changed/],
   ['base moved before merge', { changedBase: true }, 3, /revision-changed/],
+  ['malformed configuration', { configuration: '{' }, 4, /not valid JSON/],
+  ['misspelled configuration key', { configuration: { merge: { requiredBot: [] } } }, 4, /unknown key merge\.requiredBot/],
+  ['two bots sharing one account', { configuration: { merge: { requiredBots: [reviewBot, { ...reviewBot, id: 'second' }] } } }, 4, /distinct publishing accounts/],
+  ['an unmigrated bot policy file', { legacyPolicy: true }, 4, /required-review-bots\.json/],
+  ['an incomplete base tree', { incompleteTree: true }, 4, /incomplete base tree/],
 ];
 
 for (const [name, options, exit, reason] of refusals) {
@@ -168,55 +205,20 @@ test('requires GitHub to confirm the merge before printing a receipt', () => {
   assert.doesNotMatch(attempt.reports.join('\n'), /MERGED/);
 });
 
-test('checks each additional roster bot independently and paginates its receipt', () => {
-  const reviewer: RequiredBot = {
-    id: 'stickler',
-    logins: ['stickler[bot]'],
-    marker: '<!-- stickler-review:v1',
+test('checks each configured bot independently', () => {
+  const second: RequiredBot = {
+    id: 'second', logins: ['second[bot]'], marker: '<!-- second-review:v1',
     receipt: { path: ['review'], status: 'status', revision: 'commit', completed: 'passed' },
   };
-  const accepted = scenario({
-    requiredBots: [...DEFAULT_REQUIRED_BOTS, reviewer],
-    comments: [comment(), comment('<!-- stickler-review:v1 {"review":{"status":"passed","commit":"' + head + '"}} -->', 'stickler')],
-  });
-  assert.equal(accepted.code('--check'), 0);
-  const impersonator = scenario({requiredBots: [...DEFAULT_REQUIRED_BOTS, reviewer],
-    comments: [comment(), comment('<!-- stickler-review:v1 {"review":{"status":"passed","commit":"' + head + '"}} -->','stickler','User')]});
-  assert.equal(impersonator.code('--check'), 3);
-  const missing = scenario({ requiredBots: [...DEFAULT_REQUIRED_BOTS, reviewer] });
+  const configuration = { merge: { requiredBots: [reviewBot, second] } };
+  const receipt = (commit = head) => comment('<!-- second-review:v1 {"review":{"status":"passed","commit":"' + commit + '"}} -->', 'second');
+  assert.equal(scenario({ configuration, comments: [comment(), receipt()] }).code('--check'), 0);
+  const missing = scenario({ configuration });
   assert.equal(missing.code('--check'), 3);
-  assert.match(missing.reports.join('\n'), /bot-missing:stickler/);
-  const stale = scenario({
-    requiredBots: [...DEFAULT_REQUIRED_BOTS, reviewer],
-    comments: [comment(), comment('<!-- stickler-review:v1 {"review":{"status":"passed","commit":"' + base + '"}} -->', 'stickler')],
-  });
+  assert.match(missing.reports.join('\n'), /bot-missing:second/);
+  const stale = scenario({ configuration, comments: [comment(), receipt(base)] });
   assert.equal(stale.code('--check'), 3);
-  assert.match(stale.reports.join('\n'), /bot-of-other-commit:stickler[^\n]+Re-request stickler[^\n]+head/);
-  const malformed = scenario({
-    requiredBots: [...DEFAULT_REQUIRED_BOTS, reviewer],
-    comments: [comment(), comment('<!-- stickler-review:v1 broken -->', 'stickler')],
-  });
-  assert.equal(malformed.code('--check'), 3);
-  assert.match(malformed.reports.join('\n'), /bot-malformed:stickler/);
-});
-
-test('an incomplete tree cannot select the default bot policy', () => {
-  const attempt = scenario({ incompleteTree: true });
-  assert.equal(attempt.code('--merge'), 4);
-  assert.match(attempt.reports.join('\n'), /incomplete base tree/);
-  assert.ok(attempt.commands.every(args => args[0] !== 'pr'));
-});
-
-test('cannot weaken or empty the required roster', () => {
-  const weakened = scenario({ requiredBots: [{ ...DEFAULT_REQUIRED_BOTS[0], logins: ['attacker'] }] });
-  assert.equal(weakened.code('--check'), 4);
-  assert.match(weakened.reports.join('\n'), /cannot weaken/);
-  const alias = scenario({ requiredBots: [...DEFAULT_REQUIRED_BOTS, { ...DEFAULT_REQUIRED_BOTS[0], id: 'second' }] });
-  assert.equal(alias.code('--check'), 4);
-  assert.match(alias.reports.join('\n'), /distinct publishing accounts/);
-  const empty = scenario({ requiredBots: [] });
-  assert.equal(empty.code('--check'), 4);
-  assert.match(empty.reports.join('\n'), /cannot be empty/);
+  assert.match(stale.reports.join('\n'), /bot-of-other-commit:second[^\n]+Re-request second[^\n]+head/);
 });
 
 test('runs the CLI through a symlink and returns a usage error', () => {

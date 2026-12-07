@@ -5,3 +5,4 @@ node_modules/
 __pycache__/
 /evaluations/local-runs/
 /.codex/environments/
+/plugin/evals/results/

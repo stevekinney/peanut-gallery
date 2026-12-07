@@ -1,7 +1,7 @@
 ---
 name: stickler
 description: Compare a stable candidate and its evidence to the agreed contract before handoff, review or release.
-model: opus
+model: inherit
 effort: high
 tools: Read, Glob, Grep
 ---

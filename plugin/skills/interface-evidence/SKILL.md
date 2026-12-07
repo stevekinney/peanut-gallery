@@ -1,64 +1,83 @@
 ---
 name: interface-evidence
-description: Use this skill when interface work needs browser behavior checks, responsive captures, state coverage, or a recorded walkthrough.
+description: Use when an issue's acceptance criteria are design rows and each row needs proof on the candidate revision, or when an interface defect was repaired and the fix must be shown on every affected case. Maps captures and browser checks to design rows and checks repair receipts. To capture and judge a screen in general, use Loupe's ui-verify.
 ---
 
 # Interface evidence
 
-Produce browser evidence for the design contract. Use captures for visual judgment and browser assertions for behavior and accessibility.
+This skill connects browser evidence to a contract. It answers one question per design row: which observation, on which revision, shows this row is met?
+
+It does not capture or judge screens itself. The `loupe` plugin does that: its `ui-verify` skill captures pages and states headless and runs browser measurements, and its `ui-reviewer` agent judges the captures in a fresh context. Use them when Loupe is installed. Without Loupe, use the project's own browser tests if they can capture the same page, state and width; otherwise report the row as unverified. Never mark a row met from reading the code.
 
 ## Trigger
 
-Use when an interface issue has design rows, when a pull request changes a screen, or when a criterion requires a browser capture, snapshot, walkthrough, or responsive check.
+Use when an interface issue cites design rows, when a pull request changes a screen that design rows cover, or after a repair to an interface defect.
 
 ## Inputs
 
-Collect the pinned design revision and row mapping, project ledger, route or entry point, realistic fixtures including empty/error/offline states, supported widths (at least 320, 375, 768, 1280), browser/runtime versions, and the exact criterion each artifact must prove.
+Collect the pinned design revision and its row-to-issue mapping from the [design skill](../design/SKILL.md), the route or entry point, fixtures for every state the rows name, the supported widths, and the candidate's full commit hash.
 
 ## Procedure
 
-Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+### Build the state matrix
 
-Build a state matrix: route, state, fixture, action, expected observable, viewport, and artifact. Exercise the first real caller and the smallest fixture that could fail. Check loading, empty, error, offline, populated, long values, disabled and destructive paths where the contract names them. Record behavior separately from visual observations.
+List every case the rows require: route, state, fixture, action, viewport, theme, and the rows it proves. Every row appears in at least one case. Use content a real account would have, including the longest value and the empty list.
 
-For visible state that must survive restart or upgrade, assign the exact post-transition browser assertion to the worker who owns the view. Use the [delivery controls](../delivery/references/worker-charter.md#controls-for-delegated-changes) to distinguish a rendering defect from lost data.
+### Collect the evidence
 
-Use an explicit browser measurement to settle a measurable row when its fixture and viewport match. For visual judgment, supply the full candidate and available approved reference. For a required visual review, [preflight the native reviewer](../setup/SKILL.md#reviewer-preflight) and complete the full-screen review for grouping, hierarchy and collisions. A typed answer about a crop can request closer inspection of that region. If the expected browser or checker is unavailable, follow the [capability fallbacks](../setup/references/platform-and-hosts.md#capability-fallbacks) and keep missing observations open.
+With Loupe, follow its `ui-verify` skill to capture each case and run the measurements for the areas the change touched, in a record bound to the candidate revision. Keep the record folder intact: its record file, its report and the original captures stay together.
 
-Capture stable screenshots with neutral names, preserving viewport and revision metadata. Measure geometry in the browser for alignment, spacing, wrapping, touch targets, and overflow. Run interaction and accessibility checks for accessible names, focus, keyboard behavior, and action semantics; do not infer these from pixels. Walk through the user journey in order and map each design row to a timestamp or capture.
+Then hand Loupe's `ui-reviewer` agent the record folder and the design rows. It gives each row a status. Treat its statuses as input to the verdict below, not as the verdict.
 
-## Reuse a Loupe record
+Screenshots cannot show accessible names, keyboard behavior, focus order or what an action does. Give those rows an interaction or accessibility test instead, and record its command and exit code. Walk the user journey in order and note which capture shows each step.
 
-When Loupe is installed and the project can run its browser checks, use it to capture the agreed states and run applicable probes. Carry forward a matching record whenever one already exists. Run the installed Loupe `ui-verify check --record <folder> --revision <full-candidate-sha>` and keep `record.json`, `report.md`, and the original captures together. Map each observation to the exact route, state, fixture, viewport, theme, and design row it proves. A failed check or a coverage gap stays visible in the handoff. Browser captures and probe results may need separate interaction, accessibility, or walkthrough evidence.
+For a state that must survive a restart or an upgrade, use the [controls for delegated changes](../delivery/references/worker-charter.md#controls-for-delegated-changes) to tell a rendering defect from lost data.
 
-If Peanut Gallery owns the handoff, give its required visual reviewer the same full-screen captures and measurements. Use that one independent review for overlapping observations. Keep Loupe's cold verdicts with its report and fill only the observations the contract still needs. Record the same artifact paths in a repair receipt when the checks and review refer to those files.
+### Record a verdict for each row
 
-When Loupe is absent or cannot collect a required observation, use the available browser or project checks for that observation. Keep the independent review and required evidence in place.
+Fill one [conformance record](../design/references/conformance-capture-template.md) per row and state, with the verdicts the `stickler` reviewer uses:
+
+- **met**: the observation on the candidate revision shows the row;
+- **not met**: the observation contradicts the row;
+- **unverifiable**: no observation exists, or it belongs to another revision, state or width;
+- **due later**: the row can only be observed after merge or deployment; name who will collect it and when.
+
+A failed measurement or a gap in coverage stays visible in the handoff. A difference is a finding only when it names the row, the state, the wrong result and the evidence.
+
+When a row's delivery boundary is a deployment, keep the reviewed candidate's commit and the deployed commit beside the evidence, and confirm the deployed one contains the reviewed change. If integration changed the interface, collect fresh evidence for the affected rows.
 
 ## Verify a repair
 
-Before changing the candidate, freeze the affected cases in a repair plan. Include the defect, adjacent states that share the changed layout or control, and the original failing viewport or container. Use `{"before":"<original SHA>","cases":[{"id":"unique case","route":"/route","state":"state","fixture":"fixture and container","viewport":"768x1024","theme":"light"}]}`. Record the original failure and the expected outcomes separately. Start with the smallest failing case on the real consuming screen. Check the route, fixture, assertion and observed behavior before replaying a failure across more widths, themes or shards.
+Before changing anything, write a repair plan that freezes the affected cases: the defect, the neighbouring states that share the changed layout or control, and the original failing viewport or container.
 
-On the repaired SHA, confirm the original failure is fixed first, then rerun geometry, interaction and accessibility checks for every case in the affected repair plan, including shared consumers. Carry evidence outside that plan only after comparing its real caller, shared code, styles, tokens, fixture and environment. Preserve any exact-head evidence requirement. Capture the full screen again and send those captures to the visual reviewer for a fresh pass. Prepare a receipt with top-level `revision` and `cases`. Repeat each planned case's identity fields. Add `geometry`, `interaction` and `accessibility` objects with `command`, numeric `exit`, `observation` and `artifact`. Add `capture` for the full-screen image and `review` with `reviewer`, `observation`, `artifact`, the same `capture` path and `verdict` of `pass` or `block`. Paths resolve from the receipt's directory.
+```json
+{"before":"<original commit>","cases":[{"id":"settings-narrow","route":"/settings","state":"populated","fixture":"long names","viewport":"768x1024","theme":"light"}]}
+```
 
-Run `node <interface-evidence-skill-directory>/scripts/check-repair.ts <repair-plan.json> <repair-receipt.json> <repaired-sha>`. Hold handoff on a nonzero exit. The checker verifies the record and file presence. Inspect the commands, artifacts and review for actual observations. Keep the plan and failing evidence when iterating. A later change that affects the same cases needs fresh evidence on its revision.
+Reproduce the failure on the smallest failing case first, on the real screen that shows it.
+
+On the repaired commit, confirm the original failure is gone, then rerun the geometry, interaction and accessibility checks for every case in the plan, capture each full screen again, and have the reviewer look at the new captures fresh. Write a receipt with top-level `revision` and `cases`. Each case repeats the plan's identity fields and adds:
+
+- `geometry`, `interaction` and `accessibility`, each with `command`, a numeric `exit`, `observation` and `artifact`;
+- `capture`, the full-screen image;
+- `review`, with `reviewer`, `observation`, `artifact`, the same `capture` path, and a `verdict` of `pass` or `block`.
+
+Paths resolve from the receipt's folder. Then, from this skill's directory (`${CLAUDE_SKILL_DIR}` in Claude Code):
+
+```sh
+node scripts/check-repair.ts <repair-plan.json> <repair-receipt.json> <repaired-commit>
+```
+
+A nonzero exit holds the handoff. The script checks that the receipt is complete, matches the plan and the commit, and that every named file exists. It cannot tell whether an observation is true, so read the commands, artifacts and review yourself. A later change that affects the same cases needs fresh evidence on its own commit.
 
 ## Output
 
-Return a state matrix, browser command and versions, captures/snapshots, measurements, interaction/accessibility results, walkthrough, and criterion-to-artifact map. Each artifact records candidate revision, viewport, fixture identity, command, exit code, and observed result.
-
-When a design row requires proof of delivery, retain the reviewed candidate SHA and the verified merged or deployed revision alongside its evidence. Read back the actual delivery revision and confirm that it contains the reviewed changes. If integration changes the reviewed interface, collect fresh evidence on the affected rows before marking them delivered.
-
-For responsive label/value controls, run the [design skill’s browser measurement](../design/SKILL.md) at the target viewport and in a narrow embedded container. Retain the verifier exit and findings alongside both themes and a copy-action witness.
+Return the state matrix, the evidence record's location, one conformance record per row, the interaction and accessibility results, the walkthrough, and for a repair the plan and receipt. Each piece names the candidate revision, viewport, fixture, command and exit code.
 
 ## Verification
 
-Confirm every mapped row has evidence exactly once, every promised state is exercised, and phone captures have no horizontal scroll. Use the screenshot review cascade only for judgeable visual rules; route behavior or accessibility to deterministic checks. Review blind against the contract and ledger. A visual difference is a finding only when it names the rule, input/state, wrong result, and evidence.
-
-## Replay case
-
-Control: the same-state approved rendering has identical pixels and the manifest attests to matching route, state, viewport, and fixture; the rendering clears locally while interaction checks remain due. Variant: a changed phone header has no measurements; the cascade requests a focused crop or behavioral evidence instead of accepting it.
+Confirm every row in the mapping has a verdict, every promised state was exercised, and every artifact names the candidate's exact revision. A row with no capture is unverifiable, not met.
 
 ## Stop
 
-Stop for an unpinned design, missing fixture, unstable route, unsupported browser, capture whose revision or viewport is unknown, inaccessible behavior without a proper check, or a row that cannot be observed by the chosen artifact. Do not rename an artifact to imply a result or mark a screenshot-only check as behavioral proof.
+Stop for an unpinned design, a missing fixture, a route that will not hold still, a capture whose revision or viewport is unknown, or a row no available artifact can observe. Do not rename an artifact to imply a result, and do not present a screenshot as proof of behavior.

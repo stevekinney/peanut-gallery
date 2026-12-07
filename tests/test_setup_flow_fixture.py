@@ -11,9 +11,9 @@ class SetupFlowFixtureTests(unittest.TestCase):
     def test_native_matrix_preserves_content_on_first_execution_and_rerun(self):
         result = FIXTURE.run_matrix()
         self.assertTrue(result["all"], [c for c in result["cases"] if not c["passed"]])
-        self.assertEqual(len(result["cases"]), 29)
-        self.assertEqual(sum(case["blocked"] for case in result["cases"]), 21)
-        self.assertEqual(sum(len(case["observations"]) for case in result["cases"]), 58)
+        self.assertEqual(len(result["cases"]), 11)
+        self.assertEqual(sum(case["blocked"] for case in result["cases"]), 7)
+        self.assertEqual(sum(len(case["observations"]) for case in result["cases"]), 22)
 
 
 if __name__ == "__main__":

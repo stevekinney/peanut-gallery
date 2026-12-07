@@ -1,7 +1,7 @@
 ---
 name: junior-engineer
 description: Read a brief, project plan or issue draft before handoff and identify choices that would change what a capable implementer delivers.
-model: opus
+model: inherit
 effort: low
 tools: Read, Glob, Grep
 ---

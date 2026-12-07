@@ -1,13 +1,13 @@
 {
   "name": "peanut-gallery",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "private": true,
   "type": "module",
   "scripts": {
     "generate": "node scripts/generate-reviewers.ts",
     "check": "tsc --noEmit && node scripts/generate-reviewers.ts --check && node --test tests/*.test.ts && python3 -B -m unittest discover -s tests -p 'test_*.py'",
     "verify:hosts": "node scripts/verify-hosts.ts",
-    "verify:browser-fixtures": "python3 -B tests/interface-flow-fixtures.test.py"
+    "eval:routing": "claude plugin eval plugin --tag routing --ablation none --runs 1 -j 4 --no-publish --max-cost-usd 8"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

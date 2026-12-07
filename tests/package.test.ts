@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const plugin = join(repository, 'plugin');
-const skills = ['codex', 'delivery', 'design', 'interface-evidence', 'migrations', 'planning', 'retrospective', 'setup'];
-const proposed = new Set(['setup', 'migrations', 'codex']);
+const skills = ['delivery', 'design', 'interface-evidence', 'migrations', 'planning', 'retrospective', 'review', 'second-opinion', 'setup'];
+const personInvokedOnly = new Set(['delivery', 'setup']);
 
 function json(file: string) {
   return JSON.parse(readFileSync(join(repository, file), 'utf8'));
@@ -44,11 +44,13 @@ test('each skill includes its workflow contract and bundled references resolve i
   assert.deepEqual(readdirSync(root).sort(), skills);
   for (const skill of skills) {
     const body = readFileSync(join(root, skill, 'SKILL.md'), 'utf8');
-    assert.match(body, new RegExp('^---\\nname: ' + skill + '\\ndescription: .+\\n---'));
+    assert.match(body, new RegExp('^---\\nname: ' + skill + '\\ndescription: .+\\n'));
+    const frontmatter = body.slice(0, body.indexOf('\n---', 4));
+    assert.equal(/^disable-model-invocation: true$/m.test(frontmatter), personInvokedOnly.has(skill), skill + ' invocation control');
+    assert.doesNotMatch(body, /proposed and untested|^## Replay case$|command ls/m, skill + ' carries research boilerplate');
     for (const section of ['Trigger', 'Inputs', 'Procedure', 'Output', 'Verification', 'Stop']) {
       assert.match(body, new RegExp('^## ' + section + '$', 'm'), skill + ' missing ' + section);
     }
-    if (proposed.has(skill)) assert.match(body, /proposed[\s\S]{0,40}untested/i);
   }
   for (const path of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
     if (!path.endsWith('.md')) continue;
@@ -65,7 +67,9 @@ test('each skill includes its workflow contract and bundled references resolve i
 test('root-anchored draft ignores leave every bundled file visible to Git', () => {
   const bundled = readdirSync(plugin, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
-    .map(entry => relative(repository, join(entry.parentPath, entry.name)));
+    .map(entry => relative(repository, join(entry.parentPath, entry.name)))
+    // Local eval reports are written beside the cases and are deliberately ignored.
+    .filter(path => !path.startsWith(join('plugin', 'evals', 'results')));
   assert.ok(bundled.length > 0, 'There are no bundled files to inspect');
   const ignore = (...paths: string[]) =>
     spawnSync('git', ['check-ignore', '--no-index', '--', ...paths], { cwd: repository, encoding: 'utf8' });
@@ -78,7 +82,8 @@ test('root-anchored draft ignores leave every bundled file visible to Git', () =
 test('bundled text and generated reviewer files contain portable source references', () => {
   const files = readdirSync(plugin, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile() && /\.(?:md|toml|json|ts|yaml|yml)$/u.test(entry.name))
-    .map(entry => join(entry.parentPath, entry.name));
+    .map(entry => join(entry.parentPath, entry.name))
+    .filter(file => !relative(plugin, file).startsWith(join('evals', 'results')));
   assert.ok(files.length > 0, 'There are no bundled text files to inspect');
   const localReference = /(?:~\/|file:\/\/|\b[A-Za-z]:\\|\/(?:Users|home|tmp|var\/tmp|private\/var|Volumes)\/|Lost Gradient\/|(?:^|[\s"'\x60(])(?:\.\/)?(?:\.scratch|scratch)\/)/mu;
   for (const file of files) {

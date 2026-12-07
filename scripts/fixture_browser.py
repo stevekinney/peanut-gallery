@@ -5,6 +5,7 @@ import base64
 import http.client
 import json
 import os
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -25,10 +26,21 @@ def _browser() -> str:
     configured = os.environ.get("PEANUT_GALLERY_CHROMIUM")
     if configured:
         return configured
-    for candidate in sorted(Path.home().glob("Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell"), reverse=True):
-        if candidate.exists():
-            return str(candidate)
-    return "/Applications/Chromium.app/Contents/MacOS/Chromium"
+    caches = [Path(os.environ["PLAYWRIGHT_BROWSERS_PATH"])] if os.environ.get("PLAYWRIGHT_BROWSERS_PATH") else [
+        Path.home() / "Library/Caches/ms-playwright", Path.home() / ".cache/ms-playwright",
+        Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright"]
+    for cache in caches:
+        for candidate in sorted(cache.glob("chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell*"), reverse=True):
+            if candidate.is_file():
+                return str(candidate)
+    for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome"):
+        found = shutil.which(name)
+        if found:
+            return found
+    for candidate in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium"):
+        if Path(candidate).exists():
+            return candidate
+    raise RuntimeError("Set PEANUT_GALLERY_CHROMIUM to the path to Chrome or Chromium.")
 
 
 def _free_port() -> int:

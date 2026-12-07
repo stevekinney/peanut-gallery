@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const reviewers = ['junior-engineer', 'stickler', 'visual-reviewer'];
+const reviewers = ['junior-engineer', 'stickler'];
 const usage = 'Usage: node install-reviewers.ts [--json] [--missing-only] <project-root>';
 
 function definitionState(path: string, expected: Buffer) {
@@ -52,16 +52,15 @@ function install(directory: string, missingOnly: boolean) {
       rmSync(staging, { recursive: true, force: true });
     }
   }
-  const receipt = 'Verified three project reviewer files in ' + agents;
-  return overrides.length ? receipt + '\nPreserved project overrides: ' + overrides.join(', ') :
-    'Verified three project reviewers in ' + agents;
+  const installed = missing.length ? 'Installed ' + missing.map(({ file }) => file).join(', ') : 'Nothing to install';
+  const receipt = installed + '; ' + reviewers.length + ' reviewer definitions are present in ' + agents + '.';
+  return overrides.length ? receipt + '\nPreserved project overrides that differ from the bundled definitions: ' + overrides.join(', ') : receipt;
 }
 
-const parameters = process.argv.slice(2);
-const structured = parameters[0] === '--json';
-if (structured) parameters.shift();
-const missingOnly = parameters[0] === '--missing-only';
-if (missingOnly) parameters.shift();
+const flags = new Set<string>(process.argv.slice(2).filter(parameter => parameter === '--json' || parameter === '--missing-only'));
+const parameters = process.argv.slice(2).filter(parameter => !flags.has(parameter));
+const structured = flags.has('--json');
+const missingOnly = flags.has('--missing-only');
 let exitCode = 0;
 let output: string;
 try {
