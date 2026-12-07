@@ -124,13 +124,17 @@ Seven skills load on their own when the conversation calls for them, and all nin
 
 ### planning
 
-Planning produces the contract. It reads the brief and the code, asks the owner only the questions that are genuinely theirs (at most four at a time, each with the consequence of every option), and drafts the fewest issues that can each be delivered alone.
+Planning produces the contract. It reads the brief and the code, questions the brief until nothing in it is assumed, and drafts the fewest issues that can each be delivered alone.
+
+The questioning treats a plan as a tree of decisions and works through it in rounds. Facts are looked up in the code, never asked. Each round asks every question that can be answered now, each with a recommended answer you can accept in one click, and holds back any question that depends on one still open. Along the way it challenges terms used loosely, tests each rule against an awkward concrete case, and checks claims about current behavior against the code. It stops when no remaining question could change what gets built, and plays the decisions back for confirmation. You can ask for this on its own: "question this plan" runs just that part. The round-by-round approach is adapted from Matt Pocock's "grill-me" skill.
 
 Each issue is a Markdown file in a `planning/` folder at the project root, which should be ignored by Git. The sections are fixed: Brief, Current behavior, Acceptance criteria, Decisions, Out of scope, Constraints, Files, Verification and Delivery boundary. The [draft format](plugin/skills/planning/references/checker-format.md) has the details.
 
 Before an issue is marked ready it passes two gates. The first is a script, `check-drafts.ts`, which verifies the structure: numbered criteria, a verification entry for each, a runnable command, file paths that exist on the base branch, dependency links without cycles, no placeholders. The second is the `junior-engineer` reviewer, which must report no open questions.
 
 Planning then writes the plan to your tracker following [one written procedure](plugin/skills/planning/references/tracker-writes.md) that works through any connector or command-line tool: preview first, create in dependency order, read every write back, and mark an issue ready only after both gates pass. If your tracker is Linear and you have an API key, an [optional adapter script](plugin/skills/planning/references/linear-plan-apply.md) does the same thing as one resumable command.
+
+Every issue records its **anchor commit**: the commit of the base branch the plan was researched against. When `delivery` later claims the issue, it diffs that commit against the current base, works out which parts of the plan the changes touch, and asks you about any part that needs revisiting, as questions with a recommended answer, before anything is built.
 
 Planning also has a short path for filing a defect or follow-up found in the current session straight to the backlog with its evidence. That path skips the gates; grooming runs them later.
 
@@ -170,7 +174,7 @@ When a problem has survived two fixes, or a choice is expensive to reverse, this
 
 Delivery runs when you invoke it, in one of three modes: `plan` returns a schedule without claiming anything, `next` delivers the next eligible issue, and `run` keeps going until every issue in scope is delivered or has a named blocker.
 
-For each issue it claims the work, starts a fresh worker in its own worktree with a [written charter](plugin/skills/delivery/references/worker-charter.md), reruns every acceptance check itself when the worker hands back, sends the candidate to `stickler`, and merges through the [merge guard](plugin/skills/delivery/references/guarded-merge.md). `plan-batch.ts` works out which issues can run in parallel from their dependencies and the files they touch. Before any push, `check-push-identity.ts` confirms which GitHub account the push will use.
+For each issue it claims the work, checks the plan against everything that changed since its anchor commit, starts a fresh worker in its own worktree with a [written charter](plugin/skills/delivery/references/worker-charter.md), reruns every acceptance check itself when the worker hands back, sends the candidate to `stickler`, and merges through the [merge guard](plugin/skills/delivery/references/guarded-merge.md). `plan-batch.ts` works out which issues can run in parallel from their dependencies and the files they touch. Before any push, `check-push-identity.ts` confirms which GitHub account the push will use.
 
 The [project loop](plugin/skills/delivery/references/project-loop.md) covers scheduling, resuming an interrupted run, and choosing a model for a worker.
 

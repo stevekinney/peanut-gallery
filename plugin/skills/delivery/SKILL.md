@@ -33,7 +33,11 @@ Select only issues in the ready state whose blockers are done and whose claim is
 
 Claim before editing, using the project's own mechanism: assignment in the tracker, or an atomic Git reference such as `refs/claims/<issue>` created at the base commit. If the reference already exists, the claim belongs to its holder. The coordinator records the holder and the base revision in the tracker.
 
-Recheck the contract's premises at claim. A cited symbol that is unchanged keeps its evidence; a changed one needs its path, symbol and tests checked again. If a premise no longer holds, release the claim, name the commit that broke it, and return the issue to the backlog.
+Then check that the plan still holds, as described next, before any editing starts.
+
+### Check the plan against what changed
+
+A plan was true of one commit: the `Anchor:` line in the issue's Current behavior section. Before building, follow [checking the plan against what changed](references/plan-revalidation.md): diff the anchor against the current base for every path the plan cites, sort each part of the plan as unaffected, still true or needing a revisit, and bring each part that needs revisiting to the owner as a question with a recommended answer, through the host's question tool (`AskUserQuestion` in Claude Code). Do not build a part with an open question. Afterwards the coordinator updates the issue and moves its anchor to the commit just checked.
 
 ### Build
 
@@ -91,4 +95,4 @@ When a failure may not belong to the change, run the same cases with the same co
 
 ## Stop
 
-Stop for a broken premise, a failing check, missing evidence, an unresolved owner question, an unavailable required reviewer, CI that has not finished, five unchanged status observations, a conflict, a changed base, or a delivery receipt that was not observed. After two failed fixes for the same defect, stop and reassess the cause. Never skip or weaken a test, raise a limit to pass, retry blindly, or call merged work done before its named boundary.
+Stop for a plan with an unanswered question from the anchor check, a broken premise, a failing check, missing evidence, an unresolved owner question, an unavailable required reviewer, CI that has not finished, five unchanged status observations, a conflict, a changed base, or a delivery receipt that was not observed. After two failed fixes for the same defect, stop and reassess the cause. Never skip or weaken a test, raise a limit to pass, retry blindly, or call merged work done before its named boundary.

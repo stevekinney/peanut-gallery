@@ -55,4 +55,6 @@ Anchor: abcdef1
 Boundary: merge
 ```
 
+`Anchor:` is the commit of the base branch the plan was researched against. Use the full hash in real drafts; the checker requires the commit to exist in the repository. Delivery diffs from it when the issue is claimed.
+
 The provisional key must be replaced in the issue body, relation fields and persisted write map before the issue is marked ready.

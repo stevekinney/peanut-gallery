@@ -24,7 +24,7 @@ Write the project, then its milestones, then the issues, then the dependency lin
 - search the tracker for an existing item with the same title in the same scope. A match you did not expect is an ambiguity: stop and ask, never adopt or overwrite it;
 - re-read an existing item immediately before editing it, and stop if it changed since you recorded it;
 - create every new issue in the backlog state;
-- read the item back after the write and compare it with the draft;
+- read the item back after the write and compare it with the draft, including its `Anchor:` line, which delivery depends on;
 - save the provisional-key-to-identifier map to a file in the `planning/` folder after each issue, so an interrupted run can resume without creating duplicates.
 
 ## After the identifiers exist

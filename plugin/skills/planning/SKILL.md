@@ -1,6 +1,6 @@
 ---
 name: planning
-description: Use to turn a brief, a project or a backlog item into issues an implementer can build without asking a question, to groom an issue before it is marked ready, or to file a defect or follow-up found in the current session. Checks each draft's acceptance criteria, verification and dependencies before it reaches the tracker.
+description: Use to turn a brief, a project or a backlog item into issues an implementer can build without asking a question, to question a plan or design until nothing in it is assumed, to groom an issue before it is marked ready, or to file a defect or follow-up found in the current session. Checks each draft's acceptance criteria, verification and dependencies before it reaches the tracker.
 ---
 
 # Planning
@@ -11,7 +11,7 @@ Script paths below are relative to this skill's directory (`${CLAUDE_SKILL_DIR}`
 
 ## Trigger
 
-Use for a new body of work, a single issue, grooming, dependency work, or decomposition. Run it again when acceptance, dependencies, or the code the draft cites change.
+Use for a new body of work, a single issue, grooming, dependency work, or decomposition, or when a person asks to be questioned or challenged on a plan before committing to it. Run it again when acceptance, dependencies, or the code the draft cites change.
 
 To schedule or execute issues that are already ready, use the `delivery` skill instead.
 
@@ -31,18 +31,29 @@ Search the tracker's open issues once for the literal evidence. A closed or broa
 
 Before drafting, read the owner's named sources and check which tools and sign-ins are available, without exposing credentials. Ask about deployment, credentials, identity, budgets and limits in at most four genuine questions, each with the consequence of every option.
 
-Write a short brief: problem, outcome, success signal, current behavior with path and symbol citations, constraints, and what is out of scope. Play it back to the owner. Then route every open question:
+Write a short brief: problem, outcome, success signal, current behavior with path and symbol citations, constraints, and what is out of scope. Play it back to the owner. Then question it until nothing in it is assumed.
 
-- **Settled by the code**: answer it from the repository.
-- **Reversible and local**: leave it with the implementer.
-- **Expensive to change**, such as an interface or a persisted format: record it as a decision the owner may overturn.
-- **Product, scope, priority or acceptance**: ask the owner, recommendation first, at most four questions in a round.
+### Question the brief
+
+Do not draft issues from a brief that still rests on assumptions. Follow [questioning the brief](references/questioning.md): look facts up in the code instead of asking; ask the owner's decisions in rounds, each round holding every question that can be answered now; give every question a recommended answer through the host's question tool (`AskUserQuestion` in Claude Code); and stop only when no remaining question could change what gets built and the owner has confirmed the list of decisions. A person can ask for this on its own, for a plan or design they already have.
 
 For a project, define its Brief, Current state, Decisions, Milestones, Constraints and Out of scope. Under Decisions, name each operation shared between issues with its fields and errors, the store that owns each record, and which component renders each artifact. Recheck dependent issues when a fix changes one of these.
 
 Draft the fewest independently deliverable issues, across the whole body of work in one pass. Preview every milestone, its issues and their dependencies together. Use the tracker's native dependency links, check for cycles, and put every project issue in a milestone. Before an interface issue cites a design row, finish the [design freeze and row audit](../design/SKILL.md#procedure).
 
-Each issue has these sections, in order: Brief; Current behavior; Acceptance criteria; Decisions; Out of scope; Constraints; an optional Approach for hard work; Files; Verification; Delivery boundary. Acceptance criteria are numbered and binary, and each names its check. A current-behavior claim names the path, the symbol, the anchor commit, and whether it was verified or assumed. A contract contains no placeholder and no step-by-step implementation instructions.
+Each issue has these sections, in order: Brief; Current behavior; Acceptance criteria; Decisions; Out of scope; Constraints; an optional Approach for hard work; Files; Verification; Delivery boundary. Acceptance criteria are numbered and binary, and each names its check. A current-behavior claim names the path, the symbol, and whether it was verified or assumed. A contract contains no placeholder and no step-by-step implementation instructions.
+
+### Record the anchor commit
+
+A plan describes the code as it stood on one commit. Record that commit, so whoever takes the work later can see exactly what changed since. Before researching, fetch the base branch and note its full commit hash:
+
+```sh
+git rev-parse origin/<base-branch>
+```
+
+Read the code at that commit, and write the hash as the first line of every issue's Current behavior section, as `Anchor: <full hash>`. A project records the same hash in its Current state. The anchor travels with the issue body into the tracker, so it is there when the work is claimed, in any session. If research continues after the base branch moves, either finish against the original commit or re-read what changed and move the anchor; never record a commit you did not read.
+
+The `delivery` skill uses the anchor when the issue is claimed: it diffs the anchor against the current base and asks you about any part of the plan the diff invalidates.
 
 Keep one Markdown draft per issue in a `planning/` folder at the project root, ignored by Git, in the [draft format](references/checker-format.md). Keep briefs and reviewer packets beside them.
 

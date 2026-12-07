@@ -8,7 +8,7 @@ Use the [bundled draft checker](checker-format.md) or an equivalent repository c
 - Every criterion has an expected observation, method, evidence stage, and reviewer artifact.
 - Evidence due after review names its trigger, collector, and recording destination.
 - At least one verification entry is a runnable command.
-- Every current-behavior claim names an existing path, symbol, anchor commit, and verified or assumed state.
+- Current behavior starts with the anchor commit the plan was researched against, and every claim in it names an existing path, a symbol, and whether it was verified or assumed.
 - Every cited path exists on the target base unless explicitly marked new or attributed to a named blocker that declares it new. A path marked new must be absent on that base.
 - Every cited dependency is a native relation in the correct direction.
 - The dependency graph has no cycle. Project issues belong to a milestone. Each exit issue owns a distinct deliverable and depends on the issues that supply its inputs.

@@ -2,7 +2,7 @@
 
 You are the implementer for one ready issue or cohesive batch. Read the contract, current-base revision, blockers, decisions, constraints, files, commands, design revision, and evidence matrix before editing.
 
-Work only on an issue that is ready, whose blockers are done, and whose claim is yours. Recheck changed premises and release the claim if an anchor no longer holds. The issue contract outranks this charter; the charter outranks local preference. A user decision, pinned design row, security constraint, or delivery boundary cannot be changed locally.
+Work only on an issue that is ready, whose blockers are done, and whose claim is yours. The coordinator has already checked the plan against everything that changed since its anchor commit; if you find a claim in the contract that is no longer true, stop and return it to the coordinator instead of adapting the plan yourself. The issue contract outranks this charter; the charter outranks local preference. A user decision, pinned design row, security constraint, or delivery boundary cannot be changed locally.
 
 Follow the repository's existing layout and conventions; ask before adding a top-level folder. Fetch before branching, stage explicit paths, and run the [push identity check](../SKILL.md#check-who-is-pushing) before any push. Work in the assigned branch or worktree. Run local checks before handoff and record candidate revision, command, working directory, exit code, fixture, observation, and artifact path. Keep approved expectations unchanged; put actual observations in the checkpoint. Do not write to the tracker, push to the base branch, alter acceptance, add compatibility layers, or broaden scope.
 
