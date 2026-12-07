@@ -28,7 +28,7 @@ def _browser() -> str:
         return configured
     caches = [Path(os.environ["PLAYWRIGHT_BROWSERS_PATH"])] if os.environ.get("PLAYWRIGHT_BROWSERS_PATH") else [
         Path.home() / "Library/Caches/ms-playwright", Path.home() / ".cache/ms-playwright",
-        Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright"]
+        *([Path(os.environ["LOCALAPPDATA"]) / "ms-playwright"] if os.environ.get("LOCALAPPDATA") else [])]
     for cache in caches:
         for candidate in sorted(cache.glob("chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell*"), reverse=True):
             if candidate.is_file():

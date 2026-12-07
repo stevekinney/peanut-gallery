@@ -16,7 +16,7 @@ The guard used to require three things that were never configurable: a check nam
 | Always squash | `merge.method`: `squash`, `merge` or `rebase` |
 | Bots listed in `.github/required-review-bots.json` | Bots listed in `.peanut-gallery.json` |
 
-To keep the old behavior exactly, commit this to the base branch as `.peanut-gallery.json`:
+To stay as close as possible to the old behavior, commit this to the base branch as `.peanut-gallery.json`:
 
 ```json
 {
@@ -34,7 +34,9 @@ To keep the old behavior exactly, commit this to the base branch as `.peanut-gal
 }
 ```
 
-If `.github/required-review-bots.json` exists on the base branch and `.peanut-gallery.json` does not, the guard refuses to run and tells you to move the list. This is deliberate: silently dropping a review requirement would be worse than stopping. Move the `requiredBots` list into `merge.requiredBots`, add the Codex entry above if you still want it, and delete the old file.
+Two differences remain. The old guard accepted `gate` only from GitHub Actions and only with a conclusion of success; the new one matches a required check by name from any app and also accepts neutral and skipped, as GitHub's own required checks do.
+
+If `.github/required-review-bots.json` exists on the base branch and `.peanut-gallery.json` does not, the guard refuses to run and tells you to move the list. This is deliberate: silently dropping a review requirement would be worse than stopping. Move the `requiredBots` list into `merge.requiredBots`, add the Codex entry above if you still want it, and delete the old file. Once `.peanut-gallery.json` exists the old file is ignored, so leaving it behind does nothing but mislead.
 
 The guard's refusal tags changed to match: `[check-missing]`, `[check-not-finished:<name>]`, `[check-not-successful:<name>]`, `[bot-missing:<id>]`, `[bot-malformed:<id>]`, `[bot-not-completed:<id>]` and `[bot-of-other-commit:<id>]`.
 
@@ -81,6 +83,7 @@ There are now two reviewer definitions, not three, and on both hosts they no lon
 
 - `typed-judgments.ts` takes its model from `models.<host>` in the configuration instead of a built-in model name. Its receipt has a `host` field where it had `provider`, and a specific `reason` when no answer was available.
 - `status.ts` reports `guard.method`, `guard.requiredChecks` and `guard.requiredBots` under `merge`, and uses the repository's default branch.
+- `install-reviewers.ts` accepts `--json` and `--missing-only` in either order, and its receipt text changed: it now reads "Installed …; 2 reviewer definitions are present in …".
 - `verify-layout.ts` now finds a browser on Linux and Windows as well as macOS. `PEANUT_GALLERY_CHROMIUM` still overrides the search.
 
 ## From 0.1.0

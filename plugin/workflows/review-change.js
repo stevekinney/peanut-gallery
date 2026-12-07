@@ -148,10 +148,15 @@ const dropped = checked
   .map(finding => ({ title: finding.title, reason: finding.check.reason }))
 
 const verdicts = completed.flatMap(entry => entry.review.verdicts)
+// A criterion the contract reviewer never mentioned is unreviewed, not met.
+const reviewed = contract ? contract.review.verdicts.map(verdict => verdict.criterion) : []
+const covers = (reported, criterion) => reported === criterion || reported.startsWith(criterion + ' ') || reported.startsWith(criterion + ':') || criterion.startsWith(reported + ' ') || criterion.startsWith(reported + ':')
+const unreviewed = contract ? packet.criteria.filter(criterion => !reviewed.some(reported => covers(reported, criterion))) : []
+for (const criterion of unreviewed) notVerified.push(`No verdict was returned for criterion ${criterion}.`)
 const blocking = verdicts.some(verdict => verdict.verdict === 'not met' || verdict.verdict === 'unverifiable')
 
 return {
-  advance: Boolean(contract) && !blocking && findings.length === 0 && unchecked.length === 0,
+  advance: Boolean(contract) && !blocking && unreviewed.length === 0 && findings.length === 0 && unchecked.length === 0,
   base: packet.base,
   head: packet.head,
   verdicts,

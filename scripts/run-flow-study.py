@@ -50,7 +50,7 @@ def ledger(args, reserve, charge=None):
 
 
 def agent_definition(name):
-    """Reviewers the recorded studies used may since have been retired from the plugin."""
+    """Return a reviewer's definition, falling back to the archive for one the plugin no longer ships."""
     path = ROOT / "plugin/agents" / (name + ".md")
     return path if path.is_file() else ROOT / "evaluations/retired-components" / (name + ".md")
 
@@ -184,13 +184,15 @@ def run(args):
         invocation.host = host or args.host
         if args.shipped_reviewers and name in ("readiness", "visual-read", "review", "verify-repair"):
             role = "junior-engineer" if name == "readiness" else "visual-reviewer" if name == "visual-read" else "stickler"
-            if args.host == "codex":
+            shipped = ROOT / "plugin/skills/setup/reviewers" / (role + ".toml")
+            if args.host == "codex" and shipped.is_file():
                 import tomllib
-                settings = tomllib.loads((ROOT / "plugin/skills/setup/reviewers" / (role + ".toml")).read_text())
-                model, effort = settings["model"], settings["model_reasoning_effort"]
+                settings = tomllib.loads(shipped.read_text())
+                # A shipped reviewer names no model: it runs on the trial's model.
+                model, effort = settings.get("model"), settings["model_reasoning_effort"]
             else:
                 settings = dict(line.split(": ", 1) for line in agent_definition(role).read_text().split("---")[1].splitlines() if ": " in line)
-                model, effort = settings["model"], settings["effort"]
+                model, effort = settings.get("model"), settings["effort"]
                 model = None if model == "inherit" else model
         row = invoke(invocation, workspace, name, prompt, write, model or args.model, effort or args.effort)
         row["host"] = invocation.host
