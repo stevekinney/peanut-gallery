@@ -8,6 +8,19 @@ The idea underneath it is simple: most rework comes from two gaps. The first is 
 
 It needs no tracker, no particular Git host and no configuration to start. Each piece that talks to an outside service says what it needs and what happens without it.
 
+## Why use it
+
+An agent that writes code will tell you it is finished. Peanut Gallery makes it show you instead. Four things change when it is installed:
+
+- **Fewer wrong builds.** A reviewer reads every plan as the person who has to build it and lists each choice that would change the result. Those questions get answered before any code is written, when an answer costs a sentence, not a rewrite.
+- **"Done" is checkable.** Every acceptance criterion is true or false and names the command or observation that settles it. A finished change comes with one evidence row per criterion, tied to an exact commit.
+- **Review that compares, not guesses.** The second reviewer has one question: does the change do what the contract says, no more and no less? It reports unmet criteria, claims the evidence does not support, and changes nobody asked for. Each finding is checked against the code before you see it.
+- **Merges that cannot skip a step.** A script, not a model, confirms the checks passed on the exact commit, every review thread is resolved and the branch is current, then merges only if nothing moved in between.
+
+It is also clear about what it does not do. It is not a bug finder or a linter; your CI and code-review tools keep those jobs. It is not a tracker; it writes to the one you have. Its merge guard and push check work with GitHub only. And it does not make an agent smarter: it makes what the agent did visible, so a person can decide.
+
+You do not have to adopt all of it. The `review` skill alone, run on a change you have already made, is useful in the first five minutes.
+
 ## What you get
 
 | Piece | What it is |
@@ -49,6 +62,18 @@ codex plugin add peanut-gallery@stevekinney
 Start a new chat in the project to use the skills. Codex plugins cannot ship agents, so the two reviewers are installed into the project as files: ask for the `setup` skill and say "install the reviewers." It copies `junior-engineer.toml` and `stickler.toml` into `.codex/agents/` and never overwrites a file that differs. Start a fresh trusted session afterwards, and commit the files if your team should have them.
 
 Run Codex reviewers from a read-only session, because Codex subagents inherit the parent session's sandbox.
+
+### A first run
+
+With the plugin installed, make a change the way you normally would and commit it. Then ask for a review and say what the change was for:
+
+```text
+/peanut-gallery:review The change should make the export button download a CSV of the filtered rows, and nothing else.
+```
+
+In Codex, ask for the review skill in words. The reply states whether the change can advance, gives a verdict for each thing you said it should do, lists verified findings, and says what it could not verify and why.
+
+When that is familiar, start one step earlier: give `/peanut-gallery:planning` a brief before you build, and it will produce the contract the review checks against. To see what the plugin can reach in your project, run `/peanut-gallery:setup status`.
 
 ### Requirements
 
