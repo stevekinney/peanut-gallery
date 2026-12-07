@@ -16,7 +16,8 @@ const remotePatterns = [
  * Confirm that a push from this checkout and a GitHub CLI write would act as the same account,
  * and that the account may push. Everything is read from the checkout and the signed-in tools.
  */
-export async function checkIdentity(run: Run, credentialActor: Actor, expectedLogin?: string) {
+export async function checkIdentity(run: Run, credentialActor: Actor, expectedLogin?: string,
+  environment: Record<string, string | undefined> = process.env) {
   const refuse = (message: string) => ({ code: 3, message });
   if (expectedLogin !== undefined && !login.test(expectedLogin)) return { code: 2, message: 'The expected login is not a GitHub login.' };
   const remote = run('git', ['remote', 'get-url', '--push', '--all', 'origin']);
@@ -38,7 +39,14 @@ export async function checkIdentity(run: Run, credentialActor: Actor, expectedLo
   let gitLogin: string;
   if (transport === 'ssh') {
     // GitHub greets an SSH key's account by name and then closes the session, so the exit status is nonzero.
-    const greeting = run('ssh', ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', 'git@github.com']);
+    // Probe with the SSH command Git itself would run, in Git's order of precedence, because that command can select the key.
+    const probe = ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', 'git@github.com'];
+    const configured = run('git', ['config', '--get', 'core.sshCommand']);
+    if (configured.status !== 0 && configured.status !== 1) return refuse('Could not read Git\'s core.sshCommand setting, so the pushing account cannot be established.');
+    const command = environment.GIT_SSH_COMMAND || (configured.status === 0 ? configured.stdout.trim() : '');
+    const greeting = command
+      ? run('sh', ['-c', command + ' "$@"', 'ssh', ...probe])
+      : run(environment.GIT_SSH || 'ssh', probe);
     const greeted = /^Hi ([^\s!]+)!/m.exec(greeting.stdout + '\n' + (greeting.stderr ?? ''))?.[1];
     if (!greeted) return refuse('Could not authenticate to github.com over SSH with the current key.');
     gitLogin = greeted.toLowerCase();

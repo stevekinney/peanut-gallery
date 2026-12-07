@@ -11,12 +11,19 @@ const script = resolve(plugin, 'skills/delivery/scripts/check-push-identity.ts')
 const { checkIdentity } = await import(pathToFileURL(script).href);
 
 async function probe(overrides: { cli?: string; git?: string; url?: string; extraHeader?: boolean; missing?: boolean;
-  expected?: string; push?: string; greeting?: string; signedOut?: boolean } = {}) {
+  expected?: string; push?: string; greeting?: string; signedOut?: boolean; sshCommand?: string;
+  environment?: Record<string, string | undefined>; wrapped?: string } = {}) {
   const calls: string[] = [];
   const actor = overrides.cli ?? 'human';
   const status = await checkIdentity((program: string, args: string[], input?: string) => {
     calls.push(program + ' ' + args.join(' '));
     if (args[0] === 'remote') return { status: 0, stdout: overrides.url ?? 'https://github.com/example/project.git\n' };
+    if (args[0] === 'config' && args.includes('core.sshCommand')) {
+      return overrides.sshCommand ? { status: 0, stdout: overrides.sshCommand + '\n' } : { status: 1, stdout: '' };
+    }
+    if (program !== 'ssh' && args.includes('git@github.com')) {
+      return { status: 1, stdout: '', stderr: 'Hi ' + (overrides.wrapped ?? actor) + '! You\'ve successfully authenticated.' };
+    }
     if (args[0] === 'config') return overrides.extraHeader ? { status: 0, stdout: 'private-header' } : { status: 1, stdout: '' };
     if (program === 'ssh') return { status: 1, stdout: '', stderr: overrides.greeting ?? 'Hi ' + (overrides.git ?? actor) + '! You\'ve successfully authenticated.' };
     if (program === 'gh' && args.includes('user')) return overrides.signedOut ? { status: 1, stdout: '' } : { status: 0, stdout: actor };
@@ -30,7 +37,7 @@ async function probe(overrides: { cli?: string; git?: string; url?: string; extr
   }, async (user: string, password: string) => {
     assert.equal(user, 'test'); assert.equal(password, 'test-token');
     return overrides.git ?? actor;
-  }, overrides.expected);
+  }, overrides.expected, overrides.environment ?? {});
   return { ...status, calls };
 }
 
@@ -93,4 +100,24 @@ test('the command needs no arguments or environment beyond the checkout and its 
   assert.match(mismatch.stdout, /push as other .* signed in as human/);
   env.TEST_ACTOR = 'other';
   assert.equal(run().status, 0);
+});
+
+test('probes SSH with the command Git would run, in Git\'s order of precedence', async () => {
+  const url = 'git@github.com:example/project.git';
+  const sshArguments = '-T -o BatchMode=yes -o ConnectTimeout=10 git@github.com';
+  const cases = [
+    { overrides: { sshCommand: 'ssh -i ~/.ssh/other' }, call: 'sh -c ssh -i ~/.ssh/other "$@" ssh ' + sshArguments },
+    { overrides: { environment: { GIT_SSH_COMMAND: 'ssh -i ~/.ssh/work', GIT_SSH: '/opt/wrapper' }, sshCommand: 'ssh -i ~/.ssh/other' },
+      call: 'sh -c ssh -i ~/.ssh/work "$@" ssh ' + sshArguments },
+    { overrides: { environment: { GIT_SSH: '/opt/wrapper' } }, call: '/opt/wrapper ' + sshArguments },
+  ];
+  for (const { overrides, call } of cases) {
+    // The default key belongs to the expected account; the configured command authenticates as someone else.
+    const result = await probe({ url, expected: 'human', wrapped: 'outsider', ...overrides });
+    assert.equal(result.code, 3, call + ' ' + result.message);
+    assert.match(result.message, /push as outsider/);
+    assert.ok(result.calls.includes(call), result.calls.join('\n'));
+    assert.ok(result.calls.every((made: string) => !made.startsWith('ssh ')));
+    assert.equal((await probe({ url, wrapped: 'human', ...overrides })).code, 0);
+  }
 });
