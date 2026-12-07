@@ -60,6 +60,27 @@ class OpenRouterStudyTests(unittest.TestCase):
             self.assertNotIn(row["id"], old[1])
             self.assertEqual(old[2][0][1], row["reason"] == "act")
 
+    def test_role_revision_resolves_paths_in_that_revision(self):
+        specification = importlib.util.spec_from_file_location("study_runner", SCRIPT)
+        runner = importlib.util.module_from_spec(specification)
+        specification.loader.exec_module(runner)
+        revision = "a" * 40
+        shown = []
+
+        # A revision from before components were retired: every component is still a skill or an agent there.
+        def exists(command, **_):
+            return subprocess.CompletedProcess(command, 1 if "retired-components" in command[-1] or "/agents/" in command[-1] else 0)
+
+        def show(command, **_):
+            shown.append(command[-1])
+            return b"historical definition"
+
+        with patch.object(runner.subprocess, "run", exists), patch.object(runner.subprocess, "check_output", show):
+            packets = runner.workflow_packets("workflow", None, revision)
+        self.assertTrue(shown)
+        self.assertTrue(all(path.startswith(revision + ":plugin/skills/") for path in shown), shown)
+        self.assertTrue(all(state.startswith("historical definition") for _, state, _ in packets))
+
     def test_replay_keeps_unavailable_confirmations_and_unknown_cost(self):
         output = subprocess.check_output(["node", str(ROOT / "scripts/score-workflow-screens.ts"),
                                           str(ROOT / "evaluations/pilots/workflow-screen-receipts.jsonl")], text=True)

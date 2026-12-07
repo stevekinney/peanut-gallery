@@ -70,14 +70,18 @@ def workflow_packets(split="workflow", screen=None, role_revision=None):
     for row in rows:
         state = row["packet"]
         if screen != "compact":
-            definition = ROOT / "plugin" / "skills" / row["component"] / "SKILL.md"
-            if not definition.exists():
-                definition = ROOT / "plugin" / "agents" / (row["component"] + ".md")
-            if not definition.exists():
-                # The recorded study covers components that were later renamed or removed.
-                definition = ROOT / "evaluations" / "retired-components" / (row["component"] + ".md")
-            instructions = (subprocess.check_output(["git", "show", f"{role_revision}:{definition.relative_to(ROOT)}"],
-                                                    cwd=ROOT).decode() if role_revision else definition.read_text())
+            # The recorded study covers components that were later renamed or removed, so try each place one has lived.
+            candidates = [f"plugin/skills/{row['component']}/SKILL.md", f"plugin/agents/{row['component']}.md",
+                          f"evaluations/retired-components/{row['component']}.md"]
+            if role_revision:
+                # Resolve against the requested revision, where the files of this worktree may not exist.
+                present = [path for path in candidates if subprocess.run(
+                    ["git", "cat-file", "-e", f"{role_revision}:{path}"], cwd=ROOT, stderr=subprocess.DEVNULL).returncode == 0]
+                if not present:
+                    raise FileNotFoundError(f"{row['component']} has no definition at {role_revision}")
+                instructions = subprocess.check_output(["git", "show", f"{role_revision}:{present[0]}"], cwd=ROOT).decode()
+            else:
+                instructions = next(ROOT / path for path in candidates if (ROOT / path).exists()).read_text()
             state = instructions + "\n\n" + state
         question = NEXT_ACTION_QUESTION if screen in ("focused", "compact") else ADVISORY_QUESTION
         packets.append((row["id"], state, [(question, row["reason"] == "act")]))
