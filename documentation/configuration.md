@@ -122,7 +122,7 @@ The small model each host uses for two things: the advisory yes-or-no questions 
 | --- | --- | --- |
 | `models.claude.model` | `haiku` | A Claude Code model alias or full model name |
 | `models.claude.effort` | `low` | Reasoning effort |
-| `models.codex.model` | none | A Codex model name. When omitted, Codex uses the session's configured model |
+| `models.codex.model` | none | A Codex model name. When omitted, Codex loads your own configuration and uses the model and provider set there; when set, the judgment runs without your configuration |
 | `models.codex.effort` | `low` | Reasoning effort |
 
 These do not affect the reviewers, which use the session's model on both hosts.

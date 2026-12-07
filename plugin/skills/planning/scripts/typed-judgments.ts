@@ -97,7 +97,9 @@ function askHost(host: Host, { model, effort }: BoundedModel, batch: Batch, keys
       writeFileSync(schemaFile, schema);
       const result = spawnSync('codex', ['exec', ...(model ? ['--model', model] : []), '-c', `model_reasoning_effort=${JSON.stringify(effort)}`,
         '-c', 'web_search="disabled"', '--disable', 'shell_tool', '--disable', 'hooks', '--disable', 'plugins',
-        '--disable', 'multi_agent', '--sandbox', 'read-only', '--ephemeral', '--ignore-user-config',
+        '--disable', 'multi_agent', '--sandbox', 'read-only', '--ephemeral',
+        // The user's configuration is where Codex keeps its model and provider, so it is skipped only when a model is named here.
+        ...(model ? ['--ignore-user-config'] : ['-c', 'mcp_servers={}']),
         '--skip-git-repo-check', '--output-schema', schemaFile, '--output-last-message', outputFile, '-'], options);
       failed(result);
       resolvedModel = /^model: (\S+)$/mu.exec(result.stderr)?.[1];

@@ -74,6 +74,8 @@ test('each host gets its own credentials, the default model setting and low effo
       assert.equal(result.receipt.resolvedModel, 'claude-haiku-example');
     } else {
       assert.ok(!call.args.includes('--model'));
+      // With no model named, the user's configuration must load, because that is where Codex keeps its model and provider.
+      assert.ok(!call.args.includes('--ignore-user-config'));
       assert.ok(call.args.includes('model_reasoning_effort="low"'));
       assert.ok(call.args.every((argument: string) => !argument.startsWith('model_provider')));
       assert.deepEqual(call.hostKeys, ['OPENAI_API_KEY']);
@@ -95,6 +97,7 @@ test('a project pins its own model and effort', () => {
   assert.equal(codex.status, 0, codex.stderr);
   assert.equal(codex.calls[0].args[codex.calls[0].args.indexOf('--model') + 1], 'pinned-two');
   assert.ok(codex.calls[0].args.includes('model_reasoning_effort="high"'));
+  assert.ok(codex.calls[0].args.includes('--ignore-user-config'));
   assert.equal(run(['--host', 'codex'], batch, {}, undefined, undefined, undefined, { models: { codex: { effort: 3 } } }).status, 2);
 });
 

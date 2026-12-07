@@ -134,7 +134,8 @@ const contract = reviews[0]
 const notVerified = completed.flatMap(entry => entry.review.notVerified)
 if (!contract) notVerified.push('The contract review did not run: the peanut-gallery:stickler reviewer was unavailable or failed. No other model was substituted.')
 if (packet.interfaceChanged && !packet.loupeAvailable) notVerified.push('The interface was not visually verified: the loupe plugin is not installed.')
-if (packet.interfaceChanged && packet.loupeAvailable && !reviews[1]) notVerified.push('The interface review did not complete.')
+const interfaceIncomplete = packet.interfaceChanged && packet.loupeAvailable && !reviews[1]
+if (interfaceIncomplete) notVerified.push('The interface review did not complete.')
 
 const checked = completed.flatMap(entry => entry.findings)
 const unchecked = checked.filter(finding => !finding.check)
@@ -156,7 +157,7 @@ for (const criterion of unreviewed) notVerified.push(`No verdict was returned fo
 const blocking = verdicts.some(verdict => verdict.verdict === 'not met' || verdict.verdict === 'unverifiable')
 
 return {
-  advance: Boolean(contract) && !blocking && unreviewed.length === 0 && findings.length === 0 && unchecked.length === 0,
+  advance: Boolean(contract) && !interfaceIncomplete && !blocking && unreviewed.length === 0 && findings.length === 0 && unchecked.length === 0,
   base: packet.base,
   head: packet.head,
   verdicts,
