@@ -30,8 +30,8 @@ const withBot = { merge: { requiredBots: [reviewBot] } };
 const marker = (commit = head, status = 'completed') =>
   `<!-- example-review:v1 {"code_review":{"commit_sha":"${commit}","status":"${status}"}} -->`;
 const comment = (body = marker(), login = bot, __typename = "Bot") => ({ author: { login, __typename }, body });
-const check = (id = 2, conclusion: string | null = 'success', status = 'completed', name = 'gate') =>
-  ({ id, name, head_sha: head, status, conclusion });
+const check = (id = 2, conclusion: string | null = 'success', status = 'completed', name = 'gate', provider?: number) =>
+  ({ id, name, head_sha: head, status, conclusion, ...(provider === undefined ? {} : { app: { id: provider } }) });
 
 function scenario(options: {
   behind?: number | null;
@@ -165,6 +165,7 @@ const refusals: [string, Parameters<typeof scenario>[0], number, RegExp][] = [
   ['partial GraphQL response', { graphError: true }, 4, /GraphQL/],
   ['absent ancestry', { behind: null }, 4, /behind_by/],
   ['no CI', { checks: [[]] }, 3, /check-missing/],
+  ['failure hidden by another provider', { checks: [[check(1, 'failure', 'completed', 'gate', 1), check(2, 'success', 'completed', 'gate', 2)]] }, 3, /check-not-successful:gate/],
   ['failure on newer CI', { checks: [[check(1)], [check(2, 'failure')]] }, 3, /check-not-successful:gate/],
   ['wrong head on newer review', { configuration: withBot, comments: [comment(), comment(marker(base))] }, 3, /bot-of-other-commit:example/],
   ['review in progress', { configuration: withBot, comments: [comment(marker(head, 'running'))] }, 3, /bot-not-completed:example/],

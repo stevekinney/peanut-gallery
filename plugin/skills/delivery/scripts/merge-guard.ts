@@ -105,19 +105,23 @@ function checkProblems(runner: Runner, repository: string, head: string, require
     assert.ok(typeof check.id === 'number' && Number.isSafeInteger(check.id), 'Invalid check run ID');
     assert.ok(typeof check.name === 'string' && check.name, 'Invalid check run name');
     if (check.head_sha !== head) continue;
-    const newest = latest.get(check.name);
-    if (!newest || check.id > Number(newest.id)) latest.set(check.name, check);
+    // Two providers may publish the same name. Only a rerun by the same provider replaces an earlier result.
+    const provider = check.app === null || check.app === undefined ? '' : String(object(check.app).id ?? '');
+    const key = provider + '\n' + check.name;
+    const newest = latest.get(key);
+    if (!newest || check.id > Number(newest.id)) latest.set(key, check);
   }
+  const named = new Map<string, Record<string, unknown>[]>();
+  for (const check of latest.values()) named.set(String(check.name), [...(named.get(String(check.name)) ?? []), check]);
   if (!required && latest.size === 0) {
     return ['[check-missing] No check has run on this head. Resolve conflicts and trigger the required workflow for this head.'];
   }
-  return (required ?? [...latest.keys()].sort()).map(name => {
-    const check = latest.get(name);
+  return [...new Set((required ?? [...named.keys()].sort()).flatMap(name => (named.get(name) ?? [undefined]).map(check => {
     if (!check) return `[check-missing:${name}] No ${name} check on this head. Resolve conflicts and trigger the required workflow for this head.`;
     if (check.status !== 'completed') return `[check-not-finished:${name}] The latest ${name} check is ${String(check.status)}. Wait for its terminal result.`;
     if (!passing.has(String(check.conclusion))) return `[check-not-successful:${name}] The latest ${name} check concluded ${String(check.conclusion)}. Inspect the failed job, correct its cause and rerun the checks.`;
     return undefined;
-  }).filter((problem): problem is string => Boolean(problem));
+  })).filter((problem): problem is string => Boolean(problem)))];
 }
 
 function requiredBotProblem(comments: Record<string, unknown>[], head: string, bot: RequiredBot) {
