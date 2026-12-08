@@ -2,6 +2,10 @@
 
 After updating the plugin, run the setup skill's upgrade mode in each project that used an earlier version: `/peanut-gallery:setup upgrade` in Claude Code, or ask for the setup skill's upgrade in Codex. It offers to keep the merge requirements the old guard had, replaces Codex reviewer files that are unedited copies of an earlier version, and reports the renamed skills, scripts and variables your project still mentions. It asks before changing anything a project has edited. The sections below describe each change, for doing the same by hand.
 
+## To 0.16.1
+
+Nothing breaks. The setup skill's upgrade mode now also looks for the plugin's old marketplace ID, `peanut-gallery@lostgradient`, in a project's `.claude/settings.json` and `.codex/config.toml`, where it enables nothing since the marketplace was renamed.
+
 ## To 0.16.0
 
 Nothing breaks. `setup` gains the upgrade mode above; `install-reviewers.ts` gains `--upgrade`; and `status.ts` adds a `leftovers` field to its output, which automation that compares the whole output must allow for.
