@@ -279,7 +279,7 @@ In Codex, one command refreshes the catalog and updates the installed plugin.
 codex plugin marketplace upgrade stevekinney
 ```
 
-Open a fresh session afterward on either host. In Codex, also re-run the setup skill's reviewer install in each project, so the project's reviewer definitions match the new version.
+Open a fresh session afterward on either host. In Codex, a project keeps the reviewer definitions it installed. The installer never overwrites a definition that differs from the new one, so to take the new definitions, follow [If you installed the Codex reviewers](documentation/upgrading.md#if-you-installed-the-codex-reviewers) in the upgrade guide.
 
 Version 0.14.0 changes names and defaults. In short: the `codex` skill is now `second-opinion`; the `visual-reviewer` agent and the bundled design rules are gone in favor of Loupe; the merge guard no longer requires a Codex review or a check named `gate` unless you configure them; and `.github/required-review-bots.json` is replaced by `.peanut-gallery.json`. The [upgrade guide](documentation/upgrading.md) lists every change and what to do about it.
 
