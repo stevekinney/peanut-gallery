@@ -147,10 +147,6 @@ try {
     execFileSync(process.execPath, ['--test', join(repository, 'tests/typed-judgments.test.ts')], {
       cwd: project, env: { ...env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
     });
-    execFileSync('python3', ['-B', join(repository, 'tests/test_layout_verifier.py')], {
-      cwd: project, env: { ...process.env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
-    });
-    console.log(host + ' passed the layout regression matrix from ' + installed);
   }
   const prompt = run('codex', 'debug', 'prompt-input');
   for (const skill of skills) assert.ok(prompt.includes('peanut-gallery:' + skill + ':'), 'Missing Codex skill: ' + skill);

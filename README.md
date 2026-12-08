@@ -84,7 +84,6 @@ When that is familiar, start one step earlier: give `/peanut-gallery:planning` a
 | Git | the draft checker, the push identity check |
 | A signed-in GitHub CLI (`gh`) | the merge guard, the push identity check, merge status. Only GitHub is supported for these three |
 | A tracker connection | reading and writing issues. Any tracker the session can reach works; without one, planning produces local drafts |
-| Chromium or Chrome | the one bundled layout measurement |
 | The [Loupe](https://github.com/stevekinney/loupe) plugin | recommended for interface work; see [Use with Loupe](#use-with-loupe) |
 
 ## How the process fits together
@@ -142,7 +141,7 @@ Planning also has a short path for filing a defect or follow-up found in the cur
 
 Use this when work will implement an agreed design: a board, a mock or a prototype. It turns the design into **design rows**, one per obligation, quoting the design's copy exactly and covering every promised state, not only the populated screen. A second reader audits the rows against the design until no region is uncovered. The design is then pinned to an exact commit, and every row becomes an acceptance criterion in exactly one issue.
 
-This skill deliberately holds no interface rules. What makes an interface correct belongs to Loupe and to your project's own rules. It bundles one measurement, `verify-layout.ts`, for label-and-value rows that wrap badly at narrow widths.
+This skill deliberately holds no interface rules. What makes an interface correct belongs to Loupe and to your project's own rules. Label-and-value rows that wrap badly at narrow widths are measured by Loupe too.
 
 ### review
 
@@ -242,7 +241,6 @@ The scripts are TypeScript files that Node.js 24 runs directly, with no build st
 | `plan-batch.ts` | delivery | Schedules issues from their dependencies and file overlap |
 | `check-push-identity.ts` | delivery | Confirms which GitHub account a push will use |
 | `merge-guard.ts` | delivery | Checks every merge condition, then merges |
-| `verify-layout.ts` | design | Measures label and prose wrapping in a headless browser |
 | `check-repair.ts` | interface-evidence | Checks an interface repair receipt against its plan |
 | `check-replay.ts` | retrospective | Checks that a replay distinguishes a fix from the failures |
 | `status.ts` | setup | Reports the effective configuration and merge requirements |
