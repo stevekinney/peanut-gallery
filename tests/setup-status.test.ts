@@ -54,7 +54,9 @@ console.log(JSON.stringify(responses[route]));
     return JSON.parse(result.stdout);
   }
 
-  const { configuration, ...defaults } = run();
+  const { configuration, leftovers, ...defaults } = run();
+  assert.deepEqual(leftovers, { configurationFile: false, legacyBotsFile: false, codexReviewers: {
+    current: { 'junior-engineer.toml': 'missing', 'stickler.toml': 'missing' }, retired: { 'visual-reviewer.toml': 'missing' } } });
   assert.deepEqual(defaults, {
     boundedModels: { claude: { model: 'haiku', effort: 'low' }, codex: { effort: 'low' } },
     merge: { state: 'no-github-repository-specified' },

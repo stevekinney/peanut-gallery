@@ -166,7 +166,7 @@ Prints the effective configuration and, for a GitHub repository, what a merge re
 node scripts/status.ts [owner/repository]
 ```
 
-Run it from the project. Output is JSON: `configuration` (the effective settings, or the error and offending key when the file is invalid), `boundedModels`, and under `merge` the base branch, the guard's method, required checks and required bots, and GitHub's own branch rules where they can be read. A value GitHub would not return is reported as unverified rather than guessed. Without an argument, the merge section says no repository was given.
+Run it from the project. Output is JSON: `leftovers` (whether the project has a configuration file or a legacy bots file, and whether each Codex reviewer file is `missing`, `current`, an `earlier-version` or `customized`), `configuration` (the effective settings, or the error and offending key when the file is invalid), `boundedModels`, and under `merge` the base branch, the guard's method, required checks and required bots, and GitHub's own branch rules where they can be read. A value GitHub would not return is reported as unverified rather than guessed. Without an argument, the merge section says no repository was given.
 
 It always exits 0 when the arguments are valid, and 2 otherwise.
 
@@ -175,9 +175,9 @@ It always exits 0 when the arguments are valid, and 2 otherwise.
 Copies the two reviewer definitions into a project for Codex.
 
 ```sh
-node scripts/install-reviewers.ts [--json] [--missing-only] <absolute-project-root>
+node scripts/install-reviewers.ts [--json] [--missing-only | --upgrade] <absolute-project-root>
 ```
 
-It writes `junior-engineer.toml` and `stickler.toml` to `.codex/agents/` under the given root, which must be the top of a Git worktree. It never overwrites a file that differs from the bundled one: by default it stops before writing anything and names the file; with `--missing-only` it adds the files that are absent and reports the differing ones as preserved. It refuses symbolic links. `--json` prints `{"exitCode": …, "output": "…"}`.
+It writes `junior-engineer.toml` and `stickler.toml` to `.codex/agents/` under the given root, which must be the top of a Git worktree. It never overwrites a file that differs from the bundled one: by default it stops before writing anything and names the file; with `--missing-only` it adds the files that are absent and reports the differing ones as preserved. With `--upgrade` it also replaces a file that is byte-for-byte a definition an earlier version shipped, removes the retired `visual-reviewer.toml` on the same condition, and reports every other differing file as preserved. It refuses symbolic links. `--json` prints `{"exitCode": …, "output": "…"}`.
 
 Exit 0 means the definitions are in place; exit 1 means it refused, with the reason.

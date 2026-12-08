@@ -125,7 +125,8 @@ try {
   compareInstalled(codex.installedPath);
   for (const [host, installed] of [['Claude Code', claude.installPath], ['Codex', codex.installedPath]]) {
     const status = JSON.parse(run(process.execPath, join(installed, 'skills/setup/scripts/status.ts')));
-    const { configuration, ...summary } = status;
+    const { configuration, leftovers, ...summary } = status;
+    assert.equal(leftovers.configurationFile, false);
     assert.equal(configuration.merge.method, 'squash');
     assert.deepEqual(summary, {
       boundedModels: { claude: { model: 'haiku', effort: 'low' }, codex: { effort: 'low' } },

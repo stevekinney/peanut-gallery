@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { loadBaseConfiguration } from '../../delivery/scripts/merge-guard.ts';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { loadConfiguration, projectRoot } from './project-configuration.ts';
+import { reviewerStates } from './reviewer-definitions.ts';
 
 const [repository, ...extra] = process.argv.slice(2);
 if (extra.length || (repository !== undefined && !/^[\w-]+\/[\w.-]+$/u.test(repository))) {
@@ -84,7 +87,17 @@ const local = observe(() => {
   try { return loadConfiguration(projectRoot()); }
   catch (error) { invalid = error instanceof Error ? error.message : String(error); throw error; }
 });
+// What an earlier version left in this checkout, for the setup skill's upgrade mode. Read from files only.
+const leftovers = observe(() => {
+  const root = projectRoot();
+  return {
+    configurationFile: existsSync(join(root, '.peanut-gallery.json')),
+    legacyBotsFile: existsSync(join(root, '.github', 'required-review-bots.json')),
+    codexReviewers: reviewerStates(root),
+  };
+});
 console.log(JSON.stringify({
+  leftovers: leftovers.state === 'observed' ? leftovers.value : { state: 'unverified' },
   configuration: local.state === 'observed' ? local.value : { state: 'invalid', error: invalid },
   boundedModels: local.state === 'observed' ? local.value.models : { state: 'unverified' },
   merge: repository

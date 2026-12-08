@@ -1,5 +1,11 @@
 # Upgrading
 
+After updating the plugin, run the setup skill's upgrade mode in each project that used an earlier version: `/peanut-gallery:setup upgrade` in Claude Code, or ask for the setup skill's upgrade in Codex. It offers to keep the merge requirements the old guard had, replaces Codex reviewer files that are unedited copies of an earlier version, and reports the renamed skills, scripts and variables your project still mentions. It asks before changing anything a project has edited. The sections below describe each change, for doing the same by hand.
+
+## To 0.16.0
+
+Nothing breaks. `setup` gains the upgrade mode above; `install-reviewers.ts` gains `--upgrade`; and `status.ts` adds a `leftovers` field to its output, which automation that compares the whole output must allow for.
+
 ## To 0.15.0
 
 `verify-layout.ts` is removed from the `design` skill. Loupe 0.8.0 measures the same two layouts on the rendered page: a label that breaks in the middle of a word (UI-274) and a column so narrow it holds one word a line (UI-275). Both are in Loupe's `type` area.
@@ -86,7 +92,7 @@ Install Loupe alongside Peanut Gallery. In a Codex project, delete `.codex/agent
 
 ### If you installed the Codex reviewers
 
-There are now two reviewer definitions, not three, and on both hosts they no longer name a model: they use the session's model at a set reasoning effort. In Claude Code they previously asked for Opus. Running the installer again reports your existing files as differing and leaves them alone. To take the new definitions, delete `.codex/agents/junior-engineer.toml` and `.codex/agents/stickler.toml`, then run the installer.
+There are now two reviewer definitions, not three, and on both hosts they no longer name a model: they use the session's model at a set reasoning effort. In Claude Code they previously asked for Opus. Running the installer again reports your existing files as differing and leaves them alone. To take the new definitions, run the installer with `--upgrade`, which replaces the files an earlier version installed if you never edited them and removes `visual-reviewer.toml` on the same condition. For a file you did edit, delete it and run the installer again.
 
 ### If you call the scripts from your own automation
 
