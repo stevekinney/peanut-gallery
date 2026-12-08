@@ -130,5 +130,5 @@ These do not affect the reviewers, which use the session's model on both hosts.
 ## What is not configured here
 
 - **Credentials**: the scripts use the sign-ins you already have. GitHub access goes through the GitHub CLI. Model calls go through the host's own command-line tool. The optional Linear adapter reads `LINEAR_API_KEY` from the environment for that one command.
-- **The browser**: no script here starts a browser. Loupe captures pages with the project's own Playwright.
+- **The browser**: no script in the plugin starts a browser. Loupe captures pages with the project's own Playwright.
 - **Interface rules**: these belong to Loupe and to your project's own `ui.rules.md`.

@@ -61,7 +61,7 @@ Confirm every row maps to exactly one issue or one recorded deferral, every issu
 
 ### Label and value wrapping
 
-Wrapped label-and-value rows are easy to miss in a screenshot: a label split in the middle of a word, or prose squeezed to one word per line in a narrow column. Loupe measures both on the rendered page, as rules UI-274 and UI-275 in its `type` area. When a design row covers such a layout, name the `type` area in the row's check, so the [interface-evidence skill](../interface-evidence/SKILL.md) passes it to Loupe's `ui-verify` capture as `--category type` at the row's widths and themes. This needs Loupe 0.8.0 or later. Without it, the row stays unverified unless the project's own browser tests measure the wrapping.
+Wrapped label-and-value rows are easy to miss in a screenshot: a label split in the middle of a word, or prose squeezed to one word per line in a narrow column. Loupe measures both on the rendered page, as rules UI-274 and UI-275 in its `type` area. When a design row covers such a layout, name the `type` area in the row's check. When evidence is collected under the [interface-evidence skill](../interface-evidence/SKILL.md), run Loupe's `ui-verify` capture for that row with `--category type` at the row's widths and themes; nothing adds the flag for you. This needs Loupe 0.8.0 or later. Without it, the row stays unverified unless the project's own browser tests measure the wrapping.
 
 ## Stop
 

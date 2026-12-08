@@ -5,7 +5,7 @@
 `verify-layout.ts` is removed from the `design` skill. Loupe 0.8.0 measures the same two layouts on the rendered page: a label that breaks in the middle of a word (UI-274) and a column so narrow it holds one word a line (UI-275). Both are in Loupe's `type` area.
 
 - Update Loupe to 0.8.0 or later, then capture the page with Loupe's `ui-verify` and `--category type`. Loupe finds the labels itself, so the `--row`, `--label` and `--prose` selectors and the `data-layout-*` attributes are no longer needed.
-- Remove any call to `verify-layout.ts` from your own automation. The `PEANUT_GALLERY_CHROMIUM` environment variable is no longer read.
+- Remove any call to `verify-layout.ts` from your own automation. The plugin no longer reads the `PEANUT_GALLERY_CHROMIUM` environment variable.
 - The script's copy-control check (`--copy-button` and `--copy-value`) has no replacement. Cover a copy control with your project's own browser test.
 - Without Loupe, a design row about wrapping is reported as unverified unless your project's own browser tests measure it.
 
