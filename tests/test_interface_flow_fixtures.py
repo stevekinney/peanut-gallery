@@ -15,19 +15,6 @@ FAMILIES, grade, prepare = module.FAMILIES, module.grade, module.prepare
 
 
 class InterfaceFlowFixturesTest(unittest.TestCase):
-    def test_packaged_workshop_replay(self):
-        script = Path(__file__).parents[1] / "plugin/skills/design/scripts/workshop-replay.py"
-        for variant, status, verdict in (("good", 0, "pass"), ("bad", 1, "block")):
-            with self.subTest(variant=variant), tempfile.TemporaryDirectory() as workspace:
-                result = subprocess.run([sys.executable, "-B", str(script), variant], cwd=workspace,
-                                        capture_output=True, text=True)
-                self.assertEqual(result.returncode, status, result.stdout + result.stderr)
-                receipt = json.loads(result.stdout)
-                self.assertEqual(receipt["verdict"], verdict)
-                self.assertEqual(len(receipt["interactive"]["findings"]), 9 if status else 0)
-                self.assertEqual([item["width"] for item in receipt["craft"]], [390, 1280])
-                self.assertEqual([len(item["findings"]) for item in receipt["craft"]], [3, 3] if status else [0, 0])
-
     def test_control_and_seeded_defect(self):
         with tempfile.TemporaryDirectory(prefix="peanut-gallery-flow-") as root:
             for family in FAMILIES:

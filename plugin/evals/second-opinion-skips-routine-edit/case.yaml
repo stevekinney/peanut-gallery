@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: second-opinion-skips-routine-edit
+description: The second-opinion skill does not load for this request.
+tags: [routing, second-opinion]
+runs: 1
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: "Rename the variable cfg to configuration in src/server.ts."
+graders:
+  - name: second-opinion-skill-not-loaded
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?second-opinion"'
+    min: 0
+    max: 0

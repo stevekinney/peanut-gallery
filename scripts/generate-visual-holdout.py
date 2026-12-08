@@ -41,7 +41,7 @@ BUTTON_TRANSFER = BUTTON.replace("Monthly statement", "Archive export").replace(
 def capture(folder: Path, name: str, html: str, bad: bool, kind: str, expected: str) -> dict:
     page = folder / (name + ".html")
     page.write_text(html.replace("MODE", "bad" if bad else "good").replace("--bar:VAR", "--bar:248px" if bad else "--bar:430px"))
-    browser = runpy.run_path(str(ROOT / "plugin/skills/design/scripts/fixture_browser.py"))
+    browser = runpy.run_path(str(ROOT / "scripts/fixture_browser.py"))
     port = browser["_free_port"]()
     with tempfile.TemporaryDirectory(prefix="visual-holdout-profile-") as profile:
         process = subprocess.Popen([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars",

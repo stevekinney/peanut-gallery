@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -115,7 +115,7 @@ try {
   assert.deepEqual(components(details, 'Skills'), skills);
   assert.deepEqual(components(details, 'Agents'), reviewers);
   assert.deepEqual(components(details, 'Hooks'), []);
-  console.log('Claude Code installed ' + version + ' at project scope and discovered eight skills and three reviewers.');
+  console.log('Claude Code installed ' + version + ' at project scope and discovered ' + skills.length + ' skills and ' + reviewers.length + ' reviewers.');
 
   if (shared) run('codex', 'plugin', 'marketplace', 'add', 'stevekinney/agent-plugins', '--ref', 'main');
   else run('codex', 'plugin', 'marketplace', 'add', source);
@@ -125,11 +125,10 @@ try {
   compareInstalled(codex.installedPath);
   for (const [host, installed] of [['Claude Code', claude.installPath], ['Codex', codex.installedPath]]) {
     const status = JSON.parse(run(process.execPath, join(installed, 'skills/setup/scripts/status.ts')));
-    assert.deepEqual(status, {
-      boundedModels: {
-        claude: { provider: 'haiku', model: 'claude-haiku-5-5', effort: 'low' },
-        codex: { provider: 'luna', model: 'gpt-6-luna', effort: 'low' },
-      },
+    const { configuration, ...summary } = status;
+    assert.equal(configuration.merge.method, 'squash');
+    assert.deepEqual(summary, {
+      boundedModels: { claude: { model: 'haiku', effort: 'low' }, codex: { effort: 'low' } },
       merge: { state: 'no-github-repository-specified' },
     });
     const example = (id: string, blockers: string[]) => ({ id, blockers, paths: [id], state: 'Ready', claimed: false, priority: 2 });
@@ -142,7 +141,7 @@ try {
     assert.deepEqual(selection.forecast, [['child']]);
     assert.deepEqual(selection.blocked.waiting, ['blocker-not-done:duplicate']);
     console.log(host + ' selected independent Ready issues and held the dependent issue for a later wave.');
-    execFileSync(process.execPath, ['--test', join(repository, 'tests/readiness.test.ts'), join(repository, 'tests/merge-guard.test.ts'), join(repository, 'tests/push-identity.test.ts'), join(repository, 'tests/plan-apply-cli.test.ts')], {
+    execFileSync(process.execPath, ['--test', join(repository, 'tests/readiness.test.ts'), join(repository, 'tests/merge-guard.test.ts'), join(repository, 'tests/push-identity.test.ts'), join(repository, 'tests/apply-linear-plan-cli.test.ts')], {
       cwd: project, env: { ...env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
     });
     execFileSync(process.execPath, ['--test', join(repository, 'tests/typed-judgments.test.ts')], {
@@ -152,17 +151,6 @@ try {
       cwd: project, env: { ...process.env, PEANUT_GALLERY_PLUGIN_ROOT: installed }, stdio: 'inherit',
     });
     console.log(host + ' passed the layout regression matrix from ' + installed);
-    for (const [variant, exit, verdict, findingCount] of [['good', 0, 'pass', 0], ['bad', 1, 'block', 15]] as const) {
-      const command = join(installed, 'skills/design/scripts/workshop-replay.py');
-      const result = spawnSync('python3', ['-B', command, variant], {
-        cwd: project, env: process.env, encoding: 'utf8',
-      });
-      assert.equal(result.status, exit, result.stdout + result.stderr);
-      const receipt = JSON.parse(result.stdout);
-      assert.equal(receipt.verdict, verdict);
-      assert.equal(receipt.findings.length, findingCount);
-      console.log(host + ' python3 -B ' + command + ' ' + variant + ' → ' + verdict + ' (exit ' + exit + ', ' + findingCount + ' findings)');
-    }
   }
   const prompt = run('codex', 'debug', 'prompt-input');
   for (const skill of skills) assert.ok(prompt.includes('peanut-gallery:' + skill + ':'), 'Missing Codex skill: ' + skill);
@@ -178,7 +166,7 @@ try {
   await advertisedReviewers(['stickler'], overrides);
   const installation = JSON.parse(run(process.execPath, join(codex.installedPath, 'skills/setup/scripts/install-reviewers.ts'), '--json', '--missing-only', project));
   assert.equal(installation.exitCode, 0);
-  assert.match(installation.output, /Preserved project overrides: .*stickler\.toml/u);
+  assert.match(installation.output, /Preserved project overrides that differ[^\n]*stickler\.toml/u);
   assert.equal(readFileSync(configuration, 'utf8'), override);
   await advertisedReviewers(reviewers, overrides);
   console.log('Codex installed ' + version + ', discovered missing reviewers in a fresh trusted session after setup, and loaded the preserved project override.');

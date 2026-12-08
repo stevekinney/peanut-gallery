@@ -7,6 +7,7 @@ import {
 } from "./readiness-markdown.ts";
 import type {
   Finding,
+  LabelGroups,
   ProjectDraft,
   Repository,
   TicketDraft,
@@ -16,52 +17,37 @@ import {
   criteria,
   currentBehaviorFindings,
   requiredSections,
-  riskValues,
   stages,
-  typeValues,
 } from "./readiness.ts";
 
 export function issueFindings(
   draft: TicketDraft,
   repository: Repository,
   issuePrefixes: ReadonlySet<string>,
+  labelGroups: LabelGroups = {},
 ): Finding[] {
   const findings: Finding[] = [];
   const add = (rule: string, message: string) =>
     findings.push({ rule, file: draft.file, message });
   currentBehaviorFindings(draft, add);
+  // A label written Group/value belongs to that group. The project decides which groups a Ready issue needs.
   const groups = new Map<string, string[]>();
   for (const label of draft.header.labels) {
-    const [group, ...rest] = label.split("/");
-    const value = rest.join("/");
-    groups.set(group!, [...(groups.get(group!) ?? []), value]);
-    const allowed =
-      group === "Type" || group === "Risk"
-        ? group === "Type"
-          ? typeValues
-          : riskValues
-        : undefined;
-    if (allowed && !allowed.includes(value))
-      add("one-type-one-risk", `Unknown ${group} value ${value}.`);
+    const separator = label.indexOf("/");
+    if (separator < 1) continue;
+    const group = label.slice(0, separator);
+    groups.set(group, [...(groups.get(group) ?? []), label.slice(separator + 1)]);
   }
-  const typeCount = groups.get("Type")?.length ?? 0;
-  const workTypeCount = groups.get("Work Type")?.length ?? 0;
-  if (draft.header.team === "COR") {
-    if (workTypeCount !== 1 || typeCount > 0)
-      add(
-        "one-type-one-risk",
-        "COR needs exactly one Work Type label and no Type label.",
-      );
-    if ((groups.get("Risk")?.length ?? 0) > 1)
-      add("one-type-one-risk", "COR allows at most one Risk label.");
-  } else {
-    if (typeCount !== 1 || workTypeCount > 0)
-      add(
-        "one-type-one-risk",
-        "Needs exactly one Type label and no Work Type label.",
-      );
-    if ((groups.get("Risk")?.length ?? 0) !== 1)
-      add("one-type-one-risk", "Needs exactly one Risk label.");
+  for (const [group, rule] of Object.entries(labelGroups)) {
+    const values = groups.get(group) ?? [];
+    if (rule.required && values.length !== 1)
+      add("required-labels", `Needs exactly one ${group} label.`);
+    if (values.length > 1 && !rule.required)
+      add("required-labels", `Allows at most one ${group} label.`);
+    if (rule.values)
+      for (const value of values)
+        if (!rule.values.includes(value))
+          add("required-labels", `Unknown ${group} value ${value}.`);
   }
   for (const section of requiredSections)
     if (!draft.sections.get(section)?.trim())
@@ -157,11 +143,11 @@ export function issueFindings(
   if (!anchor || !repository.commitExists(anchor))
     add("anchored", "Current behavior has no existing Anchor commit.");
   for (const { path, isNew, createdBy } of citedPaths(draft)) {
-    const exists = repository.pathExistsOnMain(path);
+    const exists = repository.pathExistsOnBase(path);
     if (!isNew && !createdBy && !exists)
-      add("paths-exist", `${path} does not exist on main.`);
+      add("paths-exist", `${path} does not exist on the base.`);
     if (isNew && exists)
-      add("paths-exist", `${path} is marked new but already exists on main.`);
+      add("paths-exist", `${path} is marked new but already exists on the base.`);
   }
   const references = /\b([A-Z][A-Z0-9]*)-(?:\d+|P\d+)\b/gu;
   const allRelations = new Set([

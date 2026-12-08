@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: retrospective-loads-escaped-defect
+description: The retrospective skill loads for this request.
+tags: [routing, retrospective]
+runs: 1
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: "The export bug reached customers even though the pull request passed review. Work out which check should have caught it and propose a prevention."
+graders:
+  - name: retrospective-skill-loaded
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?retrospective"'
+    min: 1

@@ -1,78 +1,106 @@
 ---
 name: planning
-description: Use this skill to file a finding from the current session in Backlog or turn a brief, project, or backlog item into Ready work.
+description: Use to turn a brief, a project or a backlog item into issues an implementer can build without asking a question, to question a plan or design until nothing in it is assumed, to groom an issue before it is marked ready, or to file a defect or follow-up found in the current session. Checks each draft's acceptance criteria, verification and dependencies before it reaches the tracker.
 ---
 
 # Planning
 
-Coordinator owns plans, tracker writes; workers/reviewers propose
+Planning produces a contract: who uses the change, what they should observe, and when the evidence is due. The coordinator (the session running this skill) owns the plan and every tracker write. Workers and reviewers propose.
+
+Script paths below are relative to this skill's directory (`${CLAUDE_SKILL_DIR}` in Claude Code). The scripts need Node.js 24 or newer.
 
 ## Trigger
 
-Use for a new body of work, a single issue, grooming, dependency work, or decomposition. Run it again when acceptance, dependencies, or the code premises change.
+Use for a new body of work, a single issue, grooming, dependency work, or decomposition, or when a person asks to be questioned or challenged on a plan before committing to it. Run it again when acceptance, dependencies, or the code the draft cites change.
 
-For an existing Linear project or issue list that needs scheduling or execution, start with the [delivery project loop](../delivery/references/project-loop.md). Use planning for individual contracts that still need grooming. Carry the loop’s host and provider policy into that work.
+To schedule or execute issues that are already ready, use the `delivery` skill instead.
 
 ## Inputs
 
-Collect the brief, repository and commit, relevant existing work, constraints, intended delivery boundary, and—when interface work is involved—the pinned design revision, component catalog, and preference ledger. Do not infer an owner decision from silence.
+Collect the brief, the repository and commit, relevant existing work, constraints and the intended delivery boundary. For interface work, also collect the pinned design revision and the project's component catalog. Read `.peanut-gallery.json` at the project root if it exists: it names the tracker's state names and any label groups a ready issue must carry. Do not infer an owner decision from silence.
 
 ## Procedure
 
-### File a current-session finding in Backlog
+### File a finding from the current session
 
-Use this path for a defect or follow-up found in a spike when reproduction and output are in hand. Record symptom, file/function, exact command/output, revision and session report. Ask for missing evidence. Backlog intake skips structural and `junior-engineer` gates; grooming to Ready runs both.
+Use this path for a defect or follow-up found while working, when the reproduction and its output are in hand. Record the symptom, the file and function, the exact command and output, and the revision. Ask for missing evidence.
 
-Group by team and make one capped duplicate search. Search open issues with literal evidence, filter completed/canceled states before five results, and request title/status. A closed or broad match is not a duplicate; fully read only matching titles. Reuse verified duplicates; hold plausible unresolved matches.
+Search the tracker's open issues once for the literal evidence. A closed or broad match is not a duplicate. Reuse a verified duplicate and hold a plausible unresolved match for the owner. Preview the issue, create it once in the tracker's backlog state, read it back by its identifier, and stop. Backlog intake skips the readiness gates below; grooming runs them before the issue is marked ready.
 
-Use the team’s work-type value from [tracker labels](references/tracker-labels.md). Preview once with zero calls. The coordinator creates once in Backlog, reads back by ID, and verifies team/status/type/evidence. Unknown-label refusal permits one scoped lookup/retry; reconcile ambiguous writes by retained identity. Budget three calls, four with candidate read, five with label recovery; with both exceptions, hold and report six. Stop after read-back.
+### Prepare a ready contract
 
-### Prepare a Ready contract
+Before drafting, read the owner's named sources and check which tools and sign-ins are available, without exposing credentials. Ask about deployment, credentials, identity, budgets and limits in at most four genuine questions, each with the consequence of every option.
 
-Use the file tool for writes and directory reads. When a shell listing is necessary, use `command ls` to bypass interactive aliases. Keep unrelated reads out of write commands.
+Write a short brief: problem, outcome, success signal, current behavior with path and symbol citations, constraints, and what is out of scope. Play it back to the owner. Then question it until nothing in it is assumed.
 
-Before writing decisions or drafts, read the owner’s named sources and inspect CLIs, sign-ins and credentials without exposing values. Verify permissions before assigning operations. Ask about deployment, credentials, identity, preview isolation, budgets and limits in up to four genuine questions; show each option’s board, budget and dependency consequences.
+### Question the brief
 
-Then produce a short brief: problem, outcome, success signal, current behavior with path and symbol citations, constraints, and out of scope. Play it back to the owner. Route questions before writing them down: settled questions are answered from code; reversible local choices stay with the worker; expensive interface or persisted-format choices are recorded as planner decisions the owner may overturn; product, scope, priority, and acceptance choices go to the owner in a recommendation-first round of at most four questions.
+Do not draft issues from a brief that still rests on assumptions. Follow [questioning the brief](references/questioning.md): look facts up in the code instead of asking; ask the owner's decisions in rounds, each round holding every question that can be answered now; give every question a recommended answer through the host's question tool (`AskUserQuestion` in Claude Code); and stop only when no remaining question could change what gets built and the owner has confirmed the list of decisions. A person can ask for this on its own, for a plan or design they already have.
 
-Define the project's Brief, Current state, Decisions, Milestones, Constraints and Out of scope. In Decisions include an Interfaces section naming each cross-issue operation's fields and errors, the store that owns each record, and which component renders each artifact and where. Have the gate read this project contract before assessing the issue drafts. Recheck dependent contracts when a fix changes an interface.
+For a project, define its Brief, Current state, Decisions, Milestones, Constraints and Out of scope. Under Decisions, name each operation shared between issues with its fields and errors, the store that owns each record, and which component renders each artifact. Recheck dependent issues when a fix changes one of these.
 
-Draft independently reviewable issues across the whole body of work in one pass. Preview every milestone, its issues and relations together. File later issues in Backlog. Run the structural and junior-engineer gates only for issues entering Ready, before the write, including later grooming. Before any interface issue cites a design row, complete the [design freeze and row audit](../design/SKILL.md#procedure). Use native dependency relations, check for cycles, put every issue in a milestone, and read the [scope and readiness reference](references/structural-checklist.md#decomposition-and-bootstrap) before assigning exit issues or planning a first project.
+Draft the fewest independently deliverable issues, across the whole body of work in one pass. Preview every milestone, its issues and their dependencies together. Use the tracker's native dependency links, check for cycles, and put every project issue in a milestone. Before an interface issue cites a design row, finish the [design freeze and row audit](../design/SKILL.md#procedure).
 
-Use this ticket shape, in order: Brief; Current behavior; Acceptance criteria; Decisions; Out of scope; Constraints; optional Approach for genuinely hard work; Files; Verification; Delivery boundary. Acceptance criteria are numbered, binary, and each names its check. Current-behavior claims name the path, symbol, anchor commit, and whether verified or assumed. Never use placeholders or step-by-step implementation instructions in the contract.
+Each issue has these sections, in order: Brief; Current behavior; Acceptance criteria; Decisions; Out of scope; Constraints; an optional Approach for hard work; Files; Verification; Delivery boundary. Acceptance criteria are numbered and binary, and each names its check. A current-behavior claim names the path, the symbol, and whether it was verified or assumed. A contract contains no placeholder and no step-by-step implementation instructions.
 
-Resolve structural questions with the repository checker first. If a draft still raises a discrete question that would otherwise need a separate model read, run the bundled [typed judgment script](scripts/typed-judgments.ts) with Node.js 24 or newer. Pass JSON on stdin with the minimum authorized draft text in `state`. Batch fixed yes/no questions in `questions`, such as “Does the draft leave two implementation alternatives open outside Decisions?” or “Does criterion 2 name an observable pass/fail outcome?” If the coordinator or required reviewer is already reading the same draft, include the question in that read. Obtain permission before sending private historical packets for evaluation.
+### Record the anchor commit
 
-Pass `--host claude` in Claude Code or `--host codex` in Codex. The helper starts one signed-in native judgment at Haiku 5.5 low or Luna low, respectively. Treat answers as advisory and verify them against the named contract and exact evidence. On an unavailable result, continue with the coordinator. The structural check and required reviewer govern Ready.
+A plan describes the code as it stood on one commit. Record that commit, so whoever takes the work later can see exactly what changed since. Before researching, fetch the base branch and note its full commit hash:
 
-Before any Ready write, [preflight the required reviewer](../setup/SKILL.md#reviewer-preflight), then run the structural checker and reviewer gate. Backlog finding intake can proceed without a reviewer when the tracker path is authorized and available. Prove the owning team’s labels, required sections, binary criteria and verification, runnable command, anchored existing paths, native relations, no placeholders and milestone. Record repository/tracker evidence, map interface design rows, and give the complete packet to `junior-engineer`; revise until it passes with no open questions or record an owner override. Reopen when premises change or evidence contradicts the review.
+```sh
+git rev-parse origin/<base-branch>
+```
 
-When the same session authored the criteria from first-hand evidence, batch routine drafts into one complete packet for one `junior-engineer` review. Use low effort where the host supports it for that reviewer. Retain the configured role effort where it is fixed. Request a separate verdict and open-question count for each draft. Any decision, design row, migration, one-way door, changed premise or uncertainty requires the regular full review for that issue. Keep every structural rule, the complete context and the reviewer’s pass requirement on both routes. Never infer one issue’s clearance from its batch mates.
+Read the code at that commit, and write the hash as the first line of every issue's Current behavior section, as `Anchor: <full hash>`. A project records the same hash in its Current state. The anchor travels with the issue body into the tracker, so it is there when the work is claimed, in any session. If research continues after the base branch moves, either finish against the original commit or re-read what changed and move the anchor; never record a commit you did not read.
 
-Keep one Markdown draft per issue in the root-ignored `/planning/` folder. Write files with the file tool. Keep briefs and reviewer packets alongside them using the [checker format](references/checker-format.md). Declare future paths in Files with their named producer and native blocker relation. Use explicit provisional issue keys and drafted UUIDv4s. Record the last observed update for every existing item. Keep the contract in the tracker. Apply approved drafts in dependency order: project, milestones, issues, then relations. Search for existing items before creation. Re-read before editing and stop on a newer update. Read each write back before continuing. Only the coordinator writes.
+The `delivery` skill uses the anchor when the issue is claimed: it diffs the anchor against the current base and asks you about any part of the plan the diff invalidates.
 
-Only the coordinator applies an approved project plan. Use the [plan apply procedure](references/plan-apply.md) for a dry run, one owner preview, a persisted provisional-to-real map, and a resumable write in project, milestone, issue and relation order. Verify every final body after rewriting references. Keep one-off writes, ordering, claims and the leak report in the coordinator’s manual procedure.
+Keep one Markdown draft per issue in a `planning/` folder at the project root, ignored by Git, in the [draft format](references/checker-format.md). Keep briefs and reviewer packets beside them.
 
-## Next-action screen
+### Gate a draft before it is marked ready
 
-For delegation, installation or delivery, first check the actual authority, files or gate status. If a narrative still warrants a separate advisory read, run `node scripts/typed-judgments.ts --host codex --next-action` from this skill directory (use `--host claude` in Claude Code). Send `{"state":"…"}` naming the proposed next action, applicable constraint and observed evidence. Verify the answer against the charter, installer or delivery gate. A quiet answer grants no permission. Continue with the coordinator when the result is unavailable or the evidence is inconclusive.
+Run both gates for every issue entering the ready state, before the tracker write. Later issues can wait in the backlog ungated.
+
+First, run the structural check and fix every finding:
+
+```sh
+node scripts/check-drafts.ts planning --repository <project-root> --json
+```
+
+It verifies required sections, numbered criteria, a verification entry per criterion, a runnable command, anchored paths, dependency links, placeholders and any label groups the project configured. Review the remaining observations in the [structural checklist](references/structural-checklist.md).
+
+Second, give the complete packet to the `junior-engineer` reviewer (`peanut-gallery:junior-engineer` in Claude Code): the draft, related issues and their states, project decisions, milestones, earlier questions and relevant comments. Confirm the reviewer is available first, using the [reviewer preflight](../setup/references/platform-and-hosts.md#reviewer-preflight). Revise until it reports no open questions, or record the owner's explicit override. Reopen the gate when a premise changes.
+
+When the same session wrote several routine drafts from first-hand evidence, send them to one `junior-engineer` review as a batch and ask for a separate verdict and open-question count per draft. Any draft with a decision, a design row, a migration, a one-way door or a changed premise gets its own full review. One draft's clearance never covers another.
+
+### Write the plan to the tracker
+
+Follow [writing a plan to the tracker](references/tracker-writes.md). It works with any tracker the session can reach through a connector or command-line tool. If the tracker is Linear and a personal API key is available, the optional [Linear adapter](references/linear-plan-apply.md) performs the same procedure as one resumable command.
+
+## Typed judgments
+
+Settle structural questions with the checker. If a draft still raises a discrete yes-or-no question that would otherwise need a separate model read, batch such questions through the bundled script:
+
+```sh
+node scripts/typed-judgments.ts --host claude <<'EOF'
+{"state":"Criterion 1 says the caller receives HTTP 404 for an unknown book.","questions":["Does criterion 1 specify an observable pass/fail outcome?"]}
+EOF
+```
+
+Use `--host codex` in Codex. Send only the draft text the question needs. The script asks the current host's small model once, using the host's existing sign-in or API key, and prints a receipt labelled advisory. Exit 1 means no answer was available, and the receipt says why; continue with your own read. Verify every answer against the contract. The structural check and the reviewer decide readiness, not this script.
+
+### Next-action screen
+
+Before a delegation, an installation or a delivery step whose authority is unclear, first check the actual charter, files or gate. If a separate advisory read is still warranted, add `--next-action` and send `{"state":"…"}` naming the proposed action, the constraint that applies and the evidence observed. A quiet answer grants no permission.
 
 ## Output
 
-Return the Ready issue or project draft, the decision record, the dependency graph, the verification matrix, and the exact evidence due at local handoff, review, merge, publish, or deployment. A worker charter must include scope, candidate revision, files and commands, decisions, constraints, delivery boundary, and a rule to stop and return questions.
+Return the ready issue or project draft, the decision record, the dependency graph, the verification matrix, and the evidence due at each stage: local handoff, review, merge, publication, or deployment.
 
 ## Verification
 
-Run the shared checker and verify the live observations in the [structural checklist](references/structural-checklist.md). Confirm each criterion names caller or user, starting state, expected observation, method, due stage, and reviewer artifact. Confirm the delivery boundary covers the last required observation and that every cited anchor exists. Read the final draft through `junior-engineer`; no open question means Ready, not merely a complete-looking description.
+Confirm the structural check exits 0 and that each criterion names its caller or user, starting state, expected observation, method, due stage and reviewer artifact. Confirm the delivery boundary covers the last required observation and that every cited anchor exists. An issue is ready when `junior-engineer` has no open question, not when its description looks complete.
 
 ## Stop
 
-Stop for an owner decision, a failed structural check, a missing premise or fixture, a dependency cycle, an unavailable required tool, or a verification claim that cannot produce evidence at its named stage. Return the exact question or failing rule; do not create a decision ticket, placeholder, or unverified Ready item.
-
-## Replay case
-
-Control: a complete issue with one criterion, an existing verification command, no blockers, and a stable anchor passes the structural checklist and `junior-engineer` returns no questions. Variant: the command exercises a three-record fixture while the contract says “reject more than 100”; the draft may pass the structural checklist, but the reviewer must hold it because the fixture cannot distinguish clamping from rejection. A repository without its own checker runs the bundled draft check.
-
-## Triggered skills
-
-The following are proposed and untested. Invoke them only when their trigger applies, and label their output provisional until replay evidence exists: `setup` for a new repository or delivery platform; `migrations` for schema or persisted-format changes; `interface-evidence` for browser states, captures, or walkthroughs; `codex` for a second-model read or delegated implementation.
+Stop for an owner decision, a failed structural check, a missing premise or fixture, a dependency cycle, an unavailable required tool or reviewer, or a verification claim that cannot produce evidence at its named stage. Return the exact question or failing rule. Never file a ticket whose job is to make a decision, a placeholder, or an ungated ready issue.

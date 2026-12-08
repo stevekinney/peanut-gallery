@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { EventEmitter, once } from 'node:events';
 import { parseArgs } from 'node:util';
 import type { Readable, Writable } from 'node:stream';
@@ -78,13 +78,25 @@ async function checkCopy(buttonSelector: string, valueSelector: string) {
 function chromium() {
   const configured = process.env.PEANUT_GALLERY_CHROMIUM;
   if (configured) return configured;
-  const cache = join(homedir(), 'Library/Caches/ms-playwright');
-  const candidates = existsSync(cache) ? readdirSync(cache).sort().reverse()
-    .map(name => join(cache, name, 'chrome-headless-shell-mac-arm64/chrome-headless-shell')) : [];
+  // Playwright keeps one headless shell per platform, in a cache folder that differs by operating system.
+  const caches = process.env.PLAYWRIGHT_BROWSERS_PATH ? [process.env.PLAYWRIGHT_BROWSERS_PATH] : [
+    join(homedir(), 'Library/Caches/ms-playwright'), join(homedir(), '.cache/ms-playwright'),
+    ...(process.env.LOCALAPPDATA ? [join(process.env.LOCALAPPDATA, 'ms-playwright')] : [])];
+  const candidates: string[] = [];
+  for (const cache of caches.filter(path => existsSync(path))) {
+    for (const build of readdirSync(cache).filter(name => name.startsWith('chromium_headless_shell-')).sort().reverse()) {
+      for (const platform of readdirSync(join(cache, build)).filter(name => name.startsWith('chrome-headless-shell-'))) {
+        candidates.push(join(cache, build, platform, 'chrome-headless-shell'), join(cache, build, platform, 'chrome-headless-shell.exe'));
+      }
+    }
+  }
+  const names = ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable', 'chrome', 'chrome.exe'];
+  for (const folder of (process.env.PATH ?? '').split(delimiter).filter(Boolean)) candidates.push(...names.map(name => join(folder, name)));
   candidates.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium',
-    '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser');
+    ...['PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA'].flatMap(name => process.env[name]
+      ? [join(process.env[name]!, 'Google/Chrome/Application/chrome.exe')] : []));
   const executable = candidates.find(path => existsSync(path));
-  if (!executable) throw new Error('Set PEANUT_GALLERY_CHROMIUM to the path to Chrome or Chromium.');
+  if (!executable) throw new Error('No Chrome or Chromium found. Install one (for example `npx playwright install chromium --only-shell`) or set PEANUT_GALLERY_CHROMIUM to its path.');
   return executable;
 }
 

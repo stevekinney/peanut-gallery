@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: design-loads-rows-from-mock
+description: The design skill loads for this request.
+tags: [routing, design]
+runs: 1
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: "We agreed the settings mock in design/settings-board.png. Turn it into design rows and split them across issues."
+graders:
+  - name: design-skill-loaded
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?design"'
+    min: 1

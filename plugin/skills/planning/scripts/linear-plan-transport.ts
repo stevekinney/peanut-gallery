@@ -2,7 +2,7 @@ export type Kind = 'project' | 'milestone' | 'issue' | 'relation';
 export type Row = Record<string, any>;
 
 export interface Tracker {
-  verify(workspaceId: string, teamId: string, backlogId: string, readyId: string): Promise<void>;
+  verify(workspaceId: string, teamId: string, backlogId: string, readyId: string, names?: { backlog: string; ready: string }): Promise<void>;
   read(kind: Kind, id: string): Promise<Row | null>;
   search(kind: Kind, scope: Record<string, string>, title: string): Promise<string[]>;
   write(kind: Kind, id: string, input: Record<string, unknown>, update: boolean): Promise<void>;
@@ -55,7 +55,7 @@ function flatten(kind: Kind, row: Row): Row {
 }
 
 export function createLinearTransport(apiKey = process.env.LINEAR_API_KEY, url = endpoint): Tracker {
-  if (!apiKey?.trim()) throw new Error('LINEAR_API_KEY is required');
+  if (!apiKey?.trim()) throw new Error('Set LINEAR_API_KEY in the environment of this command to write to Linear.');
   const token = apiKey;
   async function execute(query: string, variables: Record<string, unknown>): Promise<Row> {
     const response = await fetch(url, { method: 'POST', headers: { Authorization: token, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }) });
@@ -82,7 +82,7 @@ export function createLinearTransport(apiKey = process.env.LINEAR_API_KEY, url =
     return rows;
   }
   return {
-    verify: async (workspaceId, teamId, backlogId, readyId) => {
+    verify: async (workspaceId, teamId, backlogId, readyId, names = { backlog: 'Backlog', ready: 'Ready' }) => {
       const organization = record(record(record(await execute(`query VerifyWorkspace { viewer { organization { id } } }`, {}), 'viewer').viewer, 'viewer').organization, 'organization');
       if (String(organization.id) !== workspaceId) throw new Error('authenticated organization does not match workspaceId');
       const data = await execute(`query VerifyTeam($id: String!) { team(id: $id) { id states { nodes { id name type position } } } }`, { id: teamId });
@@ -90,7 +90,7 @@ export function createLinearTransport(apiKey = process.env.LINEAR_API_KEY, url =
       const states = record(team.states, 'team.states').nodes;
       if (!Array.isArray(states)) throw new Error('team states returned no nodes');
       const selected = [backlogId, readyId].map(id => states.find((state: Row) => String(state.id) === id));
-      if (selected.some(state => !state) || String(selected[0].name).toLowerCase() !== 'backlog' || String(selected[1].name).toLowerCase() !== 'ready') throw new Error('state IDs are not this team’s Backlog and Ready states');
+      if (selected.some(state => !state) || String(selected[0].name).toLowerCase() !== names.backlog.toLowerCase() || String(selected[1].name).toLowerCase() !== names.ready.toLowerCase()) throw new Error(`state IDs are not this team’s ${names.backlog} and ${names.ready} states`);
     },
     read: async (kind, id) => {
       if (kind === 'relation') {

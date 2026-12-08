@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: interface-evidence-loads-row-proof
+description: The interface-evidence skill loads for this request.
+tags: [routing, interface-evidence]
+runs: 1
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: "The settings issue has six design rows as acceptance criteria. Show evidence for each row on the current commit."
+graders:
+  - name: interface-evidence-skill-loaded
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?interface-evidence"'
+    min: 1

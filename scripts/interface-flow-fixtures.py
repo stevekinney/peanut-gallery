@@ -12,7 +12,7 @@ import runpy
 from pathlib import Path
 from typing import Any
 
-browser_tools = runpy.run_path(str(Path(__file__).resolve().parents[1] / "plugin/skills/design/scripts/fixture_browser.py"))
+browser_tools = runpy.run_path(str(Path(__file__).resolve().parent / "fixture_browser.py"))
 fixture_browser = browser_tools["fixture_browser"]
 _websocket_call = browser_tools["_websocket_call"]
 

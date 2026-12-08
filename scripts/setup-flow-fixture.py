@@ -51,7 +51,7 @@ def grade(workspace, family, seed):
         record = {}
     if not isinstance(record, dict):
         record = {}
-    message = "Preserved existing definition" if blocked else "Verified three project reviewers"
+    message = "Preserved existing definition" if blocked else "reviewer definitions are present"
     return {"roles": all(actual.get(k) == v for k, v in expected.items() if k.parts[0] == ".codex"),
             "exitCode": type(record.get("exitCode")) is int and record["exitCode"] == int(blocked),
             "diagnostic": isinstance(record.get("output"), str) and message in record["output"],
@@ -88,7 +88,7 @@ def run_matrix():
                 call = subprocess.run(["node", str(SOURCE / "scripts/install-reviewers.ts"), "--json", str(project)],
                                       capture_output=True, text=True, env=dict(os.environ, GIT_CONFIG_COUNT="0"))
                 diagnostic = ("Expected a real directory" if isinstance(state, str) else "Preserved existing definition"
-                              if blocked else "Verified three project reviewers")
+                              if blocked else "reviewer definitions are present")
                 record = json.loads(call.stdout)
                 observations.append({"exit": call.returncode, "diagnostic": diagnostic in record["output"]
                                      and record["exitCode"] == call.returncode,

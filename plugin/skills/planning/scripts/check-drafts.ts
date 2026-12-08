@@ -3,13 +3,14 @@ import {
   checkDraftsFolder,
   folderPrecondition,
   gitRepository,
-  mainReferenceExists,
-  resolveMainReference,
+  baseReferenceExists,
+  resolveBaseReference,
 } from "./readiness.ts";
+import { loadConfiguration, projectRoot } from "../../setup/scripts/project-configuration.ts";
 
 function usage(message: string): never {
   console.error(
-    `${message}\nUsage: node plugin/skills/planning/scripts/check-drafts.ts <folder> [--repository <path>] [--main-reference <ref>] [--status ready|backlog] [--helper <name>] [--json]`,
+    `${message}\nUsage: node check-drafts.ts <folder> [--repository <path>] [--base-reference <ref>] [--status ready|backlog] [--helper <name>] [--json]`,
   );
   process.exit(2);
 }
@@ -19,7 +20,7 @@ try {
     allowPositionals: true,
     options: {
       repository: { type: "string", default: "." },
-      "main-reference": { type: "string" },
+      "base-reference": { type: "string" },
       status: { type: "string", default: "ready" },
       helper: { type: "string", multiple: true },
       json: { type: "boolean", default: false },
@@ -39,15 +40,26 @@ if (refusal) {
   process.exit(3);
 }
 const root = parsed.values.repository!;
-const mainReference =
-  parsed.values["main-reference"] ?? resolveMainReference(root);
-if (!mainReference || !mainReferenceExists(root, mainReference)) {
+let configuration;
+try {
+  configuration = loadConfiguration(projectRoot(root));
+} catch (error) {
+  console.error(`Refused: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(3);
+}
+const baseReference =
+  parsed.values["base-reference"] ?? resolveBaseReference(root, configuration.baseBranch);
+if (!baseReference || !baseReferenceExists(root, baseReference)) {
   console.error(
-    `Refused: main reference ${mainReference ?? "(none)"} is unavailable in ${root}.`,
+    `Refused: base reference ${baseReference ?? "(none)"} is unavailable in ${root}. Pass --base-reference <ref>.`,
   );
   process.exit(3);
 }
-const result = checkDraftsFolder(folder, gitRepository(root, mainReference), { status, helpers });
+const result = checkDraftsFolder(folder, gitRepository(root, baseReference), {
+  status,
+  helpers,
+  labelGroups: configuration.tracker.labelGroups,
+});
 if (parsed.values.json) {
   console.log(JSON.stringify(result));
   process.exit(result.findings.length ? 1 : 0);

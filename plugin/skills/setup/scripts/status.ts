@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { loadRequiredBots } from '../../delivery/scripts/merge-guard.ts';
-import { boundedModels } from '../../planning/scripts/native-models.ts';
+import { loadBaseConfiguration } from '../../delivery/scripts/merge-guard.ts';
+import { loadConfiguration, projectRoot } from './project-configuration.ts';
 
 const [repository, ...extra] = process.argv.slice(2);
 if (extra.length || (repository !== undefined && !/^[\w-]+\/[\w.-]+$/u.test(repository))) {
@@ -30,31 +30,40 @@ function observe<T>(check: () => T) {
   }
 }
 
-function mergeRequirements(repository: string) {
+function mergeRequirements(repository: string, configuredBranch: string | undefined) {
   const route = 'repos/' + repository;
   const branch = observe(() => {
-    const result = read([route + '/branches/main']);
+    const name: unknown = configuredBranch ?? read([route])?.default_branch;
+    assert.ok(typeof name === 'string' && name);
+    const result = read([route + '/branches/' + encodeURIComponent(name)]);
     const base: unknown = result?.commit?.sha;
     const protectedBranch: unknown = result?.protected;
     assert.ok(typeof base === 'string' && /^[a-f0-9]{40}$/u.test(base));
     assert.equal(typeof protectedBranch, 'boolean');
-    return { base, protectedBranch };
+    return { name, base, protectedBranch };
   });
-  const bots = branch.state === 'observed'
-    ? observe(() => loadRequiredBots(args => github(args.slice(1)), repository, branch.value.base).map(bot => bot.id))
-    : { state: 'unverified' };
+  if (branch.state !== 'observed') {
+    return { repository, branch, guard: { state: 'unverified' }, activeRules: { state: 'unverified' }, classicProtection: { state: 'unverified' } };
+  }
+  const { name, base, protectedBranch } = branch.value;
+  // What the bundled merge guard will require, read from the base commit as the guard reads it.
+  const guard = observe(() => {
+    const { merge } = loadBaseConfiguration(args => github(args.slice(1)), repository, base);
+    return { method: merge.method, requiredChecks: merge.requiredChecks ?? 'every check on the head',
+      requiredBots: merge.requiredBots.map(bot => bot.id) };
+  });
   const activeRules = observe(() => {
-    const pages = read(['--paginate', '--slurp', route + '/rules/branches/main?per_page=100']);
+    const pages = read(['--paginate', '--slurp', route + '/rules/branches/' + encodeURIComponent(name) + '?per_page=100']);
     assert.ok(Array.isArray(pages) && pages.length && pages.every(Array.isArray));
     return pages.flat().map(rule => {
       assert.ok(typeof rule?.type === 'string');
       return { type: rule.type, parameters: rule.parameters };
     });
   });
-  const classicProtection = branch.state === 'observed' && branch.value.protectedBranch === false
+  const classicProtection = protectedBranch === false
     ? { state: 'not-protected' }
     : observe(() => {
-        const protection = read([route + '/branches/main/protection']);
+        const protection = read([route + '/branches/' + encodeURIComponent(name) + '/protection']);
         assert.ok(typeof protection?.url === 'string');
         return {
           requiredStatusChecks: protection.required_status_checks?.checks ?? protection.required_status_checks?.contexts ?? [],
@@ -66,10 +75,19 @@ function mergeRequirements(repository: string) {
           requiresResolvedConversations: protection.required_conversation_resolution?.enabled ?? false,
         };
       });
-  return { repository, branch, bots, activeRules, classicProtection };
+  return { repository, branch, guard, activeRules, classicProtection };
 }
 
+// The local checkout supplies the model settings; a malformed file is reported, not guessed around.
+let invalid: string | undefined;
+const local = observe(() => {
+  try { return loadConfiguration(projectRoot()); }
+  catch (error) { invalid = error instanceof Error ? error.message : String(error); throw error; }
+});
 console.log(JSON.stringify({
-  boundedModels,
-  merge: repository ? mergeRequirements(repository) : { state: 'no-github-repository-specified' },
+  configuration: local.state === 'observed' ? local.value : { state: 'invalid', error: invalid },
+  boundedModels: local.state === 'observed' ? local.value.models : { state: 'unverified' },
+  merge: repository
+    ? mergeRequirements(repository, local.state === 'observed' ? local.value.baseBranch : undefined)
+    : { state: 'no-github-repository-specified' },
 }, null, 2));
