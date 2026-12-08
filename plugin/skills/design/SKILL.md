@@ -61,13 +61,7 @@ Confirm every row maps to exactly one issue or one recorded deferral, every issu
 
 ### Label and value wrapping
 
-One measurement is bundled because wrapped label-and-value rows are easy to miss in a screenshot: a label split across lines, or prose squeezed to one word per line in a narrow column. From this skill's directory (`${CLAUDE_SKILL_DIR}` in Claude Code), with Node.js 24 and a Chromium or Chrome installed:
-
-```sh
-node scripts/verify-layout.ts <url> --viewport 768x1024 --theme light --row '.setting' --label '.label' --prose '.description'
-```
-
-Substitute the page's own selectors, and repeat with `--theme dark`. Without selectors it looks for `[data-layout-field]`, `[data-layout-label]` and `[data-layout-prose]`. It finds a browser in Playwright's cache or on the system; set `PEANUT_GALLERY_CHROMIUM` to a browser executable to choose one. On a local fixture, `--copy-button '#copy' --copy-value '#endpoint'` clicks a copy control and compares the clipboard with the visible value. Exit 0 clears only the wrapping it measured, exit 1 is a measured break, and exit 2 means it could not run and the row stays unverified.
+Wrapped label-and-value rows are easy to miss in a screenshot: a label split in the middle of a word, or prose squeezed to one word per line in a narrow column. Loupe measures both on the rendered page, as rules UI-274 and UI-275 in its `type` area. When a design row covers such a layout, name the `type` area in the row's check. When evidence is collected under the [interface-evidence skill](../interface-evidence/SKILL.md), run Loupe's `ui-verify` capture for that row with `--category type` at the row's widths and themes; nothing adds the flag for you. This needs Loupe 0.8.0 or later. Without it, the row stays unverified unless the project's own browser tests measure the wrapping.
 
 ## Stop
 

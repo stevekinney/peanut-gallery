@@ -41,9 +41,9 @@ Loupe is recommended, not required, and Peanut Gallery declares no dependency on
 
 `setup` status reports whether Loupe is available in the current session.
 
-## What stays in Peanut Gallery
+## Label and prose wrapping
 
-One browser measurement remains bundled: `verify-layout.ts`, in the `design` skill. It measures label-and-value rows for labels that split across lines and prose squeezed to one word per line. Loupe does not yet measure this case. When it does, the script will be removed in favor of Loupe's.
+Earlier versions bundled a script, `verify-layout.ts`, that measured labels split across lines and prose squeezed to one word per line. Loupe 0.8.0 measures both on the rendered page, as rules UI-274 and UI-275 in its `type` area, so the script was removed in Peanut Gallery 0.15.0. No browser measurement remains in Peanut Gallery. A design row about wrapping names the `type` area in its check. Whoever collects the row's evidence then adds `--category type` to the Loupe `ui-verify` capture for that row; Peanut Gallery does not run Loupe or pass the flag itself.
 
 ## Project preferences
 

@@ -120,26 +120,6 @@ It needs a signed-in GitHub CLI with permission to merge. The method, required c
 | 3 | a requirement refused the action; each is named, for example `[check-not-successful:build]` |
 | 4 | GitHub, the configuration or a response could not be read |
 
-## Design
-
-### verify-layout.ts
-
-Measures rows of label and value text in a headless browser and reports labels that split across lines and prose squeezed to one word per line.
-
-```sh
-node scripts/verify-layout.ts <url> --viewport 768x1024 --theme light --row '.setting' --label '.label' --prose '.description'
-```
-
-Without selectors it looks for `[data-layout-field]`, `[data-layout-label]` and `[data-layout-prose]`. `--copy-button` and `--copy-value` click a copy control and compare the clipboard with the visible value.
-
-It needs Chromium or Chrome. It looks in Playwright's browser cache, then for a browser on the system, on macOS, Linux and Windows. Set `PEANUT_GALLERY_CHROMIUM` to a browser executable to choose one. The browser always runs headless.
-
-| Exit | Meaning |
-| --- | --- |
-| 0 | the measured rows pass |
-| 1 | a measured break; the output names each row |
-| 2 | it could not run or measure; the rows are unverified |
-
 ## Interface evidence
 
 ### check-repair.ts
