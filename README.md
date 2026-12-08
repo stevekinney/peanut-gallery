@@ -119,7 +119,7 @@ Seven skills load on their own when the conversation calls for them, and all nin
 | [`retrospective`](plugin/skills/retrospective/SKILL.md) | Find the earliest check that could have caught a failure, and prove a prevention | yes |
 | [`second-opinion`](plugin/skills/second-opinion/SKILL.md) | Get an independent answer to one question from a context that has not seen the work | yes |
 | [`delivery`](plugin/skills/delivery/SKILL.md) | Take ready issues through claim, build, review and a guarded merge | no |
-| [`setup`](plugin/skills/setup/SKILL.md) | Report status, write the configuration file, install the Codex reviewers, apply guardrails | no |
+| [`setup`](plugin/skills/setup/SKILL.md) | Report status, write the configuration file, install the Codex reviewers, upgrade a project from an earlier version, apply guardrails | no |
 
 ### planning
 
@@ -179,7 +179,7 @@ The [project loop](plugin/skills/delivery/references/project-loop.md) covers sch
 
 ### setup
 
-Setup runs when you invoke it. `status` reports, without changing anything, which reviewers are available, whether Loupe is present, and what a merge requires. `configure` writes `.peanut-gallery.json`. `reviewers` installs the Codex definitions. `guardrails` applies repository or tracker settings you approved and reads each one back.
+Setup runs when you invoke it. `status` reports, without changing anything, which reviewers are available, whether Loupe is present, and what a merge requires. `configure` writes `.peanut-gallery.json`. `reviewers` installs the Codex definitions. `upgrade` brings a project that used an earlier version forward: it offers to keep the old merge requirements, replaces unedited Codex reviewer definitions, and lists renamed names the project still mentions. `guardrails` applies repository or tracker settings you approved and reads each one back.
 
 ## Reviewers
 
@@ -277,7 +277,7 @@ In Codex, one command refreshes the catalog and updates the installed plugin.
 codex plugin marketplace upgrade stevekinney
 ```
 
-Open a fresh session afterward on either host. In Codex, a project keeps the reviewer definitions it installed. The installer never overwrites a definition that differs from the new one, so to take the new definitions, follow [If you installed the Codex reviewers](documentation/upgrading.md#if-you-installed-the-codex-reviewers) in the upgrade guide.
+Open a fresh session afterward on either host. Updating the plugin does not change your projects. In each project that used an earlier version, run `/peanut-gallery:setup upgrade` in Claude Code, or ask for the setup skill's upgrade in Codex. It offers to keep the merge requirements the old guard had, replaces Codex reviewer definitions that are unedited copies of an earlier version, and lists renamed names the project still mentions. It asks before changing anything the project has edited.
 
 Version 0.14.0 changes names and defaults. In short: the `codex` skill is now `second-opinion`; the `visual-reviewer` agent and the bundled design rules are gone in favor of Loupe; the merge guard no longer requires a Codex review or a check named `gate` unless you configure them; and `.github/required-review-bots.json` is replaced by `.peanut-gallery.json`. The [upgrade guide](documentation/upgrading.md) lists every change and what to do about it.
 

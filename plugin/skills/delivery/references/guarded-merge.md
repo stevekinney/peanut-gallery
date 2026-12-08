@@ -78,3 +78,23 @@ Add an entry for each bot that must review the head before a merge. The guard fi
 ## Upgrading from a version before 0.14.0
 
 Earlier versions read `.github/required-review-bots.json` and always required a Codex review. If that file exists on the base branch and `.peanut-gallery.json` does not, the guard refuses with a message asking you to move its `requiredBots` list into `merge.requiredBots`. Nothing is required by default any more, so copy every bot you still want, including Codex.
+
+To require what the guard required before 0.14.0, a check named `gate` and a completed Codex review, commit this to the base branch as `.peanut-gallery.json`:
+
+```json
+{
+  "merge": {
+    "requiredChecks": ["gate"],
+    "requiredBots": [
+      {
+        "id": "codex",
+        "logins": ["chatgpt-codex-connector", "chatgpt-codex-connector[bot]"],
+        "marker": "<!-- codex-review-state:v1",
+        "receipt": { "path": ["code_review"], "status": "status", "revision": "commit_sha", "completed": "completed" }
+      }
+    ]
+  }
+}
+```
+
+The setup skill's upgrade mode writes this for you after checking that the project used both.

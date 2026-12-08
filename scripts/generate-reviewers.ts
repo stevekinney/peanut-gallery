@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -9,6 +10,9 @@ const efforts = {
   'junior-engineer': 'medium',
   'stickler': 'high',
 };
+// The installer's upgrade mode replaces a project file only when it matches a definition some version shipped.
+const earlierFile = new URL('../plugin/skills/setup/scripts/earlier-reviewers.json', import.meta.url);
+const earlier: Record<string, string[]> = JSON.parse(readFileSync(earlierFile, 'utf8'));
 const checking = process.argv[2] === '--check';
 if (process.argv.length !== (checking ? 3 : 2)) throw new Error('Usage: node scripts/generate-reviewers.ts [--check]');
 
@@ -36,7 +40,14 @@ for (const [name, effort] of Object.entries(efforts)) {
   }).map(([key, value]) => key + ' = ' + JSON.stringify(value));
   const content = lines.join('\n') + '\n';
   const file = new URL(name + '.toml', destination);
-  if (!checking) writeFileSync(file, content);
+  const previous = readFileSync(file, 'utf8');
+  if (!checking && previous !== content) {
+    // Record the definition being replaced, so projects that still hold it can be upgraded safely.
+    const hash = createHash('sha256').update(previous).digest('hex');
+    earlier[name + '.toml'] = [...new Set([...(earlier[name + '.toml'] ?? []), hash])].sort();
+    writeFileSync(earlierFile, JSON.stringify(earlier, null, 2) + '\n');
+    writeFileSync(file, content);
+  }
   else if (readFileSync(file, 'utf8') !== content) throw new Error('Regenerate ' + join('reviewers', name + '.toml'));
 }
 checkNames(destination, '.toml');

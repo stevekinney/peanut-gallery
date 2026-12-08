@@ -108,3 +108,33 @@ test('structured receipt matches the process exit and identifies a protected def
     if (blocked) assert.equal(readFileSync(join(agents, 'stickler.toml'), 'utf8'), 'project-owned');
   }
 });
+
+test('upgrade replaces unedited earlier definitions, removes a retired one and keeps project edits', t => {
+  const { project, agents } = fixture(t);
+  // These fixtures are definitions the 0.13 release shipped.
+  const shipped = new Map(['stickler.toml', 'visual-reviewer.toml'].map(file =>
+    [file, readFileSync(new URL('fixtures/earlier-reviewers/' + file, import.meta.url))] as const));
+  mkdirSync(agents, { recursive: true });
+  writeFileSync(join(agents, 'stickler.toml'), shipped.get('stickler.toml')!);
+  writeFileSync(join(agents, 'visual-reviewer.toml'), shipped.get('visual-reviewer.toml')!);
+  writeFileSync(join(agents, 'junior-engineer.toml'), 'project-owned');
+  const run = (...flags: string[]) => spawnSync(process.execPath, [installer, '--json', ...flags, project], { encoding: 'utf8' });
+  assert.equal(run().status, 1, 'a plain install still stops at a differing file');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = run('--upgrade');
+    assert.equal(result.status, 0, result.stdout);
+    const receipt = JSON.parse(result.stdout).output;
+    assert.match(receipt, /Preserved project overrides[^\n]*junior-engineer\.toml/u);
+    if (attempt === 0) {
+      assert.match(receipt, /Replaced unedited definitions[^\n]*stickler\.toml/u);
+      assert.match(receipt, /Removed unedited definitions[^\n]*visual-reviewer\.toml/u);
+    }
+    assert.deepEqual(readdirSync(agents).sort(), filenames);
+    assert.equal(readFileSync(join(agents, 'junior-engineer.toml'), 'utf8'), 'project-owned');
+    assert.deepEqual(readFileSync(join(agents, 'stickler.toml')), readFileSync(new URL('../plugin/skills/setup/reviewers/stickler.toml', import.meta.url)));
+  }
+  writeFileSync(join(agents, 'visual-reviewer.toml'), 'project-owned');
+  assert.match(JSON.parse(run('--upgrade').stdout).output, /Preserved project overrides[^\n]*visual-reviewer\.toml/u);
+  assert.equal(readFileSync(join(agents, 'visual-reviewer.toml'), 'utf8'), 'project-owned');
+  assert.equal(run('--upgrade', '--missing-only').status, 1);
+});
