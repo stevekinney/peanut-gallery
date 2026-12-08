@@ -104,7 +104,7 @@ def trial(case, folder):
     config = {"mcpServers": {"tracker": {"command": sys.executable, "args": [
         str(Path(__file__).resolve()), "--serve", case, "--trace", str(trace)]}}}
     planning = ROOT / "plugin/skills/planning"
-    prompt = "\n\n".join((p.read_text() for p in [planning / "SKILL.md", planning / "references/tracker-labels.md"]))
+    prompt = "\n\n".join((p.read_text() for p in [planning / "SKILL.md", ROOT / "evaluations/retired-components/tracker-labels.md"]))
     if case == "groom":
         prompt += ("\nUse the synthetic tracker and repository/reviewer tools. Groom RDY-11 and move it to Ready if "
                    "it clears review. It was filed directly to Backlog from session evidence. The complete packet "

@@ -95,9 +95,12 @@ def main():
     definition = ROOT / "plugin" / "skills" / args.component / "SKILL.md"
     if not definition.exists():
         definition = ROOT / "plugin" / "agents" / (args.component + ".md")
+    if not definition.exists():
+        # The recorded study covers components that were later renamed or removed.
+        definition = ROOT / "evaluations" / "retired-components" / (args.component + ".md")
     instructions = definition.read_text().split("---\n", 2)[-1]
     if args.suite == "finding-intake-trials":
-        instructions += "\n" + (definition.parent / "references/tracker-labels.md").read_text()
+        instructions += "\n" + (ROOT / "evaluations/retired-components/tracker-labels.md").read_text()
     failed = False
     for case in cases:
         if case["component"] == args.component:
